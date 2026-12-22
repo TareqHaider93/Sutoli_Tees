@@ -20,11 +20,15 @@ _bmad-output/
 .specsmd/
 
 # AI tool folders, their skills and their settings — instructions.md §Code and Git 5.
+# .puku-cli/ holds the specsmd agents and skills that scripts/generate-specsmd-skills.mjs
+# generates for this machine. It is a tool folder, so it is not committed; each developer runs
+# that script once after `npx specsmd@latest install`.
 .claude/
 .aider/
 .continue/
 .cursor/
 .windsurf/
+.puku-cli/
 
 # Dependencies
 node_modules/

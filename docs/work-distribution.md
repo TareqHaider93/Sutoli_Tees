@@ -402,7 +402,18 @@ all, so this is step one, once per machine:
 
 ```bash
 npx specsmd@latest install        # recreates .specsmd/ — agents, skills, templates, scripts
+node scripts/generate-specsmd-skills.mjs   # wires them into the agent you are actually using
 ```
+
+**The installer does not wire itself into every tool.** `.specsmd/manifest.yaml` says
+`tools: [copilot]`, so it writes `.github/agents/` and `.github/prompts/` — GitHub Copilot surfaces
+that this repository's own `AGENTS.md` does not read. `generate-specsmd-skills.mjs` copies the four
+agent personas and the 26 skills into `.puku-cli/agents/` and `.puku-cli/skills/`, adding the
+`name` and `description` frontmatter a skill needs to be listed. `.puku-cli/` is gitignored
+(`instructions.md` §Code and Git item 5 — never commit an AI tool folder), so **run it on every
+machine, and again after every `npx specsmd@latest install`**, which rewrites the sources it copies.
+It prints any skill the agent's own Skills table names but does not ship — today that is
+`operations/menu.md` and `operations/rollback.md`, so `menu` and `rollback` are not available.
 
 **The three validator scripts need two npm packages that specsmd does not vendor.**
 `artifact-validator.cjs`, `status-integrity.cjs` and `bolt-complete.cjs` each `require('fs-extra')`
@@ -672,6 +683,7 @@ Open this, do the row, close it. Everything above is the detail behind these fiv
 ```bash
 git pull
 npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+node scripts/generate-specsmd-skills.mjs
 /specsmd-construction-agent --unit="001-access-and-reference" --bolt-id="001-access-and-reference"
 # stages 1 model → 2 design → 3 adr (optional) → 4 implement → 5 test, human gate after each
 node .specsmd/aidlc/scripts/bolt-complete.cjs 001-access-and-reference
@@ -688,6 +700,7 @@ configuration files, `SutoliTeesDbContext.cs`, `Seeder.cs`. Writes `ILeadAssignm
 ```bash
 git pull
 npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+node scripts/generate-specsmd-skills.mjs
 # E03 runs in parallel with Kashfia's E02 — both need only 001
 /specsmd-construction-agent --unit="003-shifts-roster-leave-attendance" --bolt-id="003-shifts-roster-leave-attendance"
 node .specsmd/aidlc/scripts/bolt-complete.cjs 003-shifts-roster-leave-attendance
@@ -704,6 +717,7 @@ Owns `Domain/Shifts`, `Domain/Roster`, `Domain/Leave`, `Domain/Attendance`, `Dom
 ```bash
 git pull
 npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+node scripts/generate-specsmd-skills.mjs
 # blocked until 002 AND 003 are complete. Until then: the interface, and the common/ layer.
 /specsmd-construction-agent --unit="004-lead-assignment" --bolt-id="004-lead-assignment"
 node .specsmd/aidlc/scripts/bolt-complete.cjs 004-lead-assignment
@@ -721,6 +735,7 @@ GR-038, GR-049, GR-053.
 ```bash
 git pull
 npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+node scripts/generate-specsmd-skills.mjs
 cd src/web && npm install && cd ../..     # creates src/web/package-lock.json — blocker 0.10
 cd e2e && npm install && cd ..            # creates e2e/package-lock.json — blocker 0.10
 # bolt 006 needs 001–005, but the shell and two surfaces start now

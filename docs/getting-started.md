@@ -31,7 +31,7 @@ API 80%, web 65% — are **targets**, not measurements.
 
 ---
 
-## 2. First clone — five steps
+## 2. First clone — six steps
 
 ```bash
 git clone https://github.com/TareqHaider93/Sutoli_Tees.git
@@ -40,8 +40,16 @@ cd Sutoli_Tees
 cp .env.example .env          # then set Sutoli_Db_Container_Secret — see below
 npx specsmd@latest install    # recreates .specsmd/ — it is gitignored, so a fresh clone has none
 npm install --no-save fs-extra js-yaml   # the validator scripts require both; specsmd vendors neither
+node scripts/generate-specsmd-skills.mjs # wires the specsmd agents and skills into .puku-cli/ — see below
 make install                  # builds every image and activates the pre-commit hook
 ```
+
+**`generate-specsmd-skills.mjs` is why the specsmd agents and skills now appear.** The installer
+writes surfaces for the tools it detects — `.specsmd/manifest.yaml` says `tools: [copilot]`, so it
+writes `.github/agents/` and `.github/prompts/` and nothing this CLI reads. The script copies the
+four agent personas and the 26 skills into `.puku-cli/`, adding the `name` and `description`
+frontmatter a skill needs to be listed. `.puku-cli/` is gitignored, so run it on **every** machine
+and again after **every** `npx specsmd@latest install`. See `docs/work-distribution.md` §6a.
 
 ### The one value you must set
 
@@ -324,6 +332,7 @@ Full detail in `docs/work-distribution.md` §6a. The short version:
 ```bash
 npx specsmd@latest install                  # once per machine
 npm install --no-save fs-extra js-yaml      # once per machine — the validators need both
+node scripts/generate-specsmd-skills.mjs    # once per machine, and after every specsmd install
 /specsmd-construction-agent --unit="004-lead-assignment" --bolt-id="004-lead-assignment"
 ```
 
