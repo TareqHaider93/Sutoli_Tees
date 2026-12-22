@@ -1,0 +1,114 @@
+---
+id: 001-access-and-reference
+unit: 001-access-and-reference
+intent: 001-sutoli-tees-crm-hr
+type: ddd-construction-bolt
+status: planned
+stories:
+  - 001-employee-records-with-role-seniority-and-login
+  - 002-every-role-signs-in-and-every-route-is-checked
+  - 003-a-salesperson-reads-a-customers-history
+  - 004-a-record-that-is-not-yours-answers-404
+created: '2026-12-22T00:00:00Z'
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: []
+enables_bolts:
+  - 002-leads-and-lifecycle
+  - 003-shifts-roster-leave-attendance
+  - 004-lead-assignment
+  - 005-reports-and-targets
+  - 006-web-and-e2e
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 3
+---
+
+# Bolt: 001-access-and-reference
+
+## Overview
+
+The reference data every later rule reads, and the boundary that decides whose records a caller may
+see at all. `employees` carries the role, the seniority and the login; `customers` exists so a lead
+can hang on it and carry a history. Two of the ten tables the brief names — no eleventh.
+
+The bolt also delivers the two contracts every other bolt consumes: the typed error body
+`{"errors":[{field,code,message}]}`, and the rule that a record outside the caller's scope answers
+**404 with a body indistinguishable from a record that does not exist**.
+
+## Objective
+
+Deliver the employee and customer reference data, the four roles, the per-user and per-manager-team
+scope applied in the data-access layer, the 404 rule, the typed error contract, and the migration and
+seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
+
+## Stories Included
+
+- **001-employee-records-with-role-seniority-and-login**: An owner keeps employee records with role, seniority and login (Must)
+- **002-every-role-signs-in-and-every-route-is-checked**: Every role signs in and every route is checked on the server (Must)
+- **003-a-salesperson-reads-a-customers-history**: A salesperson reads a customer's history before calling (Must)
+- **004-a-record-that-is-not-yours-answers-404**: A record that is not yours answers the same as one that does not exist (Must)
+
+## Bolt Type
+
+**Type**: DDD Construction Bolt
+**Definition**: `.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`
+
+## Stages
+
+- [ ] **1. model**: Not started → ddd-01-domain-model.md
+- [ ] **2. design**: Not started → ddd-02-technical-design.md
+- [ ] **3. implement**: Not started → src/api/
+- [ ] **4. test**: Not started → ddd-03-test-report.md
+
+## Dependencies
+
+### Requires
+
+- — none. This bolt is first in the dependency order and needs no other bolt.
+
+### Enables
+
+- **002-leads-and-lifecycle** — a lead names a customer and belongs to an owner, and is read through
+  the scope filter and the 404 rule this bolt delivers
+- **003-shifts-roster-leave-attendance** — the roster, leave and attendance rows all hang on an
+  employee, and this bolt delivers the error contract that unit answers with
+- **004-lead-assignment** — eligibility and the seniority gate both read the employee record
+- **005-reports-and-targets** — the report is per salesperson and the target sits on the employee record
+- **006-web-and-e2e** — every surface is scoped, and the not-found state the screens show is this
+  bolt's 404
+
+## Success Criteria
+
+- [ ] All four stories implemented
+- [ ] All acceptance criteria met, with one test each named after the criterion it proves
+- [ ] All tests passing
+- [ ] Code reviewed
+- [ ] The OpenAPI document regenerated and committed
+- [ ] The migration and the seed committed
+
+## Notes
+
+- **Sign-in is set up but not connected** — ADR 0011. Every route answers without a token, and no
+  code may read a caller identity from a token claim, so the scope filter takes the caller identity
+  from an explicit parameter until the connecting commit lands.
+- **The 404 rule is the hard part, because it is a negative.** A body that differs in any way between
+  "does not exist" and "not yours" leaks that a record is there — and a salesperson who could read a
+  colleague's lead list would see how many open leads each colleague holds, which is the very number
+  the assignment rule ranks on.
+- **The scope boundary cannot be fully drawn yet.** What defines a manager's team is GR-014, whether
+  the owner sees every record is GR-013, and whether the roles' actions are enumerated is GR-012.
+  Six acceptance criteria across the four stories carry a `Blocked:` marker; each waits on a human
+  ruling and no agent resolves one.
+- **Six criteria of this bolt are blocked on values no developer may pick** — SRS OQ-30 (page size),
+  SRS OQ-06 twice (authentication mechanism, hashing algorithm), SRS OQ-25 (which actions each role
+  may take), BRD OQ-37 (what a customer's history contains), BRD OQ-27 (what defines a team) and
+  SRS OQ-26 (the owner's scope).
+- **The seed is a deliverable, not a fixture.** The migration and the seed must produce the four
+  roles, 5 salespeople of whom 2 are senior, and 6 operators.
