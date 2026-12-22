@@ -29,7 +29,7 @@ TEST := $(COMPOSE) --profile test
 DOTNET := $(TEST) run --rm --entrypoint dotnet test
 SONAR_SCANNER := sonarsource/sonar-scanner-cli
 
-.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web openapi hooks sonar sonar-up sonar-down clean
+.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web guard openapi hooks sonar sonar-up sonar-down clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -97,6 +97,12 @@ lint-api: ## Lint the API: format check plus a build with warnings as errors
 
 lint-web: ## Lint the front end
 	$(TEST) run --rm --entrypoint npm web-test run lint
+
+# The scope guard. It needs only node and git, so it runs on the host and not in a container —
+# a drift check that needed Docker would not be run before a commit. See docs/guard-rails.md.
+guard: ## Refuse scope drift from the brief, the module rules and the human rulings
+	node scripts/guard-scope.mjs --selftest
+	node scripts/guard-scope.mjs --all
 
 # --no-deps: the document is generated from the routes, with no database and no seed, so
 # SQL Server is not started for a command that never touches it.

@@ -19,9 +19,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Scope — no drift from the brief or the rulings
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The same guard the pre-commit hook runs, over every tracked file. The hook is per
+      # machine and `make hooks` is never committed as git config, so a push is the only place
+      # that is guaranteed to catch a commit made without it. --selftest runs first: a rule that
+      # has stopped firing must fail here rather than pass a drifted codebase.
+      - name: Prove the rules still bite
+        run: node scripts/guard-scope.mjs --selftest
+
+      - name: Check every tracked file
+        run: node scripts/guard-scope.mjs --all
+
   api:
     name: API — lint, test, coverage
     runs-on: ubuntu-latest
+    needs: [scope]
 
     services:
       # The assignment-lock and per-minute-job tests must run against real SQL Server.
@@ -79,6 +101,7 @@ jobs:
   web:
     name: Web — lint, test, build
     runs-on: ubuntu-latest
+    needs: [scope]
 
     steps:
       - uses: actions/checkout@v4

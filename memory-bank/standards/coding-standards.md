@@ -46,6 +46,16 @@ the point is that the build is clean with zero warnings.
 and `.github/workflows/ci.yml` on every push. There is no `--no-verify` escape hatch —
 `instructions.md` §Code and Git item 4 forbids switching a rule off to hide a warning.
 
+**Before the linters, the scope guard runs.** `scripts/guard-scope.mjs` is step 0 of the hook, the
+`make guard` target, and the `scope` job that gates `api` and `web` in CI. It refuses a staged line
+that drifts from `project-2-sutoli-tees.md`, `instructions.md` or a human ruling: an eleventh table,
+an eleventh endpoint, a fifth role, a sixth lead stage, wall-clock `now`, connected sign-in, a
+disabled linter rule, or a gap row closed without a ruling and a date. It has no skip flag.
+
+`node scripts/guard-scope.mjs --selftest` proves each rule still fires, and runs first in CI — a rule
+that has quietly stopped working is worse than no rule. The rules, their sources and the procedure
+for when the guard is wrong are in `docs/guard-rails.md`.
+
 ## Naming Conventions
 
 | Element | Convention | Example |

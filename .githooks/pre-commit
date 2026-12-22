@@ -11,6 +11,7 @@
 # fix the hook in a commit of its own.
 #
 # What it checks, in order:
+#   0. Scope drift — the staged lines contradict the brief, the module rules or a human ruling.
 #   1. No secret in the staged files (§Build item 6 — old commits are scanned too).
 #   2. No .env file staged at all.
 #   3. The .NET format check and a build with warnings as errors.
@@ -35,6 +36,16 @@ info() {
 
 staged_files="$(git diff --cached --name-only --diff-filter=ACMR)"
 [ -z "$staged_files" ] && { info "nothing staged, nothing to check."; exit 0; }
+
+# ---- 0. Scope drift -----------------------------------------------------------
+# AGENTS.md: "Never invent a threshold, status code, role, enum or time value the brief does not
+# supply." The guard refuses a staged line that adds an eleventh table, an eleventh endpoint, a
+# fifth role, a sixth lead stage, wall-clock now, connected sign-in, a disabled linter rule, or a
+# gap row closed without a ruling. It runs first because it is the cheapest and the one an agent
+# is most likely to trip. See docs/guard-rails.md.
+info "checking scope drift..."
+node scripts/guard-scope.mjs \
+  || fail "the staged lines drift from the brief, the module rules or a ruling. See docs/guard-rails.md."
 
 # ---- 1. Secrets ---------------------------------------------------------------
 # §Build item 6: "Never commit .env, a password, a key or a token; old commits are scanned

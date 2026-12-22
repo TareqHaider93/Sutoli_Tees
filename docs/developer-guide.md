@@ -70,6 +70,15 @@ seed figure, every target amount — is an open question with a `GR-nnn` id.
 **Never write to an answer record.** There isn't one, and creating one is the one thing that would let an agent
 invent a value and call it a decision.
 
+**This rule is now enforced, not just stated.** `scripts/guard-scope.mjs` refuses a commit whose staged lines drift
+from the brief — an eleventh table, an eleventh endpoint, a fifth role, a sixth lead stage, wall-clock now, connected
+sign-in, a disabled linter rule, or a gap row closed without a ruling and a date. It runs as step 0 of the pre-commit
+hook, as `make guard`, and as the `scope` job of CI. It has no skip flag. The rules and their sources are in
+`docs/guard-rails.md`.
+
+What it cannot catch is a value you pick while *reading* — a status code for a case the brief left open, a threshold
+you misremembered. That is why the human gate at every specsmd stage exists, and why §6a says never to auto-advance.
+
 ---
 
 ## 3. What is settled — build against these, they are safe
@@ -298,6 +307,7 @@ scope, and GR-053 leaves the mechanism open. Nobody may write that table until a
 | Working state · decision log | `aidlc-docs/aidlc-state.md` · `aidlc-docs/audit.md` |
 | Work split | `docs/work-distribution.md` |
 | Per-part getting started | `docs/getting-started.md` |
+| **The guard rails** | `docs/guard-rails.md` — the eight enforced rules, their sources, and what to do when the guard is wrong |
 | The specsmd artifact tree | `memory-bank/` — 6 units, 24 stories, 6 bolts, `story-index.md` with the `Owner` column |
 
 **Quote `GR-nnn`, never a source id.** `brd.md` OQ-15, `srs.md` OQ-15 and `personas.md` OQ-45 are three different

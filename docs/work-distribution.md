@@ -519,6 +519,23 @@ Run both before every push. They are cheap, they need no database and no Docker,
 one class of mistake four people working in parallel make constantly: a status that says one thing
 while the artifact says another.
 
+**And run the scope guard.** It is a third, separate check and it is the one that protects the
+brief rather than the framework:
+
+```bash
+node scripts/guard-scope.mjs            # what is staged
+node scripts/guard-scope.mjs --all      # every tracked file
+node scripts/guard-scope.mjs --selftest # prove the rules still bite
+make guard                              # the last two, in one command
+```
+
+The two specsmd validators check that your **artifacts** are consistent with each other. The scope
+guard checks that your **code** has not drifted from `project-2-sutoli-tees.md`, `instructions.md`
+or a human ruling — no eleventh table, no eleventh endpoint, no fifth role, no sixth lead stage, no
+wall-clock `now`, no connected sign-in, no disabled linter rule, no gap row closed without a
+ruling and a date. It also runs as step 0 of the pre-commit hook and as the `scope` job of CI, and
+it has no skip flag. See `docs/guard-rails.md`.
+
 ### One bolt at a time, and only your own
 
 - `memory-bank/bolts/{your-bolt}/` is yours. **Do not open another bolt's folder.**

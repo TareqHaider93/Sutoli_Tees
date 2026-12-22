@@ -29,6 +29,17 @@
 *.css text eol=lf
 *.scss text eol=lf
 
+# A Makefile recipe line is terminated by LF. With CRLF, make sees the CR as part of the
+# command and every target fails with "missing separator" or a stray `\r` in the shell command.
+# The scope guard is node, and a shebang with a CR fails the same way a shell one does.
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.js text eol=lf
+*.toml text eol=lf
+*.example text eol=lf
+
 # Windows-native files keep CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf

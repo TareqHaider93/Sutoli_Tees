@@ -270,8 +270,9 @@ make sonar       # run the scanner — needs SONAR_TOKEN exported
 make sonar-down  # stop it
 ```
 
-**The pre-commit hook runs four things, in order** — `.githooks/pre-commit`:
+**The pre-commit hook runs five things, in order** — `.githooks/pre-commit`:
 
+0. `node scripts/guard-scope.mjs` — **scope drift from the brief, the module rules and the rulings**
 1. a staged-file secret scan (`.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx`)
 2. `dotnet format --verify-no-changes`
 3. `dotnet build SutoliTees.slnx --warnaserror`
@@ -279,6 +280,21 @@ make sonar-down  # stop it
 
 **It has no `--no-verify` escape and must not be given one.** `instructions.md` §Code and Git item 4 forbids
 switching a rule off to hide a warning. If the hook fails, fix the cause.
+
+### The scope guard — step 0
+
+```bash
+make guard                              # self-test, then every tracked file
+node scripts/guard-scope.mjs            # what is staged
+node scripts/guard-scope.mjs --selftest # prove each rule still fires
+```
+
+It needs only node and git, so it runs on the host in about three seconds and needs no container. It refuses a staged
+line that adds an eleventh table, an eleventh endpoint, a fifth role, a sixth lead stage, wall-clock `now`, connected
+sign-in, a disabled linter rule, or a gap row closed without a ruling and a date — and it has **no skip flag**.
+
+It is the only gate that protects the brief itself. Read `docs/guard-rails.md` before you disagree with a message: the
+fix is to change the source in a commit of its own, never to add an exception.
 
 **SonarQube is not part of `docker compose up`.** It is a 2 GB analysis server behind `profiles: [sonar]`, started
 on demand. First start takes a minute or two. The token is created under **My Account → Security** and exported as
@@ -355,6 +371,7 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 | `test-e2e` | The browser flows only, against an already-running stack |
 | `coverage` | Both suites, one report per part |
 | `lint` | Every linter — the gate the hook enforces |
+| `guard` | **The scope guard — self-test, then every tracked file. Needs only node and git** |
 | `openapi` | Regenerate the committed OpenAPI document |
 | `hooks` | Point git at `.githooks` (per machine) |
 | `sonar-up` / `sonar` / `sonar-down` | Start, analyse, stop SonarQube |
@@ -367,6 +384,7 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 | Symptom | Cause | Fix |
 |---|---|---|
 | `Cannot find module 'fs-extra'` from a `.specsmd` script | specsmd vendors neither `fs-extra` nor `js-yaml` | `npm install --no-save fs-extra js-yaml` at the repo root |
+| `guard-scope: … drift(s) from the brief and the rulings` | a staged line contradicts the brief, `instructions.md` or a human ruling | Read the `Why:` line — it names the file and line that state the rule. `docs/guard-rails.md` §5. Never add an exception |
 | `COPY failed: file not found: src/web/package-lock.json` | Blocker 0.10 | `npm install` in `src/web` and in `e2e`, commit both |
 | `FileNotFoundException: docs/api/openapi.yaml is not present` | Blocker 0.11 | `make openapi`, commit the file |
 | Compose stops with `Sutoli_Db_Container_Secret` required | The one value you must set | Set it in `.env` — `.env.example:31` |
