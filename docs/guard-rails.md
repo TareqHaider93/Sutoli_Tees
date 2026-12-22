@@ -49,7 +49,7 @@ question, it says so — the guard's job is to keep a question open, not to answ
 | 4 | **Five lead stages** | `aidlc-docs/srs.md:60` — `new, contacted, quotation, won, lost` | a sixth stage or a synonym. Whether a lead may move **backwards** is **GR-087** and is not ruled — the guard does not decide it |
 | 5 | **Dhaka time, UTC stored** | `AGENTS.md`; ADR 0002 | `DateTime.Now`, `DateTimeOffset.Now`, and any zone but `Asia/Dhaka` in the API. The clock is the injected `IClock` in `Common/Clock.cs`, so a test can move time |
 | 6 | **Sign-in stays disconnected** | ADR 0011; `AGENTS.md` | `UseAuthentication()`, `UseAuthorization()`, `.RequireAuthorization()`, `[Authorize]`, `MapSignInEndpoints`. The packages, `Auth/` and `JwtOptions` are committed; the wiring is not. Every route is open so all four developers can build. One later commit connects it and changes every endpoint and every test |
-| 7 | **Never switch a rule off** | `instructions.md` §Code and Git item 4 | `#pragma warning disable`, `<NoWarn>`, `[SuppressMessage]`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `sonar.issue.ignore`, `sonar.exclusions`, a `.editorconfig` severity downgrade |
+| 7 | **Never switch a rule off** | `instructions.md` §Code and Git item 4 | `#pragma warning disable`, `<NoWarn>`, `[SuppressMessage]`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `sonar.issue.ignore`, `sonar.exclusions`, a `.editorconfig` severity downgrade — each **only in the file type its tool reads**, so this document's own table of names is not a violation |
 | 8 | **A gap row closes only with a ruling and a date** | `AGENTS.md` — *"Never invent a threshold, status code, role, enum or time value the brief does not supply"* | a new `GR-nnn` row that no section of the register defines, and an `answered` row with no `YYYY-MM-DD` |
 
 Two further checks **warn without blocking**, because a note that fires on correct work gets switched off:
@@ -84,8 +84,8 @@ gets disabled. So:
 ## 4. Why there is a self-test
 
 A rule that has quietly stopped firing is worse than no rule: it teaches the team that drift is safe, and the drift
-arrives anyway. `--selftest` feeds 15 lines to the rules — each drift beside the nearest legal line — and fails if a
-rule either misses the drift or refuses the legal one.
+arrives anyway. `--selftest` feeds 17 cases to the rules — 15 drift-beside-the-legal-line pairs, plus 2 that prove
+rule 7's file gate in both directions — and fails if a rule either misses the drift or refuses the legal one.
 
 It has already earned its place. The first run reported **five real defects** in the guard itself:
 
@@ -97,7 +97,15 @@ It has already earned its place. The first run reported **five real defects** in
 | `@ts-ignore` skipped as a comment | a comment that silences a linter is precisely what rule 7 exists to refuse |
 | `public const string Negotiating = "negotiating"` escaped | the way `Roles.cs` already spells things would have bypassed rule 4 |
 
-The full-tree run is clean: **185 source files checked, no drift.** That is a statement about the tree, not about the
+**A sixth defect was found by the full-tree run, not by the self-test.** Rule 7 had no file gate, so it fired on
+`docs/guard-rails.md:52` — this document's own rule table, which names every suppression it describes. The guard was
+refusing the document that documents it, and `--all` was red on a clean tree. Each pattern is now gated to the file
+types where its tool can actually read it: `#pragma` and `[SuppressMessage]` to `.cs`, `<NoWarn>` to project files,
+`eslint-disable` and the `@ts-*` comments to script and markup files, the SonarQube keys to properties/YAML/JSON, and
+the severity downgrade to `.editorconfig`. The two gate cases in the self-test exist so a future rule cannot silently
+lose or over-reach its gate.
+
+The full-tree run is clean: **186 source files checked, no drift.** That is a statement about the tree, not about the
 rules — which is exactly why the self-test runs first in CI.
 
 ---
@@ -114,6 +122,10 @@ The rule, in order:
 
 Never add a skip flag, a path exclusion or an `if (file === …)` to make a message go away. That is item 4 of §Code and
 Git, applied to the guard.
+
+**A file-type gate is not a path exclusion.** Rule 7 gates each pattern to the extensions its tool can read, because a
+suppression in a `.md` file silences nothing. That is a statement about what the rule means, and the self-test proves it
+in both directions. A path exclusion is different: it says "not here", and it can grow without limit.
 
 ---
 

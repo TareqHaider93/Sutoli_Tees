@@ -312,21 +312,28 @@ function ruleAuthDeferred(file, line, text) {
 // ---- Rule 7 — never switch a rule off ------------------------------------------
 // instructions.md §Code and Git item 4: "Never switch off a linter rule to hide a warning.
 // Fix the code." Applies to .NET, the front end and SonarQube alike.
+//
+// Each pattern is gated to the files where it can actually silence a tool. Without the gate this
+// rule also fires on prose: docs/guard-rails.md names every suppression in its own rule table, so
+// the full-tree run refused the document that documents the guard. A suppression can only bite in
+// the file type its tool reads, so the gate is what makes the rule mean what it says.
 
 const SUPPRESSIONS = [
-  { re: /#pragma\s+warning\s+disable/, what: 'a C# warning suppression' },
-  { re: /<NoWarn>/, what: 'a csproj NoWarn' },
-  { re: /\[SuppressMessage\(/, what: 'a SuppressMessage attribute' },
-  { re: /eslint-disable/, what: 'an ESLint suppression' },
-  { re: /@ts-ignore|@ts-nocheck|@ts-expect-error/, what: 'a TypeScript suppression' },
-  { re: /sonar\.issue\.ignore|sonar\.exclusions/, what: 'a SonarQube exclusion' },
-  { re: /dotnet_diagnostic\.[A-Za-z0-9]+\.severity\s*=\s*none/, what: 'a .editorconfig severity downgrade' },
+  { re: /#pragma\s+warning\s+disable/, files: /\.cs$/, what: 'a C# warning suppression' },
+  { re: /<NoWarn>/, files: /\.(csproj|props|targets|slnx)$/, what: 'a csproj NoWarn' },
+  { re: /\[SuppressMessage\(/, files: /\.cs$/, what: 'a SuppressMessage attribute' },
+  { re: /eslint-disable/, files: /\.(js|jsx|mjs|cjs|ts|tsx|html)$/, what: 'an ESLint suppression' },
+  { re: /@ts-ignore|@ts-nocheck|@ts-expect-error/, files: /\.(js|jsx|mjs|cjs|ts|tsx)$/, what: 'a TypeScript suppression' },
+  { re: /sonar\.issue\.ignore|sonar\.exclusions/, files: /\.(properties|ya?ml|json)$/, what: 'a SonarQube exclusion' },
+  { re: /dotnet_diagnostic\.[A-Za-z0-9]+\.severity\s*=\s*none/, files: /\.editorconfig$/, what: 'a .editorconfig severity downgrade' },
 ];
 
 function ruleNoSuppression(file, line, text) {
   // Not skipped for comments: `// @ts-ignore` and `// eslint-disable-next-line` are comments,
-  // and a comment that silences a linter is exactly what this rule exists to refuse.
-  for (const { re, what } of SUPPRESSIONS) {
+  // and a comment that silences a linter is exactly what this rule exists to refuse. Skipping
+  // comments is what the first draft did wrong — the self-test caught it.
+  for (const { re, files, what } of SUPPRESSIONS) {
+    if (!files.test(file)) continue;
     if (re.test(text)) {
       fail('suppression', file, line.n, text.trim(),
         `${what}. instructions.md §Code and Git item 4: "Never switch off a linter rule to hide a `
@@ -463,6 +470,25 @@ function selftest() {
       broken.push(`${rule} refused a legal line: ${good} — ${violations[0].why}`);
     }
   }
+
+  // Rule 7's file gate, proved in both directions. The first full-tree run refused
+  // docs/guard-rails.md because the document's own rule table names every suppression, so the
+  // same text must be refused where it bites and accepted where it is only prose.
+  const GATE = [
+    ['src/api/SutoliTees/Domain/Leads/Lead.cs', true],
+    ['docs/guard-rails.md', false],
+  ];
+  for (const [file, mustFire] of GATE) {
+    const text = '#pragma warning disable CS8618';
+    violations.length = 0;
+    ruleNoSuppression(file, { n: 1, text }, text);
+    const fired = violations.some((v) => v.rule === 'suppression');
+    if (fired !== mustFire) {
+      broken.push(mustFire
+        ? `suppression did NOT refuse it in ${file}`
+        : `suppression refused prose in ${file} — a suppression cannot bite in a markdown file`);
+    }
+  }
   violations.length = 0;
 
   if (broken.length > 0) {
@@ -471,7 +497,9 @@ function selftest() {
     console.error('\nA rule that does not fire is a rule the team stops trusting.\n');
     process.exit(1);
   }
-  console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${SELF_TEST.length} cases, every rule refuses drift and accepts the legal line.`);
+  const total = SELF_TEST.length + GATE.length;
+  console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${total} cases — ${SELF_TEST.length} rule cases and `
+    + `${GATE.length} file-gate cases — every rule refuses drift and accepts the legal line.`);
   process.exit(0);
 }
 
