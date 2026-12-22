@@ -5,7 +5,7 @@ intent: 001-sutoli-tees-crm-hr
 status: draft
 priority: must
 created: '2026-12-22T00:00:00Z'
-assigned_bolt: null
+assigned_bolt: 004-lead-assignment
 implemented: false
 ---
 

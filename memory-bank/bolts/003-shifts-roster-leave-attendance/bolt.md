@@ -65,8 +65,9 @@ even mid-shift.**
 
 - [ ] **1. model**: Not started → ddd-01-domain-model.md
 - [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. implement**: Not started → src/api/
-- [ ] **4. test**: Not started → ddd-03-test-report.md
+- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [ ] **4. implement**: Not started → src/api/
+- [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies
 

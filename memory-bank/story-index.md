@@ -114,10 +114,28 @@ The specsmd validator enforces this vocabulary; the memory-bank artifacts use it
 
 | Artifact | Values | This project's value today |
 |---|---|---|
-| Story | `draft → ready → in-progress → implemented → tested → done` | `draft` |
+| Story | `draft → ready → in-progress → implemented → tested → **complete**` (terminal) | `draft` |
 | Bolt | `planned \| in-progress \| complete \| blocked` | `planned` |
 | Unit | `ready \| stories-defined \| in-progress \| complete` | `stories-defined` — every bolt is `planned` |
 | Intent | `draft \| context-defined \| units-decomposed \| units-defined \| construction \| complete` | `units-defined` — no unit is complete or in-progress |
+
+**The terminal story status is `complete`, and it must carry `implemented: true`.** This is not a
+preference — it is what the framework's own scripts enforce:
+
+- `bolt-complete.cjs:346` skips a story only when `status === 'complete' && implemented === true`;
+  line 356–357 writes exactly that pair when a bolt finishes.
+- `status-integrity.cjs:170` flags a story as inconsistent when its bolt is `complete` and the story
+  is anything else, and names the expected value `complete, implemented: true`.
+
+**The framework contradicts itself here, and this project follows the scripts.** The inception
+template `.specsmd/aidlc/templates/inception/story-template.md:86` documents the terminal value as
+`done`. A story written to `done` is reported inconsistent by `status-integrity.cjs` the moment its
+bolt completes. **Write `complete`, never `done`.** `FleetManagement`'s shipped `story-index.md`
+shows `complete` on every finished story, which is the behaviour, not the template's prose.
+
+**Do not hand-edit a story's `status` or `implemented`.** The last stage of a bolt ends by running
+`node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}`, which sets both on every story the bolt
+lists. A hand-edited value is the one thing the cascade cannot repair.
 
 **A `Blocked: GR-nnn` marker on an acceptance criterion is the correct outcome, not a defect.**
 It says "no human ruling behind this value". No agent resolves one.

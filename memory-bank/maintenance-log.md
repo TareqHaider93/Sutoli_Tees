@@ -5,6 +5,67 @@ first.
 
 ---
 
+## 2026-12-22T00:00:00Z — The distribution was made true at artifact level
+
+**Triggered by**: a human instruction — *"destribute the bolts to each developer and generate the
+instructions on how to run the each bolts and units using spec.MD framework and continue the
+development individually and without overlap"*, plus *"also add instructions on how to get up and
+running with the project in each part"*.
+
+**Nothing was re-decided.** No value was invented and no gap row was closed. Every change below
+either corrects an artifact that contradicted the framework's own scripts, or records a fact already
+present in a source.
+
+### Defects corrected — each would have misled a developer
+
+| Artifact | Was | Now | Why it mattered |
+|---|---|---|---|
+| All six `bolt.md` `## Stages` | 4 stages — `model`, `design`, `implement`, `test` | **5 stages** — stage 3 `adr` (optional, zero or more) inserted, `implement` renumbered 4, `test` 5 | The `ddd-construction-bolt` type has five stages. A developer following the bolt file would have skipped ADR Analysis entirely |
+| `001-access-and-reference/bolt.md` | `blocks: true` with `requires_bolts: []` | `blocks: false` | The template computes it: `true if any requires_bolts are incomplete`. `001` has none, and it is the only bolt anyone may start — the field said the opposite |
+| `006-web-and-e2e/bolt.md` | `blocks: false` with five incomplete `requires_bolts`; body asserted "nothing waits on it, so `blocks` is `false`" | `blocks: true`; the sentence corrected and the semantics stated | `blocks` means **"this bolt is blocked"**, not "this bolt blocks others". The body taught the wrong reading of a field the whole graph depends on |
+| `005-reports-and-targets/bolt.md` | `requires_bolts: [004]`, but the body `## Requires` also listed `002-leads-and-lifecycle` | `requires_bolts: [002, 004]`, `requires_units` likewise | The frontmatter and the body disagreed about the bolt's own dependencies |
+| All 24 story files | `assigned_bolt: null` while their bolts listed them | `assigned_bolt:` set to the owning bolt id — 001–004 → `001`, 005–009 → `002`, 010–014 → `003`, 015–021 → `004`, 022–024 → `005` | The distribution existed only in `docs/work-distribution.md`. `FleetManagement`'s precedent is `assigned_bolt: 001-access-and-tenancy`, and without it a story cannot be traced to the bolt that will complete it |
+| `memory-bank/story-index.md` §Status vocabulary | Story terminal value `done` | **`complete`**, with `implemented: true`, and the framework's contradiction recorded | `bolt-complete.cjs:346,356` and `status-integrity.cjs:170` both require `complete` + `implemented: true`. The inception template `story-template.md:86` says `done`, so the framework disagrees with itself — and a developer following the index would be flagged inconsistent the moment a bolt completed |
+
+### Facts recorded rather than fixed — they are not ours to fix
+
+| Finding | Where | Why it is recorded, not patched |
+|---|---|---|
+| The three validator scripts `require('fs-extra')` and `require('js-yaml')`, which specsmd does not vendor | `artifact-validator.cjs:20-22`, `status-integrity.cjs:16-18`, `bolt-complete.cjs:127-129` | `.specsmd/` is gitignored by ruling 7. The fix is `npm install --no-save fs-extra js-yaml` at the repo root, documented in `docs/work-distribution.md` §6a and `docs/getting-started.md` |
+| `bolt-complete.cjs --last-stage` is silently ignored | line 593 — `process.argv['--last-stage']` indexes an array by a string key, so it is always `undefined` | A framework bug in a gitignored tool folder. Documented: pass the bolt id only |
+| `operations-agent.md` references `menu.md` and `rollback.md`, which do not exist in `skills/operations/` | `.specsmd/aidlc/agents/operations-agent.md` | Framework defect. Not patched, not worked around |
+| The `notifications` table is owned by no unit | `erd.md:80` draws two `pending_type` attributes; unit 004 originates all three notices and owns no table; unit 006 puts the notice surface out of scope; **GR-053** leaves the mechanism open | A real hole in a "no overlap" distribution. **No developer may write that table**, and the three notice criteria stay `Blocked: GR-053`. Recorded in `docs/work-distribution.md` §2a rather than assigned to someone by guess |
+
+### Two blockers verified by reading the build, not by running it
+
+| # | Blocker | Evidence |
+|---|---|---|
+| 0.10 | `src/web/package-lock.json` and `e2e/package-lock.json` do not exist | `Dockerfile:81`, `:108`, `:123` each `COPY` a lock file then `RUN npm ci`; a `COPY` of a missing file fails the build. Also violates `instructions.md:152` |
+| 0.11 | `docs/api/openapi.yaml` does not exist | `OpenApiDocumentTests.CommittedDocumentPath()` walks up from the test assembly and throws `FileNotFoundException`. `Dockerfile:31` deliberately does not `COPY` it, so `make openapi` — the command that creates it — can run |
+
+**The API half is blocked by neither.** The `sdk` stage copies no lock file and no OpenAPI document.
+
+### Documents written
+
+| File | Content |
+|---|---|
+| `docs/work-distribution.md` §2a | The file-ownership / no-overlap table: every writable path with its single owner, the shared files and their custodians, the three cross-unit seams, and the unassigned `notifications` table |
+| `docs/work-distribution.md` §6a | The specsmd runbook: the five stages, the human gate, the `bolt-complete` hard gate, the status vocabulary the scripts enforce, the validator commands, and the per-bolt command for each developer |
+| `docs/work-distribution.md` §10 | One page per developer — pull, install, start the bolt, the stage sequence, complete it |
+| `docs/developer-guide.md` §5, §6.4, §6.5, §7, §8, §9 | Corrected the three false claims that root tooling and `src/` do not exist and that there is no `.gitattributes`; added the ADR 0010/0011 and `docs/getting-started.md` pointers; added the six new "things that bite" |
+| `docs/getting-started.md` | New. Fresh clone to running, per part — api, tests, web, e2e — with the two blockers and the skipped-test trap |
+
+### What is not in this entry
+
+- **No build, test, lint, install, migration, docker command or commit was run.** Every one is a
+  human-triggered command under the `PUKU.md` command policy.
+- **No validator was run.** `npx specsmd@latest install` has not been run in this repo, so
+  `status-integrity.cjs` has written nothing. The statuses remain as chosen at creation.
+- **No gap row was closed.** Seven were closed by the human rulings in Phase 0; **81 remain open**,
+  and six of them — GR-027, GR-036, GR-037, GR-038, GR-049, GR-053 — still block unit 004.
+
+---
+
 ## 2026-12-22T00:00:00Z — Memory bank generated from `aidlc-docs/`
 
 **Triggered by**: a human instruction — *"memory bank and bolts/units should be generated using

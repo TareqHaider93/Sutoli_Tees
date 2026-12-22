@@ -22,7 +22,7 @@ enables_bolts:
   - 005-reports-and-targets
   - 006-web-and-e2e
 requires_units: []
-blocks: true
+blocks: false
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
@@ -64,8 +64,9 @@ seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
 
 - [ ] **1. model**: Not started → ddd-01-domain-model.md
 - [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. implement**: Not started → src/api/
-- [ ] **4. test**: Not started → ddd-03-test-report.md
+- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [ ] **4. implement**: Not started → src/api/
+- [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies
 

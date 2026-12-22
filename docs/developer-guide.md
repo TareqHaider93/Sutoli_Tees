@@ -125,24 +125,32 @@ money amount is (OQ-18).
 
 ## 5. Missing deliverables — the paper requires these and they do not exist
 
-Checked on disk 2026-12-22.
+Checked on disk 2026-12-22. **Root tooling, the solution, the Docker files, the pre-commit hook and
+CI now exist** — the earlier version of this table listed them as missing, which was true before the
+scaffold landed and is false now.
 
 | Missing | Required by |
 |---|---|
 | **`.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md`** | §Before you start item 5 — "the starter has it". **No `.aidlc/` directory exists.** |
-| **A request-flow `sequenceDiagram`** — browser → API → service → database → notification, for the key rule | §Plan before code item 5. `uml.md` draws state diagrams and a `flowchart TD` decision; no sequence diagram exists anywhere |
-| `.xlsx` twins of every business document | §Plan before code item 2 |
-| `aidlc-docs/construction/qa/` — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
-| `aidlc-docs/operations/deployment-plan.md` | §Deploy item 1 |
-| `docs/api/openapi.yaml` + Postman collection and 3 environments | §Build items 1, 2 |
-| `README.md` (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
-| `Makefile`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.gitattributes` | §Build items 5, 6, 12; §Test item 5 |
-| `.github/workflows/ci.yml` | §Deploy item 1 |
-| `presentation/` as a PDF | §Present item 1 |
+| **`.xlsx` twins of every business document** | §Plan before code item 2 |
+| **`aidlc-docs/construction/qa/`** — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
+| **`aidlc-docs/operations/deployment-plan.md`** | §Deploy item 1 |
+| **`docs/api/openapi.yaml`** + Postman collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
+| **`src/web/package-lock.json` and `e2e/package-lock.json`** | §Code and Git — "keep the lock file committed". **Both are absent, and `Dockerfile:81`, `:108`, `:123` each `COPY` them before `npm ci`, so the front-end half of the stack cannot build at all.** Create them with `npm install` in each folder |
+| **`README.md`** (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
+| **`presentation/` as a PDF** | §Present item 1 |
 
-**`.gitattributes` is the cheap one and it is urgent.** Four Mermaid documents exist and there is no
-`*.md text eol=lf` rule. CRLF silently breaks Mermaid parsing and the breakage looks like a syntax error in the
-diagram, not a line-ending problem.
+**Two of these block `make test` on a fresh clone** — the OpenAPI document and the two lock files.
+The API half is not blocked by either: the `sdk` stage copies no lock file and deliberately does not
+`COPY` `docs/api/openapi.yaml` (`Dockerfile:31` says why), so `make test-unit` and the non-drift
+API tests run. See `docs/work-distribution.md` §3, items 0.10 and 0.11.
+
+**What now exists, and is no longer on this list:** `Makefile`, `Dockerfile`, `docker-compose.yml`,
+`.env.example`, `.gitignore`, `.gitattributes` (with `*.md text eol=lf`, verified `eol: lf` on
+`aidlc-docs/uml.md`), `.github/workflows/ci.yml`, `.githooks/pre-commit`, `coverlet.runsettings`,
+`sonar-project.properties`, `SutoliTees.slnx`, the `src/api` / `src/tests` / `src/web` / `e2e` trees,
+and the request-flow `sequenceDiagram` at
+`aidlc-docs/inception/application-design/sequence.md`.
 
 **On the missing `.aidlc/`:** `AGENTS.md` forbids borrowing FleetManagement's copy — it self-declares "Reconstructed,
 not the original". Get the real rules from the trainer's starter. Do not reconstruct them.
@@ -207,17 +215,46 @@ Until all four hold, `src/` stays absent.
 ### 6.4 Build, test, install, commit — ask first, every time
 
 **Never run a build, a test, an install, a lint, a typecheck, a migration, a docker command or a commit without
-explicit human authorisation.** Nothing in this project has been built, installed or tested. There is no `src/`, no
-`tests/`, no `e2e/`, no `Makefile`, no lock file. The 80% / 65% coverage figures are **targets**, not measurements.
+explicit human authorisation.** The scaffold exists — `src/api`, `src/tests`, `src/web`, `e2e`, the `Makefile`, the
+`Dockerfile`, the compose file and the pre-commit hook are all on disk — but **nothing has been built, installed or
+run**, and the 80% / 65% coverage figures are **targets**, not measurements.
+
+**Two files must exist before `make test` can pass on a fresh clone:** `docs/api/openapi.yaml` (created by
+`make openapi`) and the two `package-lock.json` files (created by `npm install` in `src/web` and in `e2e`).
+Both are on §5. The API unit tests are not blocked by either.
+
+**`make install` writes `core.hooksPath` into the local git config** — a per-machine setting, never committed. It is
+the one command that changes your machine rather than the repo, so it is worth saying out loud before it runs.
+
+**Every target goes through Docker**, so Docker is the only prerequisite — the `Makefile` says so at line 2. But two
+rules about how a command reaches a container break confusingly if you fight them:
+
+- `compose run <service> <args>` **appends** `<args>` to the image's `ENTRYPOINT`. The `test` image's entrypoint is
+  already a full `dotnet test …`, so any target passing its own dotnet command overrides it with
+  `--entrypoint dotnet`. The `Makefile` does this on every such line.
+- Only the `test` image has the .NET SDK. `api` is the SDK-less `runtime` stage, so `dotnet restore`, `dotnet run`
+  and `dotnet ef` **cannot** run there. Every SDK command goes to the `test` service.
+
+**Three compose profiles** keep the one-shot services out of `docker compose up`: default is `api`, `web`, `db`;
+`test` adds `test`, `web-test`, `e2e`; `sonar` adds `sonarqube`. A 2 GB analysis server is not part of
+"one command starts the app".
+
+**The full per-part getting-started is `docs/getting-started.md`.**
 
 ### 6.5 Git
 
 - `git pull` first — four people push here.
 - Conventional prefix: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
 - **No AI tool as commit co-author.** Read every line before you commit; be able to explain it.
-- Never commit `.env`, a password, a key or a token. Old commits are scanned too.
-- Never commit `.claude/` or `.specsmd/`. Whether `_bmad/` itself is committed is **open** (GR-082) — §Plan before
-  code item 4 requires it, §Code and Git item 5 forbids AI tool folders, and the paper contradicts itself.
+- Never commit `.env`, a password, a key or a token. Old commits are scanned too. The pre-commit hook scans staged
+  files for `.env`, `*.pem`, `*.key`, `*.p12`, `*.pfx` and refuses the commit.
+- Never commit `.claude/` or `.specsmd/`. `_bmad/` is **not** committed either — a human ruled on 2026-12-22
+  (GR-082) that neither `_bmad/` nor `.specsmd/` is committed, and `memory-bank/` **is**. That ruling conflicts with
+  the §Hand in checklist item "`_bmad/` is committed", and the conflict is recorded in `aidlc-docs/audit.md` rather
+  than hidden.
+- **The pre-commit hook has no `--no-verify` escape and must not be given one.** §Code and Git 4 forbids switching a
+  rule off to hide a warning. It runs a staged-file secret scan, `dotnet format --verify-no-changes`,
+  `dotnet build --warnaserror` and `npm --prefix src/web run lint`, in that order. Activate it with `make hooks`.
 - Keep the repo public until the results are out. **Only the last commit before the deadline is counted.**
 
 ---
@@ -235,6 +272,15 @@ Full detail in `docs/work-distribution.md`. One line each:
 
 **Nobody edits a file another person owns.** Need a change there? Write it in `aidlc-docs/aidlc-state.md` and ask.
 
+**Ownership is by path, and `docs/work-distribution.md` §2a is the table.** It names every writable path, its single
+owner, the shared files that need a named custodian (`SutoliTeesDbContext.cs` → Kashfia, `Program.cs` → Tareq,
+`Seeder.cs` → Kashfia with one partial per unit, the root tooling → Tareq), and the three cross-unit seams where a
+call crosses a boundary in exactly one direction.
+
+**The `notifications` table has no owner, and that is recorded rather than papered over.** Nine of the brief's ten
+tables are owned; unit 004 originates all three notices and owns no table, unit 006 puts the notice surface out of
+scope, and GR-053 leaves the mechanism open. Nobody may write that table until a human rules.
+
 ---
 
 ## 8. Where everything is
@@ -248,9 +294,11 @@ Full detail in `docs/work-distribution.md`. One line each:
 | BRD · personas · SRS · PRD | `aidlc-docs/brd.md` · `personas.md` · `srs.md` · `prd.md` |
 | Epics · 24 stories · QA checkpoints | `aidlc-docs/epics.md` · `stories/001…024` · `qa-checkpoints.md` |
 | Diagrams | `aidlc-docs/inception/application-design/` — `architecture.md`, `erd.md`, `uml.md`, `use-cases.md` |
-| Decisions | `docs/adr/0001`…`0009`, each with a `Read when:` line |
+| Decisions | `docs/adr/0001`…`0011`, each with a `Read when:` line, indexed in `docs/adr/README.md` and in `memory-bank/standards/decision-index.md` |
 | Working state · decision log | `aidlc-docs/aidlc-state.md` · `aidlc-docs/audit.md` |
 | Work split | `docs/work-distribution.md` |
+| Per-part getting started | `docs/getting-started.md` |
+| The specsmd artifact tree | `memory-bank/` — 6 units, 24 stories, 6 bolts, `story-index.md` with the `Owner` column |
 
 **Quote `GR-nnn`, never a source id.** `brd.md` OQ-15, `srs.md` OQ-15 and `personas.md` OQ-45 are three different
 questions.
@@ -259,7 +307,21 @@ questions.
 
 ## 9. Things that bite
 
-- **CRLF breaks Mermaid silently.** There is no `.gitattributes`. Add `*.md text eol=lf` before the next commit.
+- **CRLF breaks Mermaid silently.** `.gitattributes` now carries `*.md text eol=lf`, verified `eol: lf` on
+  `aidlc-docs/uml.md`. Do not remove the rule — there are eight Mermaid blocks across the documents, and a CRLF
+  breakage looks like a syntax error in the diagram, not a line-ending problem.
+- **A green test run can be a lie.** `SqlServerApiFactory` is **skipped**, not failed, when
+  `ConnectionStrings__Sutoli` is unset. Story 019 and the per-minute job are the lock's only evidence, and on
+  SQLite they would pass with no lock at all. **Read the output for `Skipped` before you claim the lock works.**
+- **The framework's templates disagree with its scripts on the terminal story status.** The inception template says
+  `done`; `bolt-complete.cjs` and `status-integrity.cjs` require `complete` + `implemented: true`. **Write
+  `complete`.** The scripts win — `memory-bank/story-index.md` records the contradiction.
+- **The validator scripts need `fs-extra` and `js-yaml`, which specsmd does not vendor.** On a fresh clone they fail
+  with `Cannot find module 'fs-extra'`. Fix: `npm install --no-save fs-extra js-yaml` at the repo root.
+- **`bolt-complete.cjs --last-stage` is silently ignored.** Line 593 indexes `process.argv` by a string key, so the
+  flag is always `undefined`. Pass the bolt id only. `.specsmd/` is gitignored and is not ours to patch.
+- **`compose run <svc> <args>` appends to `ENTRYPOINT`.** A `dotnet` command must go through
+  `--entrypoint dotnet`, or you get `dotnet test SutoliTees.slnx … dotnet test src/tests/…`.
 - **A blank answer counts as missing.** No unfilled template placeholder may survive in `aidlc-docs/` or `README.md`.
 - **No status field on a BMad story.** Stories carry no `status:` key.
 - **`Cancelled` is not a stage here.** The five stages are `new`, `contacted`, `quotation`, `won`, `lost` — no more.

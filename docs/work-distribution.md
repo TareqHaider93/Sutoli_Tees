@@ -36,18 +36,37 @@ criteria.
 | **Rakibul** | 005-reports-and-targets (E05) | `bolts/005-reports-and-targets` | 022–024 | `…/units/005-reports-and-targets/unit-brief.md` |
 | **Minhaz** | 006-web-and-e2e | `bolts/006-web-and-e2e` | — (the six surfaces + the browser tests) | `…/units/006-web-and-e2e/unit-brief.md` |
 
-**Bolt dependency order** — a bolt cannot start until every bolt it requires is complete:
+**Bolt dependency order** — a bolt cannot start until every bolt in its `requires_bolts` is
+`complete`. This is the graph the six `bolt.md` files declare, read from their frontmatter:
 
 ```
-001-access-and-reference ──┐
-003-shifts-roster-leave-attendance ┴─► 002-leads-and-lifecycle
-                                           └─► 004-lead-assignment ─► 005-reports-and-targets
-006-web-and-e2e — requires 001–005; Minhaz starts on the roster view and the target view in parallel
+001-access-and-reference
+   ├─► 002-leads-and-lifecycle ─────────┐
+   └─► 003-shifts-roster-leave-attendance ──┤
+                                            └─► 004-lead-assignment
+   002-leads-and-lifecycle ─────────────────────┤
+                                                 └─► 005-reports-and-targets
+001 · 002 · 003 · 004 · 005 ─────────────────────────► 006-web-and-e2e
 ```
+
+| Bolt | `requires_bolts` | `blocks` today | Can start when |
+|---|---|---|---|
+| `001-access-and-reference` | none | `false` | **now** — Kashfia |
+| `002-leads-and-lifecycle` | 001 | `true` | 001 is `complete` — Kashfia |
+| `003-shifts-roster-leave-attendance` | 001 | `true` | 001 is `complete` — Rakibul, **in parallel with 002** |
+| `004-lead-assignment` | 002, 003 | `true` | 002 **and** 003 are `complete` — Tareq |
+| `005-reports-and-targets` | 002, 004 | `true` | 002 **and** 004 are `complete` — Rakibul |
+| `006-web-and-e2e` | 001…005 | `true` | all five are `complete` — Minhaz |
+
+**`blocks` means "this bolt is blocked", not "this bolt blocks others".** It is computed: `true` when
+any `requires_bolts` entry is not yet `complete`. `001` is the only bolt that is `false` today, and
+it is the only bolt anyone may start. `006` is `true` — its body used to claim the opposite, and that
+sentence has been corrected in the file.
 
 **Every story starts `draft`, every bolt `planned`, every unit `stories-defined`.** Nothing has been
 built. `memory-bank/story-index.md` is the same 24 rows with the `Owner` column, and is the file to
-open for a queue.
+open for a queue. **Every story now carries its bolt in `assigned_bolt:`**, so `status-integrity.cjs`
+can trace a story back to the bolt that will complete it.
 
 **What each person should read first:** their ADR's `Read when:` line, then the ADR, then their
 stories in `aidlc-docs/stories/`, then their unit brief. `memory-bank/standards/decision-index.md`
@@ -94,6 +113,86 @@ Minhaz should spend the first stretch reading `use-cases.md`'s actor table, not 
 
 ---
 
+## 2a. File ownership — the no-overlap rule
+
+Ownership is by **path**, not by story. Two people must never have write access to the same path,
+or a `git pull` becomes a merge conflict in the middle of a business rule. The table below is the
+whole writable surface; everything not named here is shared and read-only to four of you.
+
+### The four API developers — one vertical slice each
+
+| Path | Owner | Why it is theirs |
+|---|---|---|
+| `src/api/SutoliTees/Domain/Employees/` · `…/Customers/` | **Kashfia** | unit 001's entities |
+| `src/api/SutoliTees/Endpoints/EmployeeEndpoints.cs` · `CustomerEndpoints.cs` | **Kashfia** | unit 001's routes |
+| `src/api/SutoliTees/Data/Configurations/EmployeeConfiguration.cs` · `CustomerConfiguration.cs` | **Kashfia** | unit 001's column design |
+| `src/api/SutoliTees/Domain/Leads/` | **Kashfia** | unit 002's entities |
+| `src/api/SutoliTees/Endpoints/LeadEndpoints.cs` — `POST /leads`, `PATCH /leads/{id}/stage` | **Kashfia** | unit 002's routes. **`POST /leads` stores the lead and then calls Tareq's assignment service** — it does not implement assignment |
+| `src/api/SutoliTees/Data/Configurations/LeadConfiguration.cs` · `LeadOwnerHistoryConfiguration.cs` | **Kashfia** | unit 002's tables |
+| `src/api/SutoliTees/Domain/Shifts/` · `Roster/` · `Leave/` · `Attendance/` | **Rakibul** | unit 003's entities |
+| `src/api/SutoliTees/Endpoints/LeaveRequestEndpoints.cs` · `AttendanceEndpoints.cs` · `RosterEndpoints.cs` | **Rakibul** | unit 003's six routes. **`POST /attendance/check-in` calls Tareq's release path** — it does not implement it |
+| `src/api/SutoliTees/Data/Configurations/ShiftConfiguration.cs` · `RosterEntryConfiguration.cs` · `LeaveRequestConfiguration.cs` · `AttendanceConfiguration.cs` | **Rakibul** | unit 003's tables |
+| `src/api/SutoliTees/Domain/Assignment/` | **Tareq** | the assignment service, the ranking, the 2-working-hour clock |
+| `src/api/SutoliTees/Jobs/LeadDeadlineJob.cs` | **Tareq** | the per-minute `BackgroundService` on a `PeriodicTimer` |
+| `src/api/SutoliTees/Endpoints/` — **no new file**; Tareq adds no route of his own | **Tareq** | unit 004 owns no endpoint. `POST /leads` is Kashfia's, `POST /attendance/check-in` is Rakibul's |
+| `src/api/SutoliTees/Common/` | **Tareq** | the shared layer: `Clock`, `ApiError`, `ApiExceptionHandler`, `PageResult`. **Anyone may read it; only Tareq edits it.** Need a change? Write it in `aidlc-docs/aidlc-state.md` |
+| `src/api/SutoliTees/Domain/Reports/` · `Targets/` | **Rakibul** | unit 005's entities |
+| `src/api/SutoliTees/Endpoints/ReportEndpoints.cs` · `TargetEndpoints.cs` | **Rakibul** | `GET /reports/leads?month=`, `GET /targets/me` |
+| `src/api/SutoliTees/Data/Configurations/TargetConfiguration.cs` | **Rakibul** | unit 005's table |
+| `src/web/**` · `e2e/**` | **Minhaz** | the six surfaces and the browser tests. **No API developer edits `src/web/`**, even to fix a proxy path — ask Minhaz |
+
+### The shared files, and who may touch them
+
+These are the files every slice reads and every slice would otherwise fight over. Each has **one**
+owner for the duration of the build.
+
+| File | Who may edit | Rule |
+|---|---|---|
+| `src/api/SutoliTees/Data/SutoliTeesDbContext.cs` | **Kashfia** | Each owner adds their own `DbSet<T>` in their own commit. **Never** let two people add a `DbSet` in the same commit |
+| `src/api/SutoliTees/Data/Migrations/*` | **whoever adds the model change** | One migration per model change, committed **with** it. Never edit or delete a migration someone else wrote — add a new one |
+| `src/api/SutoliTees/Data/Seed/Seeder.cs` | **Kashfia** | She owns the file; **each unit adds its own seed method in its own partial-class file** under `Data/Seed/` — `SeedEmployees.cs` (001), `SeedLeads.cs` (002), `SeedRoster.cs` (003), `SeedTargets.cs` (005). No two people edit `Seeder.cs` itself |
+| `src/api/SutoliTees/Program.cs` | **Tareq** | Composition root. Need a `builder.Services.Add…`? Ask Tareq. He keeps the file conflict-free by taking every registration request in `aidlc-docs/aidlc-state.md` |
+| `src/api/SutoliTees/OpenApiWriter.cs` · `docs/api/openapi.yaml` | **Tareq** | Regenerate with `make openapi` **after** a route changes, and commit the YAML with the route |
+| `docker-compose.yml` · `Dockerfile` · `Makefile` · `.env.example` · `.githooks/*` · `.github/workflows/ci.yml` | **Tareq** | Root tooling. A change here breaks four people at once |
+| `aidlc-docs/**` | **nobody, without asking** | The source of truth. A change is a decision, and a decision goes through `aidlc-docs/aidlc-state.md` |
+| `memory-bank/**` | **each dev, their own bolt folder only** | `memory-bank/bolts/{your-bolt}/` is yours. Do not touch another bolt's folder. `memory-bank/story-index.md`, `maintenance-log.md` and `standards/` are Tareq's |
+| `docs/work-distribution.md` · `docs/developer-guide.md` · `docs/getting-started.md` | **Tareq** | The three team documents |
+
+### The three cross-unit seams — the only places two slices touch
+
+These are the calls that cross an ownership boundary. Each has exactly one direction, so there is no
+circular dependency and no shared file.
+
+| Seam | Caller (owns the endpoint) | Callee (owns the rule) | Contract |
+|---|---|---|---|
+| `POST /leads` runs the assignment | **Kashfia** — `LeadEndpoints.cs` | **Tareq** — `Domain/Assignment/` | Kashfia stores the lead, then calls `ILeadAssignmentService.AssignAsync(lead, callerId, ct)`. Tareq owns eligibility, the gate, the ranking, the lock and the history row |
+| `POST /attendance/check-in` releases a waiting lead | **Rakibul** — `AttendanceEndpoints.cs` | **Tareq** — `Domain/Assignment/` | Rakibul writes the attendance row, then calls the same service's release path. **Same method, same `SERIALIZABLE` transaction** — no second implementation |
+| The per-minute job moves a stale lead | **Tareq** — `Jobs/LeadDeadlineJob.cs` | **Tareq** — `Domain/Assignment/` | All three callers take the one path and the one lock. **There is no second implementation of the fewest-open rule anywhere** |
+
+**Write the interface, not the implementation, at a seam.** Tareq writes
+`Domain/Assignment/ILeadAssignmentService.cs` in his bolt; Kashfia and Rakibul code against it and
+cannot start before it exists. That is the one real ordering constraint inside the API.
+
+### The `notifications` table — owned by nobody, and that is a defect
+
+The brief's ten tables are `customers`, `leads`, `lead_owner_history`, `employees`, `shifts`,
+`roster_entries`, `leave_requests`, `attendance`, `targets`, `notifications`. **Nine have an owner.
+The tenth does not.**
+
+- Unit 004 **originates** all three notices (req 9 to the salesperson, req 10 to the manager, req 11
+  to the manager) and **owns no table** — its brief says so in as many words.
+- Unit 006 puts the **notice surface** out of scope: `unit-brief.md:49` — "No notice surface is
+  designed here."
+- **GR-053** leaves the mechanism itself open: storage, delivery, read state, retention.
+
+**So no one may write `notifications` today, and no one may invent its columns.** The distribution
+is honest about the hole rather than papering over it: whoever gets the GR-053 ruling owns the table,
+and until then the three notice criteria (AC17.3, AC18.3, AC20.6, AC21.3) stay `Blocked: GR-053`.
+`erd.md:80` draws only two `pending_type` attributes — `in_app_notice` and `read_at` — and
+`erd.md:129` records `read_at` as "Not stated — listed as an open question, not drawn".
+
+---
+
 ## 3. Before anyone writes code
 
 None of this is optional, and none of it is a developer's call.
@@ -127,6 +226,21 @@ None of this is optional, and none of it is a developer's call.
 **GR-049, GR-037, GR-036 and GR-053 still block E04**, and GR-027 blocks every timestamp. **The
 plan and design still need the human's approval** — "Code starts after the plan and design are
 approved." Nothing has been built, run or committed.
+
+### Two things block `make test` before any business rule does
+
+Both are verified by reading the `Dockerfile` and the tests, not guessed. Neither is a developer's
+call to work around.
+
+| # | Blocker | What fails | Who fixes it |
+|---|---|---|---|
+| 0.10 | **`src/web/package-lock.json` and `e2e/package-lock.json` do not exist.** `Dockerfile:81`, `:108` and `:123` each `COPY` the lock file and then `RUN npm ci`, and a `COPY` of a missing file fails the build | `make install`, `make build`, `make up` (the `web` service) and `make test` (the `web-test` and `e2e` services). **The whole front-end half of the stack cannot build.** Also violates `instructions.md:152` — "keep the lock file committed" | Run `npm install` in `src/web` and in `e2e`, then commit both lock files. **Minhaz**, with authorisation |
+| 0.11 | **`docs/api/openapi.yaml` does not exist.** `OpenApiDocumentTests.CommittedDocumentPath()` walks up from the test assembly and throws `FileNotFoundException` when it finds no `docs/api/openapi.yaml` | `make test-api` and `make test` fail on one test — `the_committed_document_matches_the_generated_one` — before any business test runs | Run `make openapi` once, then commit `docs/api/openapi.yaml`. **Tareq**, with authorisation |
+
+**The API half is not blocked by either.** `make test-unit` and `make test-api` build from the `sdk`
+stage, which copies no lock file and no OpenAPI document — the `Dockerfile` deliberately does not
+`COPY` `docs/api/openapi.yaml`, and says why at line 31. So the three API developers can start; the
+front end cannot build until 0.10 lands.
 
 ---
 
@@ -281,6 +395,168 @@ No agent resolves one.
 
 ---
 
+## 6a. Running a bolt through specsmd
+
+`.specsmd/` is **gitignored** (ruling 7) and is not in the repo. A fresh clone has no framework at
+all, so this is step one, once per machine:
+
+```bash
+npx specsmd@latest install        # recreates .specsmd/ — agents, skills, templates, scripts
+```
+
+**The three validator scripts need two npm packages that specsmd does not vendor.**
+`artifact-validator.cjs`, `status-integrity.cjs` and `bolt-complete.cjs` each `require('fs-extra')`
+and `require('js-yaml')` at lines 20–22, 16–18 and 127–129. On a fresh clone they fail with
+`Cannot find module 'fs-extra'` until you install them **at the repo root**:
+
+```bash
+npm install --no-save fs-extra js-yaml
+```
+
+`FleetManagement` carries them in a root `node_modules/` with no `package.json`, which is why the
+need is invisible from the script alone. `--no-save` keeps a `package.json` out of a repo that has
+none; the two packages are node resolution, not project dependencies.
+
+### The five stages of every bolt
+
+All six bolts are `type: ddd-construction-bolt`, and that type has **five** stages. Read the type
+definition before you start — the `bolt-start` skill says "ALWAYS read bolt type first. Never assume
+stages or checkpoints":
+
+`.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`
+
+| # | Stage | Artifact | Constraint |
+|---|---|---|---|
+| 1 | `model` | `ddd-01-domain-model.md` | **FORBIDDEN: reading, analysing or modifying any source code.** Documentation only |
+| 2 | `design` | `ddd-02-technical-design.md` | **Same prohibition.** Documentation only |
+| 3 | `adr` | `adr-{n}-{slug}.md` — **zero or more** | Optional. Skip when no ADR-worthy decision exists |
+| 4 | `implement` | source code | Requires stages 1 and 2 done |
+| 5 | `test` | tests + `ddd-03-test-report.md` | Requires stage 4 done. **Ends with the hard gate below** |
+
+**The six `bolt.md` files used to list four stages and skip stage 3.** That is corrected — every
+bolt now lists all five. If you read an older copy, re-read.
+
+### The gate that cannot be skipped
+
+Every stage ends with `⛔ HUMAN Checkpoint: Present completion summary and STOP.` The type definition
+states it four times and `bolt-start.md` step 8 repeats it. **Never auto-advance.** A stage that runs
+straight into the next one has broken the method, and the artifact trail shows it.
+
+### Starting your bolt
+
+```bash
+# in your agent, from the repo root
+/specsmd-construction-agent --unit="004-lead-assignment" --bolt-id="004-lead-assignment"
+```
+
+Omit `--bolt-id` and the agent runs `bolt-list` and **asks which bolt** — it is forbidden from
+auto-selecting one. The construction agent also **never creates a bolt file**; if yours is missing,
+that is an Inception job, not a Construction one.
+
+What `bolt-start` does, in order, and what you must let it do:
+
+1. **Loads the bolt type definition** and extracts the stages from it. Non-negotiable.
+2. **Loads your unit brief** — `memory-bank/intents/001-sutoli-tees-crm-hr/units/{unit}/unit-brief.md`.
+3. **Loads agent context** from `.specsmd/aidlc/context-config.yaml` — `standards/tech-stack.md` and
+   `standards/coding-standards.md` are `required_context`.
+4. **Scans `memory-bank/standards/decision-index.md`** for ADRs whose `Read when:` line names your
+   area, and presents them before you proceed.
+5. **Flips the bolt file first — before any stage work.** `status: planned → in-progress`,
+   `started: {ISO}`, `current_stage: {first-stage}`. Step 6 of the skill calls this NON-NEGOTIABLE:
+   "The bolt file must reflect that work has begun before any stage activities start."
+6. Executes the stage, writes the artifact, and **stops at the checkpoint**.
+7. After each stage, appends to `stages_completed` and moves `current_stage`.
+
+### The last stage — the hard gate
+
+When stage 5 (`test`) finishes, `bolt-start.md` step 10 is a **HARD GATE**. You may not report a bolt
+complete without running this and showing its output:
+
+```bash
+node .specsmd/aidlc/scripts/bolt-complete.cjs 004-lead-assignment
+```
+
+It deterministically: sets the bolt to `status: complete` with a `completed` timestamp; sets
+**every story in the bolt's `stories:` array** to `status: complete` and `implemented: true`; flips
+the unit to `complete` if all its bolts are complete; flips the intent if all units are. It refuses
+to run on a bolt that is not `in-progress`, and on one already `complete`.
+
+**Never hand-edit a story's `status` or `implemented`.** The script is the only writer, and
+`status-integrity.cjs` exists to catch a hand edit.
+
+**`--last-stage` is silently ignored.** `bolt-complete.cjs:593` reads
+`process.argv['--last-stage']` — indexing an array by a string key, so it is always `undefined` and
+`lastStage` is `null`. Pass the bolt id only. This is a framework bug; `.specsmd/` is gitignored and
+is not ours to patch.
+
+### The status vocabulary the scripts actually enforce
+
+Read from the scripts, not from the templates — the two disagree.
+
+| Artifact | Terminal value | Where it is enforced |
+|---|---|---|
+| Story | `status: complete` **and** `implemented: true` | `bolt-complete.cjs:346,356`; `status-integrity.cjs:170` expects `complete, implemented: true` |
+| Bolt | `complete` | `bolt-complete.cjs:286` |
+| Unit | `complete` when all bolts are; `in-progress` when any is; otherwise `stories-defined` | `status-integrity.cjs:230-242` |
+| Intent | `complete` when all units are; `construction` when any is `in-progress`; otherwise `units-defined` | `status-integrity.cjs:307-316` |
+
+**The inception template says the terminal story status is `done`, and that is wrong.**
+`.specsmd/aidlc/templates/inception/story-template.md:86` documents `done`; both scripts require
+`complete`. `FleetManagement`'s shipped `story-index.md` shows `complete` on all 23 finished stories.
+Write `complete`. The contradiction is recorded in `memory-bank/story-index.md` rather than hidden.
+
+### Checking your own work before you push
+
+```bash
+node .specsmd/aidlc/scripts/artifact-validator.cjs           # frontmatter and required fields
+node .specsmd/aidlc/scripts/artifact-validator.cjs --json    # the same, machine-readable
+node .specsmd/aidlc/scripts/artifact-validator.cjs --fix     # repair what it can, then re-run
+node .specsmd/aidlc/scripts/status-integrity.cjs             # does the status cascade hold?
+node .specsmd/aidlc/scripts/status-integrity.cjs --fix       # repair the cascade, then re-run
+```
+
+Run both before every push. They are cheap, they need no database and no Docker, and they catch the
+one class of mistake four people working in parallel make constantly: a status that says one thing
+while the artifact says another.
+
+### One bolt at a time, and only your own
+
+- `memory-bank/bolts/{your-bolt}/` is yours. **Do not open another bolt's folder.**
+- The construction agent refuses to pick a bolt for you. If you are unsure which one is yours, §1a
+  above names it.
+- Two people in one bolt is not a thing here. The bolt's `stories:` array is one person's queue.
+
+### The per-bolt command, one line each
+
+```bash
+# Kashfia — unit 001, then unit 002 (002 needs 001 complete)
+/specsmd-construction-agent --unit="001-access-and-reference" --bolt-id="001-access-and-reference"
+/specsmd-construction-agent --unit="002-leads-and-lifecycle" --bolt-id="002-leads-and-lifecycle"
+
+# Rakibul — unit 003 in parallel with Kashfia's 002, then unit 005 after 004
+/specsmd-construction-agent --unit="003-shifts-roster-leave-attendance" --bolt-id="003-shifts-roster-leave-attendance"
+/specsmd-construction-agent --unit="005-reports-and-targets" --bolt-id="005-reports-and-targets"
+
+# Tareq — unit 004, the critical path, after 002 AND 003
+/specsmd-construction-agent --unit="004-lead-assignment" --bolt-id="004-lead-assignment"
+
+# Minhaz — unit 006, after 001–005. He starts on the shell and the two early surfaces meanwhile.
+/specsmd-construction-agent --unit="006-web-and-e2e" --bolt-id="006-web-and-e2e"
+```
+
+**Bolt 006 has `stories: []` and that is correct.** It delivers the six surfaces and the browser
+tests; the 24 stories belong to the five API bolts. `bolt-complete.cjs` skips the story loop for an
+empty array and still completes the bolt, the unit and the intent.
+
+### The `blocks` field, read it the right way
+
+`blocks: true` means **"this bolt is blocked"**, not "this bolt blocks others". The template's own
+comment states the rule: `blocks: false  # Computed: true if any requires_bolts are incomplete`.
+Today `001` is the only bolt with `blocks: false`, and it is the only bolt anyone may start. `006`
+is `true` because all five of its `requires_bolts` are `planned`.
+
+---
+
 ## 7. Test strategy
 
 | Layer | Where | What |
@@ -305,8 +581,30 @@ criteria depend on, each named after what it proves. The full rule is in `memory
 unless `ConnectionStrings__Sutoli` is set; SQLite serves the fast CRUD majority. On SQLite a concurrency test passes
 with no lock at all, and the test must fail when the isolation level is dropped.
 
+**A skipped lock test is a green test that proves nothing.** `SqlServerApiFactory.IsAvailable` reads
+`ConnectionStrings__Sutoli` and the fixture is **skipped**, not failed, when it is unset. So a run with no
+connection string reports green while story 019 and the per-minute job were never executed. **Before you claim
+the lock works, read the test output for `Skipped` on `SqlServerApiFactory`** — a green run with skips is not
+evidence. `make test-api` inside compose sets the variable, so the containerised run is the real one.
+
 **Coverage targets:** API 80%, web 65%. Whether those are binding or illustrative is **GR-076** — they appear in a
 *For example* line. Report per part either way.
+
+**Each developer's own test command, and nobody else's:**
+
+| Dev | Command | Runs |
+|---|---|---|
+| **Kashfia** | `make test-unit` then `make test-api` | her rules, then her endpoints |
+| **Rakibul** | `make test-unit` then `make test-api` | same |
+| **Tareq** | `make test-unit`, then `make test-api` **with `ConnectionStrings__Sutoli` set** | the same, plus the SQL Server lock tests that are otherwise skipped |
+| **Minhaz** | `make test-web`, then `make test-e2e` | Karma, then Playwright in `chromium` and `phone` |
+
+**Ask before you run any of them.** The command policy is absolute: no build, test, lint, install, migration,
+docker command or commit without explicit authorisation.
+
+**Tests are owned like source.** `src/tests/SutoliTees.Tests/{YourArea}Tests.cs` and
+`src/tests/SutoliTees.Api.Tests/{YourArea}Tests.cs` — one file per area, named after it. Four people appending
+to one `Tests.cs` is the same merge conflict as four people editing one `Program.cs`. See §2a.
 
 ---
 
@@ -340,3 +638,81 @@ not replay and the project fails its own acceptance.** E04 is not negotiable; E0
 | You want to change a decided value | Write it in `aidlc-docs/aidlc-state.md`. That is the only way a decision changes. |
 | You want to run build / test / install / lint / commit | **Ask first.** Every time. |
 | The trainer's starter files are missing | Ask the trainer. Do not reconstruct them. |
+| A specsmd script fails with `Cannot find module 'fs-extra'` | Run `npm install --no-save fs-extra js-yaml` at the repo root. The three scripts require both and specsmd vendors neither — §6a |
+| Your bolt's stage list shows four stages | Re-read `.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`. The type has **five**; stage 3 is the optional ADR Analysis. All six `bolt.md` files are corrected |
+| You are tempted to write a story's `status` by hand | **Do not.** `bolt-complete.cjs` is the only writer. A hand edit is exactly what `status-integrity.cjs` reports |
+| You are tempted to write `status: done` on a story | **Do not.** Both scripts require `complete` + `implemented: true`. The template's `done` is wrong — §6a |
+| The `notifications` table has no owner | Correct, and it stays that way until **GR-053** is ruled. Do not invent its columns. §2a |
+
+---
+
+## 10. The per-developer one-page summary
+
+Open this, do the row, close it. Everything above is the detail behind these five lines.
+
+### Kashfia — E01 then E02
+
+```bash
+git pull
+npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+/specsmd-construction-agent --unit="001-access-and-reference" --bolt-id="001-access-and-reference"
+# stages 1 model → 2 design → 3 adr (optional) → 4 implement → 5 test, human gate after each
+node .specsmd/aidlc/scripts/bolt-complete.cjs 001-access-and-reference
+# only then:
+/specsmd-construction-agent --unit="002-leads-and-lifecycle" --bolt-id="002-leads-and-lifecycle"
+```
+
+Owns `Domain/Employees`, `Domain/Customers`, `Domain/Leads`, the four endpoint files, the four
+configuration files, `SutoliTeesDbContext.cs`, `Seeder.cs`. Writes `ILeadAssignmentService`'s
+**caller**, not its implementation — that is Tareq's.
+
+### Rakibul — E03, then E05 after Tareq's E04
+
+```bash
+git pull
+npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+# E03 runs in parallel with Kashfia's E02 — both need only 001
+/specsmd-construction-agent --unit="003-shifts-roster-leave-attendance" --bolt-id="003-shifts-roster-leave-attendance"
+node .specsmd/aidlc/scripts/bolt-complete.cjs 003-shifts-roster-leave-attendance
+# E05 waits for 002 AND 004
+/specsmd-construction-agent --unit="005-reports-and-targets" --bolt-id="005-reports-and-targets"
+node .specsmd/aidlc/scripts/bolt-complete.cjs 005-reports-and-targets
+```
+
+Owns `Domain/Shifts`, `Domain/Roster`, `Domain/Leave`, `Domain/Attendance`, `Domain/Reports`,
+`Domain/Targets`, the five endpoint files, the five configuration files.
+
+### Tareq — E04, the critical path, and the shared layer
+
+```bash
+git pull
+npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+# blocked until 002 AND 003 are complete. Until then: the interface, and the common/ layer.
+/specsmd-construction-agent --unit="004-lead-assignment" --bolt-id="004-lead-assignment"
+node .specsmd/aidlc/scripts/bolt-complete.cjs 004-lead-assignment
+```
+
+Owns `Domain/Assignment/`, `Jobs/LeadDeadlineJob.cs`, `Common/`, `Program.cs`, `OpenApiWriter.cs`,
+`docs/api/openapi.yaml`, the root tooling, and the three `docs/` team documents. **Writes
+`ILeadAssignmentService` first** — Kashfia and Rakibul cannot start their endpoints without it.
+
+**E04 is blocked on six human rulings and no developer resolves one**: GR-027, GR-036, GR-037,
+GR-038, GR-049, GR-053.
+
+### Minhaz — E06, the surfaces and the browser tests
+
+```bash
+git pull
+npx specsmd@latest install && npm install --no-save fs-extra js-yaml
+cd src/web && npm install && cd ../..     # creates src/web/package-lock.json — blocker 0.10
+cd e2e && npm install && cd ..            # creates e2e/package-lock.json — blocker 0.10
+# bolt 006 needs 001–005, but the shell and two surfaces start now
+/specsmd-construction-agent --unit="006-web-and-e2e" --bolt-id="006-web-and-e2e"
+node .specsmd/aidlc/scripts/bolt-complete.cjs 006-web-and-e2e
+```
+
+Owns `src/web/**` and `e2e/**` entirely. **No API developer edits either**, even to fix a proxy path
+in `src/web/proxy.conf.json` — ask Minhaz, and keep it in step with `src/web/nginx.conf`.
+
+**Start on the roster view and the target view.** They need only E03's read endpoints and
+`GET /targets/me`; the lead surfaces need the assignment to exist.

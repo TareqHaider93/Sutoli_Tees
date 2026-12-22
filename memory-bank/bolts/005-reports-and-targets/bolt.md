@@ -14,10 +14,12 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - 002-leads-and-lifecycle
   - 004-lead-assignment
 enables_bolts:
   - 006-web-and-e2e
 requires_units:
+  - 002-leads-and-lifecycle
   - 004-lead-assignment
 blocks: true
 complexity:
@@ -59,8 +61,9 @@ figure, and a target view that states "no target set" rather than showing a misl
 
 - [ ] **1. model**: Not started → ddd-01-domain-model.md
 - [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. implement**: Not started → src/api/
-- [ ] **4. test**: Not started → ddd-03-test-report.md
+- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [ ] **4. implement**: Not started → src/api/
+- [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies
 

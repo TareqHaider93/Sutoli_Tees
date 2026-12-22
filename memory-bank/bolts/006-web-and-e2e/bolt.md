@@ -23,7 +23,7 @@ requires_units:
   - 003-shifts-roster-leave-attendance
   - 004-lead-assignment
   - 005-reports-and-targets
-blocks: false
+blocks: true
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
@@ -62,8 +62,9 @@ through printing — and the browser tests, in both the `chromium` and the `phon
 
 - [ ] **1. model**: Not started → ddd-01-domain-model.md
 - [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. implement**: Not started → src/web/ + e2e/
-- [ ] **4. test**: Not started → ddd-03-test-report.md
+- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [ ] **4. implement**: Not started → src/web/ + e2e/
+- [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies
 
@@ -78,7 +79,12 @@ through printing — and the browser tests, in both the `chromium` and the `phon
 
 ### Enables
 
-- — none. This bolt is last in the dependency order; nothing waits on it, so `blocks` is `false`.
+- — none. This bolt is last in the dependency order; nothing waits on it.
+
+**`blocks` means "this bolt is blocked", not "this bolt blocks others."** It is `true` here
+because all five `requires_bolts` are still `planned`. It flips to `false` only when every one of
+them reaches `complete`. The template's own comment states the rule: `blocks: false  # Computed:
+true if any requires_bolts are incomplete`.
 
 ## Success Criteria
 
