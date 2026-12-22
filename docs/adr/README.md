@@ -1,0 +1,54 @@
+# Architecture Decision Records
+
+Each ADR records one decision: what was chosen, what was rejected, and why. The "why" is the part that matters — the
+code shows *what*, the ADR explains *why*, so the decision is not re-litigated a week later.
+
+Format: [Michael Nygard's template](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+
+Every record carries a **`Read when:`** line. Read the record before you touch the area it names; it is cheaper than
+discovering the constraint in a code review.
+
+## Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| `Decided` | A human ruled, or the brief and `instructions.md` state it. Build against it. |
+| `Proposed` | Written so the choice is visible. Recommends nothing. **No record in this repository is `Proposed` today.** |
+| `Superseded` | Replaced by a later record, named in the body. |
+
+**An agent never changes a `Decided` value.** Write it in `aidlc-docs/aidlc-state.md` and ask. That is the only way a
+decision changes.
+
+## The records
+
+| # | Decision | Status | Closes |
+|---|---|---|---|
+| [0001](0001-working-days-and-weekend.md) | Working days only; Friday and Saturday are the weekend | Decided | — |
+| [0002](0002-dhaka-time-for-judging.md) | Judge dates and deadlines in Dhaka time (UTC+6) | Decided | — |
+| [0003](0003-ownership-scope-and-404.md) | Each user sees only their own records; anyone else's answers 404 | Decided | — |
+| [0004](0004-lead-assignment-inside-a-lock.md) | A lead is assigned inside a lock; one owner per open lead | Decided | — |
+| [0005](0005-assignment-eligibility-and-tie-break.md) | Eligibility is rostered **and** checked in **and** not on approved leave; fewest open leads, then longest wait | Decided | — |
+| [0006](0006-two-working-hour-deadline-clock.md) | The 2-working-hour clock counts shift hours on working days only | Decided | — |
+| [0007](0007-money-in-taka.md) | Money is in taka (BDT), shown with its sign | Decided | — |
+| [0008](0008-stack-and-database.md) | .NET 10 minimal API, EF Core, SQL Server 2022, Angular, Playwright | Decided | GR-001, GR-002, GR-003 |
+| [0009](0009-repo-layout.md) | Several apps, each in its own folder: `src/api`, `src/web`, `e2e` | Decided | GR-004 |
+| [0010](0010-serializable-assignment-lock.md) | The assignment lock is a `SERIALIZABLE` transaction | Decided | GR-048 |
+| [0011](0011-auth-deferred.md) | Sign-in is set up but not connected; every route is open | Decided | — |
+
+ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
+ADR-0008 … 0011 record human rulings given on 2026-12-22.
+
+**ADR-0004 and ADR-0010 are a pair.** 0004 decided the *requirement* — assignment runs inside a lock — and left the
+mechanism open. 0010 supplies the mechanism. Read both before writing the assignment transaction.
+
+## The stack rationale the SRS must carry
+
+`instructions.md` §Build item 3 requires the database choice **and its reason** to be written in the SRS. It is at
+`aidlc-docs/srs.md` §2. These records hold the full reasoning, including what was rejected; the SRS summarises them.
+
+## Format of a new ADR
+
+Copy `docs/adr/0010-serializable-assignment-lock.md`, renumber, add a row to the table above, and add an entry to
+`memory-bank/standards/decision-index.md`. Keep the `Context`, `Source`, `Options considered`, `Decision`,
+`Consequences` and `Left open` sections — `Left open` is the section that keeps a record honest about what it did not
+settle.

@@ -1,0 +1,26 @@
+import { Routes } from '@angular/router';
+
+/**
+ * The API owns the root paths — /leads, /leave-requests, /attendance, /roster,
+ * /roster-entries, /targets, /reports, /health and /swagger. They are served by the back
+ * end and are proxied untouched by nginx and by proxy.conf.json.
+ *
+ * Every screen of this front end therefore lives under /app. A screen route must never
+ * collide with an API path, because both are served from the same origin
+ * (docs/adr/0011 — single-origin deployment, no CORS, no token handling in JavaScript).
+ *
+ * Each unit adds its own routes here as its surfaces are built. The surface names come from
+ * aidlc-docs/inception/application-design/use-cases.md; which role may open which surface is
+ * still PENDING there, so no route is guarded yet.
+ */
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'app',
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./not-found.component').then((m) => m.NotFoundComponent),
+  },
+];

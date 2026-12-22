@@ -1,0 +1,11 @@
+{
+  "/leads": { "target": "http://localhost:8080", "secure": false },
+  "/leave-requests": { "target": "http://localhost:8080", "secure": false },
+  "/attendance": { "target": "http://localhost:8080", "secure": false },
+  "/roster": { "target": "http://localhost:8080", "secure": false },
+  "/roster-entries": { "target": "http://localhost:8080", "secure": false },
+  "/targets": { "target": "http://localhost:8080", "secure": false },
+  "/reports": { "target": "http://localhost:8080", "secure": false },
+  "/health": { "target": "http://localhost:8080", "secure": false },
+  "/swagger": { "target": "http://localhost:8080", "secure": false }
+}

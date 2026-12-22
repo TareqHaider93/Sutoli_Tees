@@ -60,7 +60,7 @@ Written in this order, each by a named BMad agent, each from the brief and `inst
 | `aidlc-docs/brd.md` | Analyst | 286 | BR-1 … BR-12, MR-1 … MR-7, the traceability chain, the undecided `You decide` item, OQ-1 … OQ-44 |
 | `aidlc-docs/personas.md` | Analyst | 200 | five personas with source-traced "cannot" tables, OQ-45 … OQ-52 |
 | `aidlc-docs/srs.md` | Architect | 720 | SRS-001 … SRS-109, each with a source and a verification method; OQ-01 … OQ-41; §11 holds the `You decide` item open |
-| `docs/adr/0001` … `0009` | — | 513 | seven `Decided`, two `Proposed` |
+| `docs/adr/0001` … `0011` | — | 513 | eleven `Decided` — 0008 and 0009 were ruled on 2026-12-22, 0010 and 0011 are new |
 | `aidlc-docs/inception/application-design/architecture.md` | Architect | 122 | one Mermaid flowchart, components drawn by role, no technology named |
 | `aidlc-docs/inception/application-design/erd.md` | Architect | 160 | one `erDiagram` over the 10 named tables, no column type, key, index or constraint |
 | `aidlc-docs/inception/application-design/uml.md` | Architect | 161 | lead lifecycle, leave lifecycle, attendance, assignment decision |
@@ -124,25 +124,164 @@ original wording.
 
 ---
 
+## 2026-12-22 — Seven human rulings: the stack, the layout, the lock, the target, the tool folders
+
+A human ruled on seven questions that had been open since the documents were written. Each ruling is recorded in the
+document that owns it; this entry exists so the whole set can be read in one place.
+
+| Ruling | Closes | Recorded in |
+|---|---|---|
+| Back end: **.NET 10 minimal API + EF Core** | GR-001 | `docs/adr/0008-stack-and-database.md` |
+| Database: **SQL Server 2022 in Docker** | GR-003 | `docs/adr/0008-stack-and-database.md`; the reason §Build item 3 demands is at `aidlc-docs/srs.md` §2, satisfying SRS-078 |
+| Front end: **Angular** | GR-002 | `docs/adr/0008-stack-and-database.md` |
+| QA automation: **Playwright** | GR-002 | `docs/adr/0008-stack-and-database.md` |
+| Layout: **several apps, each in its own folder** — `src/api`, `src/web`, `e2e` | GR-004 | `docs/adr/0009-repo-layout.md` |
+| The assignment lock: **a `SERIALIZABLE` transaction** | GR-048 | `docs/adr/0010-serializable-assignment-lock.md` |
+| The `You decide` item: **the target counts won leads** | GR-072 | `aidlc-docs/srs.md` §11 (choice and reason), `brd.md` §6, `prd.md` §7 |
+| `_bmad/` and `.specsmd/`: **commit neither**; `memory-bank/` is committed | GR-082 | this entry, `AGENTS.md` §Known pitfalls |
+
+ADR-0008 and ADR-0009 moved from `Proposed` to `Decided`. ADR-0010 and ADR-0011 are new. Seven of the 88 rows in
+`aidlc-docs/gap-register.md` are now `answered`; **81 remain `open`**.
+
+### Sign-in is set up but not connected — ADR-0011
+
+A fourth ruling, given in the same session: keep the authentication **setup** but connect it **later**, so all four
+developers can build every endpoint without waiting on GR-010, GR-011 or GR-012.
+
+The Identity and JWT bearer packages, `Auth/`, `JwtOptions` and the `.env.example` keys are committed.
+`UseAuthentication`, `UseAuthorization`, `[Authorize]` and the sign-in endpoint are not. **Every route is open and every
+endpoint answers without a token.** The scheme is JWT bearer — ruled by the human, and not for the sibling project's
+reason (that project has a mobile API; this one does not).
+
+**This leaves `instructions.md` §Build item 7 unsatisfied, and the hand-in checklist item for it unticked.** It is a
+deliberate, temporary state with a named connecting commit, not an oversight.
+
+### The `_bmad/` ruling leaves a checklist item unticked
+
+`instructions.md` §Plan before code item 4 requires `_bmad/` committed, and the §Hand in checklist ticks *"_bmad/ is
+committed"*. §Code and Git item 5 forbids committing an AI tool folder, its skills or its settings, and names
+`.specsmd/`. The two rules cannot both be satisfied.
+
+The ruling — commit neither — **fails the checklist item**. That is recorded here as an accepted risk rather than
+hidden. `memory-bank/` is committed because it holds project artifacts, not a tool folder; `.specsmd/` is
+installed-but-gitignored and reproducible with `npx specsmd@latest install`.
+
+### What the rulings adopted from the sibling project, and what they rejected
+
+`FleetManagement` on this machine runs the same module rules on a .NET 10 / EF Core / SQL Server stack. Its structure
+was adopted: the `.slnx` solution, `src/api` + `src/tests`, a multi-stage `Dockerfile`, a health-checked compose `db`
+service, the `Makefile` target names, `coverlet.runsettings`, and the generated-OpenAPI-plus-drift-test loop.
+
+**Rejected, and why:**
+
+| Rejected | Why |
+|---|---|
+| Its absence of a front end | §Plan before code item 5 requires the architecture diagram to show the front end; §Build item 5 requires compose to start it; §Test item 4 requires browser tests |
+| Its `ClientCompanyId` tenant scoping | This project has no tenants. Scope is per-user and per-manager-team — ADR-0003, already `Decided` |
+| Its reason for JWT (a mobile API) | No mobile API here. The scheme is kept on the human's ruling with this project's own reason |
+| Its idempotency key and unique index | Not a requirement of this brief |
+| Its SQLite-for-all-API-tests choice | See below |
+
+**It has no background job at all.** A search of its `src/api` for `BackgroundService`, `IHostedService`,
+`PeriodicTimer`, `Hangfire` or `Quartz` returns only a `Task.Delay` test seam. Requirement 11's per-minute job is new
+work here, with no precedent to copy.
+
+### A trap the rulings expose in the test strategy
+
+`FleetManagement` chose SQLite over the EF in-memory provider for its API tests, because the in-memory provider ignores
+unique indexes. The same trap applies here with a sharper edge: **SQLite serialises writes at the file level, so a
+concurrency test on SQLite passes whether or not the isolation level is raised.** Story 019 — *two leads at the same
+moment never break the fewest-open rule* — would prove nothing.
+
+The API test project therefore carries two fixtures: SQLite for the fast CRUD, validation and 422/404 cases, and real
+SQL Server for the lock and the per-minute job. `make test-api` runs both inside compose.
+
+### What the rulings did not unblock
+
+E04, the project's key rule, is still blocked on **GR-027** (are the shift times wall-clock or UTC instants?), **GR-036**
+(does the 2-hour clock start at creation or at assignment?), **GR-037** (who is "the next eligible" when the next
+candidate is also unavailable?), **GR-049** (the status code when nobody is eligible), **GR-053** (the notice
+mechanism), **GR-038** (does reassignment repeat or stop?) and **GR-087** (which stage transitions are legal).
+
+E01, E02, E03 and the whole scaffold proceed without them. **E04 does not, and no agent picks a reading.**
+
+### The scaffold, and the three defects the rulings' own commands would have hit
+
+The repository scaffold was written on 2026-12-22: `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`,
+`docker-compose.yml`, `Makefile`, `.env.example`, `.gitattributes`, `.githooks/pre-commit`, `.github/workflows/ci.yml`,
+`sonar-project.properties`, `coverlet.runsettings`, `SutoliTees.slnx`, `.config/dotnet-tools.json`. It carries no
+business rule and no `DbSet` — no column type is supplied by any source — so it could be written while the handoff gate
+was open.
+
+**Nothing has been built, installed, run or committed.** The command policy above forbids it without authorisation.
+
+Three defects were found by reading the sibling project's `Makefile` and `Dockerfile` against this one's, and fixed
+here rather than discovered by a failing `make install` on the checker's machine:
+
+1. **`make install` could not have worked.** The sibling's `install` target runs `compose run --rm api dotnet restore`,
+   but its `api` service is built from the SDK-less `runtime` stage — there is no `dotnet` in that image. The restore
+   was also redundant, because every Dockerfile stage restores already. `install` now builds every image and stops.
+2. **`make test-unit` and `make test-api` would have produced a nonsense command line.** `compose run <service> <args>`
+   *appends* `<args>` to the image's `ENTRYPOINT`, and the `test` image's entrypoint is a full `dotnet test ...`. The
+   result would have been `dotnet test SutoliTees.slnx --collect:... dotnet test src/tests/...`. Every target that
+   passes its own dotnet command now overrides the entrypoint.
+3. **`make openapi` could never have run on a fresh clone.** The `test` stage copied `docs/api/openapi.yaml`, which
+   does not exist until `make openapi` has generated it — a `COPY` of a missing file fails the image build, so the
+   command that creates the file was blocked by the file not existing. The document is now bind-mounted from `./docs`
+   instead of baked into the image, which also lets a `--rm` container write the generated document back to the host.
+
+Two more, found by reading the compose file against §Build item 5: the one-shot suites would have broken
+`docker compose up -d --wait` (an exited container is a failure), so `test`, `web-test` and `e2e` sit behind a `test`
+profile; and SonarQube's C# analyser reads **OpenCover** only, so `coverlet.runsettings` now emits both `cobertura` and
+`opencover` — a Cobertura-only run would have left the SonarQube dashboard with no .NET coverage and no error to
+explain it.
+
+### The third required diagram did not exist
+
+`instructions.md` §Plan before code item 5 requires three diagrams in `inception/application-design/`. Two were written
+— `architecture.md` and `erd.md` — plus `uml.md`, which draws four state and decision diagrams. **Nothing anywhere was
+a `sequenceDiagram`**, so the paper's "request-flow sequence diagram for the project's key rule, from the user's click
+to the database and the notification" was missing.
+
+`aidlc-docs/inception/application-design/sequence.md` now carries it: `POST /leads` from the click through the
+`SERIALIZABLE` transaction to the notice, and the per-minute job's reassignment as the second caller. `uml.md` §4
+remains the decision flowchart — a sequence over time is a different view of the same rule, not a replacement.
+
+---
+
 ## Command policy
 
 **Builds, tests, installs, lints, typechecks, migrations, docker commands and commits require explicit human
 authorisation.** No agent may run them on its own initiative.
 
-**Nothing in this project has been built, installed or tested.** There is no `src/`, no `tests/`, no `e2e/`, no
-`Makefile`, no `docker-compose.yml` and no lock file. Nothing has been committed since `1d2e1e3`. The coverage figures
-in `instructions.md` §Test item 8 and `AGENTS.md` §Running and verifying are **targets**, not measurements — no coverage
-report exists.
+**Nothing in this project has been built, installed or tested.** The repository scaffold now exists — `src/api`,
+`src/tests`, `src/web`, `e2e/`, `Dockerfile`, `docker-compose.yml`, `Makefile`, `.env.example`, `.githooks/pre-commit`,
+`.github/workflows/ci.yml` — but **no lock file exists, nothing has been restored or compiled, and nothing has been
+committed since `1d2e1e3`.** The coverage figures in `instructions.md` §Test item 8 and `AGENTS.md` §Running and
+verifying are **targets**, not measurements — no coverage report exists.
+
+Two things the scaffold deliberately does not have yet:
+
+- **No `docs/api/openapi.yaml`.** §Build item 1 requires the committed OpenAPI file, and the contract test that proves
+  it matches the code cannot pass until it exists. It is generated from the running application by `make openapi` — a
+  command that needs authorisation under the policy above.
+- **No lock files.** `src/web/package-lock.json` and `e2e/package-lock.json` are produced by `npm ci`'s predecessor,
+  `npm install`, and §Code and Git item 7 requires the lock file to be committed.
 
 ---
 
 ## Deviations and open risks found while writing the documents
 
-### ADR-0008 and ADR-0009 are `Proposed`
+### ADR-0008 and ADR-0009 were `Proposed` — now `Decided`
 
-`docs/adr/0008-stack-and-database.md` and `docs/adr/0009-repo-layout.md` both read "**Not decided**" and recommend
-nothing. They exist so the choice and its consequences are visible, not to make it. GR-001 … GR-004 stay open, and
-`SUBMISSION.md` cannot be filled in until a human rules.
+`docs/adr/0008-stack-and-database.md` and `docs/adr/0009-repo-layout.md` both read "**Not decided**" and recommended
+nothing, so the choice and its consequences were visible without being made. **A human ruled on both on 2026-12-22** —
+see the entry above. GR-001 … GR-004 are closed and the `parts` line of `SUBMISSION.md` can now be written.
+
+**Stale text left behind by that ruling has been corrected.** Four documents still described the stack as unchosen
+after the ruling landed: `srs.md` §1, §9 (SRS-078) and §15 (the ADR table), `prd.md` §10.1 and §10.2, and
+`qa-checkpoints.md` §6. Each now states the ruling. **No new document was written to carry it** — `instructions.md`
+§Code and Git item 8 forbids documents beyond the ones the paper lists.
 
 ### `Blocked: OQ-nn` markers on criteria that need an undecided value
 
@@ -218,18 +357,23 @@ project, so that line has no human behind it either. GR-082.
 
 ## Next human actions, in order
 
-1. **Answer the blocking questions.** `aidlc-docs/gap-register.md` §1, in its own ranking: GR-001 … GR-004 (the stack),
-   GR-027 (the storage timezone), GR-048 (the concurrency-token shape), GR-049 (the status code when nobody is
-   eligible), GR-037 ("next eligible"), GR-036 (the 2-hour clock's start point), GR-053 (the notice mechanism).
-2. **Confirm the stack.** Back end, front end, database, QA automation, and one app at the root or several. This turns
-   ADR-0008 from `Proposed` to `Decided`, satisfies SRS-078, and unblocks `SUBMISSION.md`.
-3. **Confirm the repo layout.** One app at the root or several in folders. This turns ADR-0009 from `Proposed` to
-   `Decided` and fixes the Dockerfile, compose file, migration, worker and OpenAPI paths.
-4. **Confirm the `You decide` item** — won leads or confirmed orders — and supply the reason, which §Plan before code
-   item 6 requires **in the SRS**. This closes GR-072 and unblocks SRS-030 and `GET /targets/me`.
-5. **Check the handoff gate.** Act 2 may not start until the plan and design are approved: the story files and the QA
+Steps 2, 3 and 4 were **done on 2026-12-22** — see the seven-rulings entry above. What remains:
+
+1. **Answer the blocking questions for E04.** `aidlc-docs/gap-register.md` §1, in its own ranking, minus the two that
+   have been ruled: **GR-027** (the storage timezone), **GR-049** (the status code when nobody is eligible), **GR-037**
+   ("next eligible"), **GR-036** (the 2-hour clock's start point), **GR-053** (the notice mechanism). GR-038 and GR-087
+   sit behind them.
+2. **Connect sign-in.** GR-010, GR-011 and GR-012 must be answered first; then one commit wires the pipeline, the
+   sign-in endpoint, the claim-based identity and the role checks. Until then §Build item 7 is unsatisfied. See
+   `docs/adr/0011-auth-deferred.md`.
+3. **Decide the worker's shape.** GR-008 (its own container or in-process) and GR-009 (the scheduling mechanism). The
+   intended shape is an in-process `BackgroundService` on a `PeriodicTimer`, one API instance in compose.
+4. **Check the handoff gate.** Act 2 may not start until the plan and design are approved: the story files and the QA
    checkpoints exist, every business document names its BMad agent, no `<...>` template line survives, and the blocking
    questions above have a human answer.
 
-**Until step 5 passes, no code may be written.** `instructions.md` §Plan before code: "Code starts after the plan and
+**Until step 4 passes, no code may be written.** `instructions.md` §Plan before code: "Code starts after the plan and
 design are approved."
+
+**The scaffold is not business code.** Root tooling, the solution, the Docker files and the test projects carry no rule
+from the brief, so they may be written while step 4 is open. Any file that encodes a business rule may not.

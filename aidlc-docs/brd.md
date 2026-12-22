@@ -158,18 +158,27 @@ The brief's §"You decide" has exactly one item:
 
 > Whether the target counts won leads or confirmed orders.
 
-**Status: not decided. This needs a human answer before it can be written into the SRS.**
+**Status: DECIDED on 2026-12-22, by a human ruling. This closes GR-072.**
+
+**The choice: the target counts won leads, not confirmed orders.** It measures the money amount of leads in the `won`
+stage, in taka (BDT) per MR-7.
 
 What the sources say, and nothing more:
 
 - Brief requirement 12 says each salesperson "sees their won revenue against it". That wording points at won revenue as the measure, and it is the only sentence in the brief that describes what the target is compared against.
 - Brief §"You decide" names two candidate measures — won leads, or confirmed orders — and asks for one to be chosen.
 - The brief's tech specs list no orders table and no order endpoint; the tables are `customers`, `leads`, `lead_owner_history`, `employees`, `shifts`, `roster_entries`, `leave_requests`, `attendance`, `targets`, `notifications`. "Confirmed orders" therefore has no place to live in the starting design unless the team adds one, which is itself an open question (OQ-36).
-- `AGENTS.md` §Conventions originally asserted "The monthly target counts won revenue, not confirmed orders." No human decision record backed that line on this project; no questions have been asked and answered here. It has since been corrected to state that the measure is open. This document records the question, not an answer.
+- `AGENTS.md` §Conventions originally asserted "The monthly target counts won revenue, not confirmed orders." No human decision record backed that line on this project. A human has since ruled, and `AGENTS.md` now carries the ruling rather than an assertion.
+- Brief §Not in this project excludes point of sale, stock, online shop, accounting and commissions — the machinery a confirmed order implies.
 
-**Proposed reading, for a human to confirm or reject:** the target counts won revenue — that is, the revenue of leads in stage `won` (brief requirement 3), in taka (BDT) per MR-7. This reading is offered only because requirement 12 says "won revenue"; it is a proposal, not a decision, and the choice and its reason belong in the SRS once a human confirms it.
+**The reason, written in full in `aidlc-docs/srs.md` §11** as `instructions.md` §Plan before code item 6 requires: won leads
+is the only one of the two measures the brief already supplies, it needs no eleventh table, and it pulls no excluded
+scope into the project.
 
-Answer: ____________________
+**Still open after this ruling:** which month a lead is counted in (GR-029 / GR-030), and what a lead's money amount is
+(OQ-18). The choice settles *what* the target counts, not *when* or *how much*.
+
+Answer: the target counts won leads — the money amount of leads in the `won` stage, in taka (BDT).
 
 ---
 

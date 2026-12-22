@@ -1,0 +1,40 @@
+# Version control and secrets — the image must hold no git history and no credentials.
+.git
+.gitignore
+.gitattributes
+.githooks/
+.env
+.env.*
+!.env.example
+
+# AI tool folders — never belong in the image.
+.claude/
+.specsmd/
+.bmad/
+_bmad/
+_bmad-output/
+memory-bank/
+aidlc-docs/
+skills-lock.json
+
+# Build output — the image builds from source, never copies a local build.
+**/bin/
+**/obj/
+**/TestResults/
+src/web/node_modules/
+src/web/dist/
+src/web/.angular/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+
+# Local tooling and docs the runtime does not need.
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+graphify-out/
+docs/
+coverage/
+coverage-run/
+.sonarqube/

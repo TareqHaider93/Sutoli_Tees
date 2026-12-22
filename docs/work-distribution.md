@@ -21,6 +21,40 @@ Companion to `docs/developer-guide.md`. Read that first, then this.
 
 ---
 
+## 1a. The memory-bank map — developer → unit → bolt → stories
+
+`memory-bank/` is the specsmd artifact tree, **derived from `aidlc-docs/`**. Where the two differ,
+`aidlc-docs/` wins. Each row below is one person's queue: open the bolt, work the stages, tick the
+criteria.
+
+| Dev | Unit | Bolt | Stories | Unit file |
+|---|---|---|---|---|
+| **Kashfia** | 001-access-and-reference (E01) | `bolts/001-access-and-reference` | 001–004 | `memory-bank/intents/001-sutoli-tees-crm-hr/units/001-access-and-reference/unit-brief.md` |
+| **Kashfia** | 002-leads-and-lifecycle (E02) | `bolts/002-leads-and-lifecycle` | 005–009 | `…/units/002-leads-and-lifecycle/unit-brief.md` |
+| **Rakibul** | 003-shifts-roster-leave-attendance (E03) | `bolts/003-shifts-roster-leave-attendance` | 010–014 | `…/units/003-shifts-roster-leave-attendance/unit-brief.md` |
+| **Tareq** | 004-lead-assignment (E04) | `bolts/004-lead-assignment` | 015–021 | `…/units/004-lead-assignment/unit-brief.md` |
+| **Rakibul** | 005-reports-and-targets (E05) | `bolts/005-reports-and-targets` | 022–024 | `…/units/005-reports-and-targets/unit-brief.md` |
+| **Minhaz** | 006-web-and-e2e | `bolts/006-web-and-e2e` | — (the six surfaces + the browser tests) | `…/units/006-web-and-e2e/unit-brief.md` |
+
+**Bolt dependency order** — a bolt cannot start until every bolt it requires is complete:
+
+```
+001-access-and-reference ──┐
+003-shifts-roster-leave-attendance ┴─► 002-leads-and-lifecycle
+                                           └─► 004-lead-assignment ─► 005-reports-and-targets
+006-web-and-e2e — requires 001–005; Minhaz starts on the roster view and the target view in parallel
+```
+
+**Every story starts `draft`, every bolt `planned`, every unit `stories-defined`.** Nothing has been
+built. `memory-bank/story-index.md` is the same 24 rows with the `Owner` column, and is the file to
+open for a queue.
+
+**What each person should read first:** their ADR's `Read when:` line, then the ADR, then their
+stories in `aidlc-docs/stories/`, then their unit brief. `memory-bank/standards/decision-index.md`
+lists all eleven ADRs with their `Read when:` lines; four of them shape every slice.
+
+---
+
 ## 2. Why this split
 
 **Ownership is by source subtree, not by story.** Splitting by story puts four people in the same folders within the
@@ -76,8 +110,23 @@ None of this is optional, and none of it is a developer's call.
 | 0.8 | Write the `.xlsx` twins | whoever wrote each `.md` | §Plan before code item 2 requires both `.md` and Excel. |
 | 0.9 | **Human approves the plan and design** | Human | "Code starts after the plan and design are approved." |
 
-**Task 0.6 costs thirty seconds and prevents a class of failure that looks like a diagram bug.** Do it now, before
-the next commit.
+### Done — 2026-12-22
+
+| Task | What landed | Where |
+|---|---|---|
+| 0.2 | **GR-001…004 answered.** .NET 10 minimal API + EF Core + SQL Server 2022, Angular 19, Playwright | ADR-0008, ADR-0009 → `Decided` |
+| 0.4 (part) | **GR-048 answered.** The lock is a `SERIALIZABLE` transaction covering the whole decision and nothing else; a deadlock victim answers 409 | ADR-0010 |
+| 0.5 | **GR-072 answered.** The target counts **won leads**, with the reason written in the SRS | `aidlc-docs/srs.md` §11 |
+| 0.6 | `.gitattributes` with `*.md text eol=lf` — verified `eol: lf` on `aidlc-docs/uml.md` | repo root |
+| 0.7 | The request-flow `sequenceDiagram`, for `POST /leads` and for the per-minute job | `aidlc-docs/inception/application-design/sequence.md` |
+| — | The whole repository scaffold: `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`, `docker-compose.yml`, `Makefile`, the pre-commit hook, CI, SonarQube | repo root |
+| — | The specsmd memory bank, derived from `aidlc-docs/` — 6 units, 24 stories, 6 bolts, the story index with an `Owner` column | `memory-bank/` |
+
+### Still open — 0.3, 0.4 (the rest), 0.8, 0.9
+
+**GR-049, GR-037, GR-036 and GR-053 still block E04**, and GR-027 blocks every timestamp. **The
+plan and design still need the human's approval** — "Code starts after the plan and design are
+approved." Nothing has been built, run or committed.
 
 ---
 
@@ -236,14 +285,25 @@ No agent resolves one.
 
 | Layer | Where | What |
 |---|---|---|
-| Unit | `tests/unit/` | Each business rule, away from the database and the network (§Test item 2) |
-| API | `tests/api/` | Every endpoint once with good input, once with bad — check the status code **and** the body (§Test item 3) |
+| Unit | `src/tests/SutoliTees.Tests` | Each business rule, away from the database and the network (§Test item 2) |
+| API | `src/tests/SutoliTees.Api.Tests` | Every endpoint once with good input, once with bad — check the status code **and** the body (§Test item 3) |
 | UI | `e2e/` | The main flows in a real browser; its config starts the app it tests (§Test item 4) |
+| Front end | `src/web` | Karma + Jasmine, headless Chromium |
 | Manual | `aidlc-docs/construction/qa/` | Test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` (§Test items 9, 10) |
 
 **The QA checkpoints become the regression suite** — QA-01…QA-141 in `aidlc-docs/qa-checkpoints.md`, traced to
 acceptance criteria in both directions. One command runs every test, before each push. Every bug you fix gets a test
 that would have caught it.
+
+**Write the fewest tests that prove the business rules.** A test exists to prove a rule the brief, `instructions.md`
+or an acceptance criterion states — not the framework, not a getter, not a DTO mapping. **A test that would still pass
+if the business rule were deleted is a test to delete.** One test per acceptance criterion, plus one per edge case the
+criteria depend on, each named after what it proves. The full rule is in `memory-bank/standards/coding-standards.md`
+§Testing and in `AGENTS.md`.
+
+**The lock's tests need SQL Server.** Story 019 and the per-minute job run against `SqlServerApiFactory`, skipped
+unless `ConnectionStrings__Sutoli` is set; SQLite serves the fast CRUD majority. On SQLite a concurrency test passes
+with no lock at all, and the test must fail when the isolation level is dropped.
 
 **Coverage targets:** API 80%, web 65%. Whether those are binding or illustrative is **GR-076** — they appear in a
 *For example* line. Report per part either way.

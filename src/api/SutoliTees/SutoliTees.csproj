@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SutoliTees</RootNamespace>
+    <AssemblyName>SutoliTees</AssemblyName>
+    <!-- §Code and Git item 4: never switch a linter rule off to hide a warning. Warnings are
+         errors, so the linter stays silent by construction. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Bangla names and searches must work from saving to printing (§Every HR and CRM item
+         4). Invariant globalization would break the culture-sensitive comparisons the report
+         and the search rely on. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The versions below are the patched releases. instructions.md §Code and Git item 7
+         forbids a package with a known high or critical security hole, and
+         TreatWarningsAsErrors turns a NuGet advisory into a build failure, so an
+         unpatched transitive dependency cannot slip in silently. -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Transitive dependencies of the Identity and EF Core packages, pinned to the patched
+         releases so the advisory scan does not flag the resolved graph. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+  <!--
+    The generated EF Core migrations and the design-time factory are excluded from the
+    coverage report. The migrations are machine-written from the model and are covered by the
+    migration running against a real database, not by a unit test; counting them would report
+    a number that says nothing about the hand-written code.
+  -->
+  <ItemGroup>
+    <Compile Update="Data\Migrations\**\*.cs">
+      <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
+    </Compile>
+    <Compile Update="Data\SutoliTeesDbContextFactory.cs">
+      <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
+    </Compile>
+  </ItemGroup>
+
+</Project>

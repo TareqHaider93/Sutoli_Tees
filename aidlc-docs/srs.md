@@ -14,8 +14,13 @@ brief, the elements of the brief's tech-spec table, the module's binding domain 
 
 **Decision status of this document.** No human decision record exists for this project (`aidlc-docs/a2-answers.md` is
 absent). Every value the brief and `instructions.md` leave open is recorded in §12 Open questions with a blank, not
-filled in here. No status code, stack, database, port, storage zone, library, version or field name has been chosen by
-this document. Where a clause would need such a value, the clause points at its open question.
+filled in here. No status code, port, storage zone, library, version or field name has been chosen by this document.
+Where a clause would need such a value, the clause points at its open question.
+
+**Four values have since been ruled by a human, on 2026-12-22:** the back end, the database, the front end and the
+repository layout — OQ-01, OQ-02, OQ-03 and OQ-04 in §12, recorded in `docs/adr/0008-stack-and-database.md` and
+`docs/adr/0009-repo-layout.md`. Those four are answered. **The remaining 37 open questions in §12 are still blank, and
+this document still chooses nothing on its own.**
 
 ## 2. How to read a clause
 
@@ -276,7 +281,7 @@ Source: brief, tech specs, key checks. Verification: concurrency.
 
 **SRS-060** Every open lead has exactly one owner.
 Source: brief, tech specs, key checks. Verification: concurrency.
-Open: the concurrency-token shape — see OQ-14.
+The lock is a `SERIALIZABLE` transaction — `docs/adr/0010-serializable-assignment-lock.md`, ruled by a human on 2026-12-22, closing OQ-14 and GR-048.
 
 ---
 
@@ -346,7 +351,26 @@ Source: `instructions.md` §Build item 2. Verification: static.
 
 **SRS-078** The database is chosen from what the stack supports well, and the reason is written in this SRS.
 Source: `instructions.md` §Build item 3. Verification: static.
-**Status: not satisfied — the database is unchosen.** See OQ-02. This clause stays open until a human rules.
+
+**Status: satisfied 2026-12-22, by human ruling.** The choice is **SQL Server 2022 in Docker**, ruled in
+`docs/adr/0008-stack-and-database.md`, which closes OQ-02 and GR-003. The reason §Build item 3 asks for, written here
+because this clause is the one that requires it:
+
+1. **It is the database this stack supports best.** EF Core's SQL Server provider is the reference provider — the
+   first-party one, tested against every EF Core release, and the one whose migrations, `date` and `datetimeoffset`
+   mappings, and concurrency behaviour are documented as supported rather than as best-effort.
+2. **`date` is a first-class type.** The roster is a week of dates, leave is counted in whole days, and the report and
+   target months are month boundaries. A database with a real `date` type stores those as dates; one without invites
+   the off-by-one that the worked example of requirement 11 — 21:30 Thursday due 11:30 Sunday — exists to expose.
+3. **The assignment lock is a SQL Server isolation level.** [ADR 0010](../docs/adr/0010-serializable-assignment-lock.md)
+   rules the lock to be one `SERIALIZABLE` transaction, whose range locks and deadlock behaviour are SQL Server's. A
+   database that serialises writes at the file level, such as SQLite, would let that lock's own test pass with the
+   isolation level dropped — the database choice and the lock mechanism are therefore answered together.
+4. **It runs in Docker with one command.** `mcr.microsoft.com/mssql/server:2022-latest` is the compose `db` service,
+   health-checked, so §Build item 5's single `docker compose up` starts the database with no install on the host.
+
+This clause is the record §Build item 3 demands. `docs/adr/0008-stack-and-database.md` carries the same choice with the
+alternatives that were rejected.
 
 **SRS-079** The database schema is created with migrations.
 Source: `instructions.md` §Build item 4. Verification: static.
@@ -463,24 +487,44 @@ Source: `instructions.md` §Plan before code item 2. Verification: static.
 **Required by.** `instructions.md` §Plan before code item 6: "Where the paper says 'You decide', choose, then write the
 choice and the reason in your SRS."
 
-**Status: NOT DECIDED.** No human ruling exists for this project, so no choice is recorded here.
+**Status: DECIDED on 2026-12-22, by a human ruling.** This closes GR-072.
 
-**Reading offered for the human to confirm or reject.** Brief req 12 says the salesperson "sees their **won revenue**
-against it". That phrasing points at revenue from leads in the `won` stage, and away from a separate notion of confirmed
-orders — and the brief lists no confirmed-order entity anywhere in its requirements or its tech-spec table. This is a
-reading of the brief's own words, not a decision. It is recorded as **proposed, awaiting human confirmation**.
+### The choice
 
-**What the human must settle.**
+**The monthly target counts won leads — not confirmed orders.** It measures the money amount of leads in the `won`
+stage, in taka (BDT) per MR-7, counted within the target month.
 
-1. Does the target count won leads, or confirmed orders? — **blank**
-2. If confirmed orders: what is a confirmed order in this system, given that the brief defines no such entity, and where
-   is it recorded? — **blank**
-3. If won leads: is "won revenue" the sum of the money amounts of leads in stage `won` within the target month, and in
-   which month is a lead counted — the month it was won, or the month of its deadline? — **blank**
-4. What is a lead's money amount, given that brief req 2 lists quantity, sizes, colours and deadline and no amount?
-   — **blank** (see OQ-18)
+### The reason
 
-Until these are answered, SRS-030 cannot be implemented and `GET /targets/me` (SRS-054) has no defined body.
+`instructions.md` §Plan before code item 6 requires the choice **and its reason** in this document. The reason is
+threefold, and each part is drawn from the two sources rather than from preference:
+
+1. **The brief names no order concept.** Requirement 12 says each salesperson "sees their **won revenue** against it" —
+   the only sentence in the brief that describes what a target is compared against, and it says *won revenue*, not
+   *confirmed orders*.
+2. **A confirmed order would need a table the brief does not name.** The tech-spec table lists exactly ten tables:
+   `customers`, `leads`, `lead_owner_history`, `employees`, `shifts`, `roster_entries`, `leave_requests`,
+   `attendance`, `targets`, `notifications`. There is no orders table and no order endpoint among the ten key endpoints.
+   "Confirmed orders" therefore has nowhere to live in the starting design without adding an eleventh table.
+3. **The brief excludes the machinery an order implies.** §Not in this project lists point of sale, stock, online shop,
+   accounting and commissions. A confirmed order is a commitment to deliver and to be paid — the domain object those
+   five excluded areas exist to manage. Building one would pull excluded scope into the project.
+
+Choosing won leads keeps the target on the five stages the brief already fixes (`new`, `contacted`, `quotation`, `won`,
+`lost`) and adds no table, no endpoint and no excluded scope.
+
+### What this unblocks
+
+SRS-030 can now be implemented, and `GET /targets/me` (SRS-054) has a defined measure.
+
+### What this choice does not settle
+
+Two questions survive it, and both are still open:
+
+- **Which month a lead is counted in** — the month it was won, or the month of its deadline. This is **GR-029** /
+  **GR-030**, the report and target month boundary. The choice above settles *what* is counted, not *when*.
+- **What a lead's money amount is.** Brief requirement 2 lists quantity, sizes, colours and deadline and no amount.
+  This is **OQ-18**, and it is unanswered. `GET /targets/me` cannot return a number until it is.
 
 ---
 
@@ -489,12 +533,14 @@ Until these are answered, SRS-030 cannot be implemented and `GET /targets/me` (S
 Every blank below is a value this document may not choose. Each is answered in the `[Answer]:` line of the AI-DLC
 question that covers it, or in `aidlc-docs/a2-answers.md` once that file exists.
 
+**Answered 2026-12-22, by human ruling.** Four rows below are now filled. The other 37 are still blank and still open.
+
 | ID | Question | Answer |
 |---|---|---|
-| OQ-01 | Which permitted back-end stack? Permitted names: node (express, nestjs), dotnet (asp.net, c#), php (laravel, symfony), go, rust, python (django, flask, fastapi), java (spring-boot), kotlin. Source: `instructions.md` §Hand in. ADR 0008. | |
-| OQ-02 | Which database, and why? Source: `instructions.md` §Build item 3. | |
-| OQ-03 | Which permitted web front end? Permitted names: react (nextjs), vue (nuxt), angular, static (html). Source: `instructions.md` §Hand in. | |
-| OQ-04 | One app at the repo root, or several apps each in its own folder? Source: `instructions.md` §Before you start item 3, §Hand in. ADR 0009. | |
+| OQ-01 | Which permitted back-end stack? Permitted names: node (express, nestjs), dotnet (asp.net, c#), php (laravel, symfony), go, rust, python (django, flask, fastapi), java (spring-boot), kotlin. Source: `instructions.md` §Hand in. ADR 0008. | **.NET 10 minimal API with Entity Framework Core.** `docs/adr/0008-stack-and-database.md`. Closes GR-001. |
+| OQ-02 | Which database, and why? Source: `instructions.md` §Build item 3. | **SQL Server 2022 in Docker.** The reason §Build item 3 demands is written under SRS-078 in §9 of this SRS. `docs/adr/0008-stack-and-database.md`. Closes GR-003. |
+| OQ-03 | Which permitted web front end? Permitted names: react (nextjs), vue (nuxt), angular, static (html). Source: `instructions.md` §Hand in. | **Angular.** `docs/adr/0008-stack-and-database.md`. Closes GR-002. |
+| OQ-04 | One app at the repo root, or several apps each in its own folder? Source: `instructions.md` §Before you start item 3, §Hand in. ADR 0009. | **Several apps, each in its own folder** — `src/api` (dotnet), `src/web` (angular), `e2e` (playwright). `docs/adr/0009-repo-layout.md`. Closes GR-004. |
 | OQ-05 | Storage and display zones. §Build item 10 fixes UTC storage and display in "the company's time zone"; §Every HR and CRM project item 2 fixes Dhaka (UTC+6) for judging dates and deadlines. Open: (a) is the company's display zone Dhaka? (b) are the shift times 10:00–16:00 and 16:00–22:00 stored as local wall-clock times or as UTC instants? (c) is any column stored outside UTC? | |
 | OQ-06 | Authentication: the mechanism, the session or token shape, the hashing algorithm, the password policy, and the lockout rule. §Build item 7 fixes only "sign-in for every role, passwords hashed, server-side route checks". | |
 | OQ-07 | The in-app notification mechanism: how a notice is stored, delivered and read, and whether it is polled or pushed. The brief says "in-app notice" and names a `notifications` table, nothing more. | |
@@ -504,7 +550,7 @@ question that covers it, or in `aidlc-docs/a2-answers.md` once that file exists.
 | OQ-11 | The seed data volumes: how many users per role, customers, leads, roster entries, leave requests and attendance records. §Build item 4 asks for invented seed data and gives no volume. | |
 | OQ-12 | A duplicate submission — for example a second check-in, or a second identical roster entry — is answered 409 or 422? §Build item 8 lists both as valid and does not say which applies to a duplicate. | |
 | OQ-13 | When a lead cannot be assigned because nobody is eligible, what does `POST /leads` answer? The brief says the lead waits (SRS-021); it does not give the status code. | |
-| OQ-14 | The concurrency-token shape for the assignment lock of SRS-058: `rowversion`, `UPDLOCK`, serializable isolation, or another mechanism. The brief names the requirement, not the mechanism. ADR 0004. | |
+| OQ-14 | The concurrency-token shape for the assignment lock of SRS-058: `rowversion`, `UPDLOCK`, serializable isolation, or another mechanism. The brief names the requirement, not the mechanism. ADR 0004. | **Answered 2026-12-22 by a human ruling.** The lock is a `SERIALIZABLE` transaction covering the whole decision — read eligibility, count open leads, rank, write the owner, write the history row — and nothing else. A deadlock victim (error 1205) answers 409. `docs/adr/0010-serializable-assignment-lock.md`; closes GR-048. |
 | OQ-15 | Does the 2-working-hour clock of SRS-025 start at lead creation or at assignment? | |
 | OQ-16 | The value format and the default of the `week=` and `month=` query parameters of SRS-052 and SRS-055. | |
 | OQ-17 | Is "the sales manager" of brief req 10 and 11 the `sales manager` role of the tech-spec table, and is there exactly one such person? | |
@@ -716,5 +762,7 @@ Nothing in this SRS specifies any of these.
 | [0005](../docs/adr/0005-assignment-eligibility-and-tie-break.md) | Assignment eligibility and tie-break | Decided |
 | [0006](../docs/adr/0006-two-working-hour-deadline-clock.md) | The 2-working-hour deadline clock | Decided |
 | [0007](../docs/adr/0007-money-in-taka.md) | Money in taka | Decided |
-| [0008](../docs/adr/0008-stack-and-database.md) | Stack and database | Proposed — awaiting human ruling |
-| [0009](../docs/adr/0009-repo-layout.md) | Repo layout | Proposed — awaiting human ruling |
+| [0008](../docs/adr/0008-stack-and-database.md) | Stack and database | Decided 2026-12-22 |
+| [0009](../docs/adr/0009-repo-layout.md) | Repo layout | Decided 2026-12-22 |
+| [0010](../docs/adr/0010-serializable-assignment-lock.md) | The assignment lock is a `SERIALIZABLE` transaction | Decided 2026-12-22 |
+| [0011](../docs/adr/0011-auth-deferred.md) | Sign-in is set up but not connected | Decided 2026-12-22 |

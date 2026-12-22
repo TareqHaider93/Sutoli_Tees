@@ -3,7 +3,7 @@
 
 ## Sutoli_Tees
 
-HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employees, shifts, leave, attendance, targets. Plain and printed T-shirts, orders of 100–500 pieces in mixed sizes and colours, 5 sales staff (2 senior) and 6 print operators on two shifts (10:00–16:00, 16:00–22:00). The brief is `project-2-sutoli-tees.md` (12 requirements, tech specs, the demo scenario) and `instructions.md` governs planning, build, test, deploy and hand-in. BMad writes the business documents into `aidlc-docs/`; AI-DLC consumes them. No application code exists yet — planning only.
+HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employees, shifts, leave, attendance, targets. Plain and printed T-shirts, orders of 100–500 pieces in mixed sizes and colours, 5 sales staff (2 senior) and 6 print operators on two shifts (10:00–16:00, 16:00–22:00). The brief is `project-2-sutoli-tees.md` (12 requirements, tech specs, the demo scenario) and `instructions.md` governs planning, build, test, deploy and hand-in. BMad writes the business documents into `aidlc-docs/`; AI-DLC consumes them. The plan and design are approved and the repository scaffold exists — `src/api`, `src/tests`, `src/web`, `e2e` — but **nothing has been built, installed, run or committed yet**.
 
 ## Policy
 
@@ -18,6 +18,8 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 - Never write documents beyond the ones the paper lists. `AGENTS.md` is the one exception.
 - Never use an AI tool as a commit co-author. Read every line before committing; be able to explain it.
 - Never switch off a linter rule to hide a warning. Fix the code.
+- **Write the fewest tests that prove the business rules.** A test exists to prove a rule the brief, `instructions.md` or an acceptance criterion states. Test the business rule, not the framework, the mapper, the getter, the constructor or the language. No test may exist only to raise a coverage number, and no test may assert behaviour that is not a business rule — a test that would still pass if the business rule were deleted is a test to delete. Do not test what the compiler, EF Core or Angular already guarantees.
+- **Write only the comments that are necessary.** A comment exists to say *why* — a constraint, a source, a non-obvious reason. A comment that restates the code is deleted, not improved. No commented-out code, no `// TODO` without a `GR-nnn`, no section banners, no narration of a change. Code that needs a comment saying what it does is rewritten until it does not.
 - Never commit `.claude/` or `.specsmd/` — AI tool folders, their skills and their settings are forbidden.
 - Keep the repo public until the results are out. Only the last commit before the deadline is counted.
 - Commit in small steps, message starting with `feat`, `fix`, `refactor`, `docs`, `test` or `chore`.
@@ -31,7 +33,7 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 - AI-DLC working state: `aidlc-docs/aidlc-state.md` and `aidlc-docs/audit.md` — update from the first prompt, answer every `[Answer]:` line.
 - BMad config and scripts: `_bmad/` — `core.output_folder` in `_bmad/config.toml` points at the output folder; BMad agent skills live under `C:\Users\BS777\.agents\skills\`, not in this repo.
 - AI-DLC rules, to be added from the trainer's starter: `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md`. Do not copy `FleetManagement`'s copy — it self-declares "Reconstructed, not the original".
-- Tests: `tests/unit`, `tests/api` and `e2e/` — each with its own config, fixtures and test data committed.
+- Tests: `src/tests/SutoliTees.Tests` (unit), `src/tests/SutoliTees.Api.Tests` (API) and `e2e/` (browser) — each with its own config, fixtures and test data committed.
 - API docs: `docs/api/openapi.yaml`, at most four folders deep, matching every endpoint the code has. Postman collection and its local/staging/production environment files in `docs/api/postman/`.
 - QA by hand: `aidlc-docs/construction/qa/` — `test-plan.md`, test cases, exploratory and role-based access testing, bug list, `qa-signoff.md`, and `uat.md`.
 - Deployment plan: `aidlc-docs/operations/deployment-plan.md`.
@@ -40,14 +42,15 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 
 ## Running and verifying
 
-- Stack not yet chosen. Permitted names are in the `instructions.md` §Hand in table; when it is chosen, record it in `SUBMISSION.md` and update this section in the same change.
-- Start the whole app with `docker compose up` — back end, front end, database and worker. Tooling runs natively on the host, not in containers.
+- Stack: **.NET 10 minimal API + EF Core + SQL Server 2022 in Docker**, front end **Angular**, QA automation **Playwright** — ruled 2026-12-22, `docs/adr/0008-stack-and-database.md`. Layout: several apps each in its own folder — `src/api`, `src/web`, `e2e` — `docs/adr/0009-repo-layout.md`. Record both in `SUBMISSION.md` under `parts`, not `stack`.
+- Start the whole app with `docker compose up` — back end, front end, database and worker. The one-shot suites (`test`, `web-test`, `e2e`) and SonarQube sit behind compose profiles, so that one command starts the product only.
 - Never commit a lock file without it, and never use a package with a known high or critical security hole.
 - Every `_bmad/scripts/*.py` needs `uv run "{project-root}/_bmad/scripts/<name>.py" --project-root "{project-root}"` — each carries a PEP-723 header, so plain `python` misses the dependencies.
 - The checker runs the tests on a fresh clone: `make install` and `make test` if a root `Makefile` has a `test` target, otherwise the stack's own command in each part's folder.
 - The QA checkpoints become the regression suite; that one command runs every test before each push. Every bug fixed gets a test that would have caught it.
-- The test command writes a coverage report per part. Target API 80%, web 65%.
-- No CI yet — the paper's deployment plan asks for a GitHub Actions workflow running linter and tests on every push; build it with the plan, and update this section then.
+- The test command writes a coverage report per part. Target API 80%, web 65%. **These are still targets, not measurements — nothing has been built or run yet.**
+- Lint runs before every commit: `make hooks` (also run by `make install`) points `core.hooksPath` at `.githooks/pre-commit`, which refuses a commit with a secret, an unformatted file, a build warning or a front-end lint error. There is no `--no-verify` escape hatch — §Code and Git item 4 forbids switching a rule off to hide a warning.
+- CI: `.github/workflows/ci.yml` runs the same lint and test gate on every push, plus SonarQube analysis on `main`. `make sonar` runs the analysis locally against the compose SonarQube container.
 
 ## Conventions that differ from defaults
 
@@ -60,21 +63,23 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 - A lead of 100 pieces or more goes only to a senior salesperson. Among eligible staff, fewest open leads wins; on a tie, the one waiting longest since their last lead.
 - Names, letters and searches work in Bangla as well as English, from saving to printing.
 - Money is in taka (BDT), shown with its sign. The numeric type for money is **open** — see `docs/adr/0007`, which records the currency and leaves the type undecided.
-- The monthly target lives on the employee record. **What it counts is open** — the brief's "You decide" asks whether the target counts won leads or confirmed orders, and `aidlc-docs/brd.md` records it as not decided. Do not build against either reading until a human answers.
+- The monthly target lives on the employee record and counts **won leads** — the money amount of leads in the `won` stage, in taka (BDT). Ruled by a human on 2026-12-22; the choice and its reason are in `aidlc-docs/srs.md` §11, as §Plan before code item 6 requires. **Which month a lead is counted in (GR-029, GR-030) and what a lead's money amount is (OQ-18) are still open.**
 - Every open lead or order has exactly one owner and a next follow-up date. A lost lead carries a reason.
 - Validate every input on the server and answer with a clear error: 422 naming the bad fields, or 401, 403, 404, 409. Never a crash or a stack trace.
 - Lists that can grow are paged and sortable or filterable. Example: `GET /leads?page=2&stage=quotation&owner=me`.
 - Keep logs free of passwords, tokens and personal data. Key changes — who moved an order, who overrode a warning — are kept in a history.
 - Keep the code plain: short functions, one shared piece instead of copies, no dead code or debug lines, comments only for why. Each function's complexity 15 or less; under 5% duplication.
+- Every acceptance criterion and edge case gets at least one test **named after it**, and every test proves a business rule. A test that would still pass with the rule deleted is deleted.
 - Screens use real labels, one style, readable on a phone, usable by keyboard. No filler text, random gradients or emoji as icons.
 
 ## Known pitfalls
 
-- Lead assignment happens inside a lock. Two leads arriving at the same moment must never both pick the fewest-open salesperson, and one open lead has one owner.
+- Lead assignment happens inside a lock. Two leads arriving at the same moment must never both pick the fewest-open salesperson, and one open lead has one owner. The lock is a `SERIALIZABLE` transaction — see `docs/adr/0010`. **Its tests must run against SQL Server: SQLite serialises writes, so a concurrency test on SQLite passes even with no lock at all.**
+- **Sign-in is set up but not connected.** The Identity and JWT packages, `Auth/`, `JwtOptions` and the `.env.example` keys are committed; `UseAuthentication`, `UseAuthorization`, `[Authorize]` and the sign-in endpoint are not. **Every route is open and every endpoint answers without a token.** Do not build against a caller identity from a token claim — see `docs/adr/0011`. §Build item 7 is unsatisfied until the connecting commit lands.
 - The roster refuses a person on approved leave, and refuses one person in two shifts at the same time. Both are rejections, not warnings.
 - When nobody eligible is checked in, the lead waits and the sales manager gets an in-app notice; it is given out at the next check-in. Do not assign it to a checked-out salesperson as a fallback.
 - The 2-hour deadline background job runs every minute. It must move the lead to the next eligible salesperson and notify the manager — the job, not a request handler, is what clears a stale lead.
-- `_bmad/` is a tracked-folder decision, not a guess: `instructions.md` §Plan item 4 says commit it and the SUBMISSION checklist requires `_bmad/` committed, while §Code and Git forbids committing AI tool folders. The team decided to exclude `_bmad/`; if the checker rejects that, commit it and say so in the SRS.
+- `_bmad/` and `.specsmd/` are **excluded**, by a human ruling on 2026-12-22. `instructions.md` §Plan before code item 4 says commit `_bmad/`, and the §Hand in checklist ticks *"_bmad/ is committed"*; §Code and Git item 5 forbids committing AI tool folders and names `.specsmd/`. The two rules cannot both be satisfied. **The ruling therefore leaves the checklist item unticked** — an accepted risk, recorded in `aidlc-docs/audit.md` and GR-082. `memory-bank/` *is* committed: it holds project artifacts, not a tool folder.
 - BMad's `core.output_folder` in `_bmad/config.toml` points at `_bmad-output/`, but the checker reads `aidlc-docs/`. Point it at `aidlc-docs/` before writing the business documents.
 
 <!-- /bmad:context -->

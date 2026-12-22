@@ -8,15 +8,19 @@
 *.p12
 *.pfx
 
-# BMad — excluded for now (team decision, see AGENTS.md "Known pitfalls").
-# instructions.md §Plan 4 and the SUBMISSION checklist ask for _bmad/ to be
-# committed. Delete these two lines if the checker requires it.
+# BMad and SpecsMD — not committed. Human ruling 2026-12-22: commit NEITHER.
+# This fails one item of the instructions.md §Hand in checklist ("_bmad/ is committed").
+# That conflict is recorded, not hidden — see aidlc-docs/audit.md and AGENTS.md.
+#
+# memory-bank/ IS committed. It is generated project documentation, not a tool folder, and
+# it is what the four developers read to pick up their slice of the work. Recreate the tool
+# folder itself with:  npx specsmd@latest install
 _bmad/
 _bmad-output/
+.specsmd/
 
 # AI tool folders, their skills and their settings — instructions.md §Code and Git 5.
 .claude/
-.specsmd/
 .aider/
 .continue/
 .cursor/
@@ -36,7 +40,23 @@ obj/
 .next/
 .nuxt/
 coverage/
+coverage*/
 .nyc_output/
+
+# SonarQube's local working directory and scanner cache
+.sonarqube/
+.scannerwork/
+
+# Front end and browser tests — each has its own package root, so name them explicitly.
+# The Angular build output is /src/web/dist, which the `dist/` rule above already covers;
+# these are listed so the intent survives a future edit of that rule.
+src/web/node_modules/
+src/web/dist/
+src/web/.angular/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
 
 # Caches
 __pycache__/

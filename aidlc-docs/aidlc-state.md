@@ -2,8 +2,8 @@
 
 Last updated: 2026-12-22
 
-**No human decision record exists for this project.** `aidlc-docs/a2-answers.md` is absent, and no agent may create it.
-Every open question in `aidlc-docs/gap-register.md` is unanswered.
+**Seven human rulings were given on 2026-12-22** and are recorded in the documents that own them. `aidlc-docs/a2-answers.md` is still absent and no agent may create it; the rulings live in `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11, `brd.md` §6 and `prd.md` §7.
+**81 of the 88 questions in `aidlc-docs/gap-register.md` are still unanswered.**
 
 ---
 
@@ -13,11 +13,11 @@ Every open question in `aidlc-docs/gap-register.md` is unanswered.
 |---|---|---|
 | 1 — BMad | A1 Bootstrap | ✅ done — `_bmad/` installed, `AGENTS.md` written, `core.output_folder` points at `aidlc-docs/` |
 | 1 — BMad | A2 Analysis | ✅ done — the brief and `instructions.md` ingested into `aidlc-docs/notes/` |
-| 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 9 ADRs and 4 design diagrams. The Excel twins and the manual QA files are missing. |
-| 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 88 questions, all `open` |
-| — | Handoff gate | ⬜ not checked — Act 2 may not start |
-| 2 — Construction | B1 Inception | ⬜ not started |
-| 2 — Construction | B2 Construction | ⬜ not started — no code may be written before the plan and design are approved |
+| 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 11 ADRs and 5 design diagrams. The Excel twins and the manual QA files are missing. |
+| 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 88 questions. **Seven were answered by human rulings on 2026-12-22** (GR-001…004, GR-048, GR-072, GR-082); 81 remain `open` |
+| — | Handoff gate | ⬜ not checked — Act 2 may not start. **The stack, the layout, the lock and the `You decide` item are now ruled, and the third required diagram now exists**; the E04 blockers (GR-027, GR-036, GR-037, GR-049, GR-053) are not |
+| 2 — Construction | B1 Inception | ✅ scaffold written 2026-12-22 — `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`, `docker-compose.yml`, `Makefile`, `.env.example`, the lint gate and CI. **It carries no business rule and no `DbSet`, so it could be written while the handoff gate was open.** Nothing has been built, installed, run or committed. |
+| 2 — Construction | B2 Construction | ⬜ not started — no business code may be written before the plan and design are approved |
 | 2 — Construction | B3 Operations | ⬜ not started |
 
 `instructions.md` §Plan before code: "Code starts after the plan and design are approved."
@@ -66,11 +66,13 @@ Verified on disk 2026-12-22. Nothing below is planned; every path was read.
 - `docs/adr/0005-assignment-eligibility-and-tie-break.md` — **Decided**
 - `docs/adr/0006-two-working-hour-deadline-clock.md` — **Decided**
 - `docs/adr/0007-money-in-taka.md` — **Decided**
-- `docs/adr/0008-stack-and-database.md` — **Proposed — awaiting human ruling**
-- `docs/adr/0009-repo-layout.md` — **Proposed — awaiting human ruling**
+- `docs/adr/0008-stack-and-database.md` — **Decided** 2026-12-22 — .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular front end, Playwright QA
+- `docs/adr/0009-repo-layout.md` — **Decided** 2026-12-22 — several apps, each in its own folder: `src/api`, `src/web`, `e2e`
+- `docs/adr/0010-serializable-assignment-lock.md` — **Decided** 2026-12-22 — the assignment lock is a `SERIALIZABLE` transaction
+- `docs/adr/0011-auth-deferred.md` — **Decided** 2026-12-22 — sign-in is set up but not connected; every route is open
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state; each closes with a "Left open" section.
-ADR-0008 and ADR-0009 are placeholders: they record what the choice would unblock and recommend nothing.
+ADR-0008 … 0011 record human rulings given on 2026-12-22 and each names what it rejected and why.
 
 ### Design diagrams
 
@@ -78,6 +80,7 @@ ADR-0008 and ADR-0009 are placeholders: they record what the choice would unbloc
 - `aidlc-docs/inception/application-design/erd.md` — 160 lines. `BMAD agent: Architect`. One Mermaid `erDiagram` over the 10 named tables; no column type, key, index or constraint drawn.
 - `aidlc-docs/inception/application-design/uml.md` — 161 lines. `BMAD agent: Architect`. Four diagrams: lead lifecycle, leave lifecycle, attendance, assignment decision.
 - `aidlc-docs/inception/application-design/use-cases.md` — 178 lines. `BMAD agent: UX Designer`. One Mermaid flowchart with an actor column and a system boundary.
+- `aidlc-docs/inception/application-design/sequence.md` — written 2026-12-22. `BMAD agent: Architect`. Two Mermaid `sequenceDiagram` blocks: `POST /leads` from the click to the database and the notice, and the per-minute job's reassignment. **This was the third diagram §Plan before code item 5 requires, and it did not exist** — `uml.md` drew the assignment rule as a `flowchart TD` decision, which is not a request flow. Every label that depends on an open question carries `PENDING` and its `GR-nnn`.
 
 ### Foundation (this pass)
 
@@ -109,39 +112,52 @@ Checked on disk 2026-12-22. None of these exists in any form.
 | `aidlc-docs/construction/qa/qa-signoff.md` | §Test item 9 |
 | `aidlc-docs/construction/qa/uat.md` | §Test item 10 |
 | `aidlc-docs/operations/deployment-plan.md` | §Deploy item 1 |
-| `docs/api/openapi.yaml` | §Build item 1 |
+| `docs/api/openapi.yaml` | §Build item 1 — **not generated yet.** The path is fixed at `docs/api/openapi.yaml` and `make openapi` writes it from the running application. The compose `test` service bind-mounts `./docs` so the drift test can read it and `make openapi` can write it back from a `--rm` container. |
 | `docs/api/postman/collection.json` and its three environment files | §Build item 2 |
 | `README.md` | §Hand in item 1 |
-| `SUBMISSION.md` | §Hand in item 2 |
+| `SUBMISSION.md` | §Hand in item 2 — the `parts` block is now writable: `src/api` (dotnet), `src/web` (angular), `e2e` (playwright) |
 | `presentation/` (PDF) | §Present item 1 |
-| `Makefile` | §Test item 5 |
-| `docker-compose.yml` | §Build item 5 |
-| `Dockerfile` and its `.dockerignore` | §Build item 5, item 12 |
-| `.env.example` | §Build item 6 |
+| `src/web/package-lock.json`, `e2e/package-lock.json` | §Code and Git item 7 — the lock file must be committed; both are produced by `npm install`, which needs authorisation |
+| `memory-bank/` | not required by this paper — installed by human ruling, generated from `aidlc-docs/` |
+
+**Written on 2026-12-22, after the plan and design were approved** — these were on this list and now exist:
+
+| Path | Required by |
+|---|---|
+| `Makefile` | §Test item 5 — `help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web openapi hooks sonar sonar-up sonar-down clean` |
+| `docker-compose.yml` | §Build item 5 — `api`, `web`, `db` by default; `test`, `web-test`, `e2e` behind the `test` profile; `sonarqube` behind `sonar` |
+| `Dockerfile` and its `.dockerignore` | §Build item 5, item 12 — `sdk`, `build`, `test`, `runtime`, `web-build`, `web`, `web-test`, `e2e` stages |
+| `.env.example` | §Build item 6 — every setting, with a development default in compose so a fresh clone needs no `.env` |
 | `.gitignore` | §Build item 12 — see GR-086 |
-| `.github/workflows/ci.yml` | §Deploy item 1 |
-| `src/` | no code before the plan and design are approved |
-| `tests/unit/`, `tests/api/` | §Test item 7 |
-| `e2e/` | §Test item 4 |
-| `memory-bank/` | not required by this paper |
+| `.gitattributes` | not required by the paper; `*.md text eol=lf`, because CRLF breaks the Mermaid blocks silently |
+| `.githooks/pre-commit`, `.github/workflows/ci.yml`, `sonar-project.properties`, `coverlet.runsettings` | §Code and Git item 4, §Deploy item 1 — the lint gate before every commit, the same gate on every push, and the SonarQube analysis |
+| `SutoliTees.slnx`, `.config/dotnet-tools.json` | the solution, and the `dotnet-ef` local tool so `make migrate` works from a fresh clone |
+| `src/api/SutoliTees/` | §Build items 1–4 — composition root, `Common/`, `Contracts/`, `Data/`, `Auth/` (setup only), `OpenApiWriter`. **No `DbSet` and no business logic**: no column type is supplied by any source |
+| `src/tests/SutoliTees.Tests/`, `src/tests/SutoliTees.Api.Tests/` | §Test items 2, 3, 7 |
+| `src/web/` | the Angular scaffold — configs, `main.ts`, the shell component, karma and eslint configs, `proxy.conf.json`, `nginx.conf` |
+| `e2e/` | §Test item 4 — Playwright, own folder, config starts the app it tests |
+| `aidlc-docs/inception/application-design/sequence.md` | §Plan before code item 5 — the third required diagram, which did not exist |
 
 ---
 
 ## Open items
 
-Every row of `aidlc-docs/gap-register.md` is open. These are the ones that block the most work per answer.
+81 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
+2026-12-22**: GR-001…GR-004 (the stack and layout — ADR-0008, ADR-0009), GR-048 (the lock — ADR-0010), GR-072 (the
+`You decide` item — `srs.md` §11) and GR-082 (the tool folders — `audit.md`). The rows below are what still blocks the
+most work per answer.
 
 | ID | Question | What it blocks |
 |---|---|---|
-| **GR-001 … GR-004** | The stack: back end, front end, database, and one app or several. | Everything technical. `SUBMISSION.md`, the OpenAPI file, the migrations, the Dockerfile and compose file, the test runner, the coverage command, the linter, `.env.example`, the password hashing algorithm. ADR-0008 and ADR-0009 stay `Proposed` until this is answered. |
+| ~~**GR-001 … GR-004**~~ | **ANSWERED 2026-12-22.** .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular, Playwright; several apps each in its own folder (`src/api`, `src/web`, `e2e`). | Unblocked: `SUBMISSION.md`'s `parts` block, the OpenAPI file at `docs/api/openapi.yaml`, EF Core migrations and seed, the Dockerfile and compose file, xUnit with the XPlat collector, `dotnet format`, `.env.example`, Identity's hashing. **ADR-0008 and ADR-0009 are now `Decided`.** |
 | **GR-027** | Storage and display zones: is the company's display zone Dhaka, and are the shift times wall-clock or UTC instants? | Every timestamp column, the deadline arithmetic, every screen that shows a time, the roster and report boundaries. ADR-0002 fixes the judging zone and leaves this open on purpose. |
-| **GR-048** | The concurrency-token shape for the assignment lock. | The assignment transaction, the per-minute job's reassignment, and both concurrency tests (SRS-059, SRS-060). ADR-0004 names the requirement, not the mechanism. |
+| ~~**GR-048**~~ | **ANSWERED 2026-12-22.** A `SERIALIZABLE` transaction — `docs/adr/0010-serializable-assignment-lock.md`. | Unblocked: the assignment transaction, the job's reassignment, SRS-059 and SRS-060. **The concurrency tests must run against SQL Server, not SQLite** — SQLite serialises writes, so the test would pass even with no lock. |
 | **GR-049** | The status code `POST /leads` returns when nobody eligible is checked in. | The lead-creation error path, its API test, and the story's acceptance criterion. |
 | **GR-037** | Who "the next eligible salesperson" is, and what happens when the next candidate is also unavailable. | The per-minute job, the reassignment rule, `lead_owner_history`, the manager notice, and the second half of the demo. |
 | **GR-036** | Whether the 2-working-hour clock starts at lead creation or at assignment. | The deadline calculation, what the job stores, the deadline test, and the demo's second half. |
 | **GR-053** | The in-app notice mechanism: storage, delivery, surfacing, read state, retention. | Requirements 9, 10 and 11 each end in a notice. The `notifications` table, the front-end notice surface, and three acceptance criteria. |
-| **GR-072** | The brief's single `You decide` item: won leads or confirmed orders. | Requirement 12, `GET /targets/me`, the target screen, and the choice-and-reason that §Plan before code item 6 requires **in the SRS**. |
-| **GR-082** | Is `_bmad/` committed or not? | The hand-in checklist. §Plan before code item 4 requires it; §Code and Git item 5 forbids AI tool folders. |
+| ~~**GR-072**~~ | **ANSWERED 2026-12-22.** The target counts **won leads**; the choice and its reason are at `aidlc-docs/srs.md` §11, as §Plan before code item 6 requires. | Unblocked: requirement 12, `GET /targets/me`, the target screen. **Still open behind it:** which month a lead counts in (GR-029, GR-030) and what a lead's money amount is (OQ-18). |
+| ~~**GR-082**~~ | **ANSWERED 2026-12-22.** Commit neither `_bmad/` nor `.specsmd/`; `memory-bank/` is committed. | **Leaves the §Hand in checklist item "`_bmad/` is committed" unticked** — an accepted risk, recorded in `audit.md`. |
 | **GR-084** | Where the checker reads the business documents, and whether the Excel twins are mandatory. | Every business document's path; whether `.xlsx` twins must be produced. |
 | **GR-085** | The AI-DLC rules are absent — there is no `.aidlc/` directory. | The AI-DLC workflow itself and its approval gates. `AGENTS.md:33` forbids borrowing FleetManagement's copy. |
 | **GR-086** | The starter's own files are absent — no `.gitignore`, `.gitattributes`, `Makefile.example`, `SUBMISSION.md` or `SUBMISSION-FORMAT.md`. | The `.gitignore` that must cover `.env` and every AI tool folder, the permitted-spelling list, and the submission template. |

@@ -1,0 +1,49 @@
+# Line endings.
+#
+# `core.autocrlf` is on for most Windows clones, which means every text file Git touches
+# is rewritten to CRLF in the working tree. That silently breaks the eight Mermaid blocks
+# in aidlc-docs/ and docs/ — and the breakage looks like a syntax error in the diagram,
+# not like a line-ending problem. Pin markdown to LF so a fresh Windows clone renders.
+*.md text eol=lf
+
+# Shell scripts must never gain a CR. A `#!/usr/bin/env bash` line ending in CR fails with
+# "bad interpreter", and the pre-commit hook is a shell script.
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# YAML and JSON are parsed by tools that tolerate CRLF, but keeping them LF means a diff
+# shows a real change rather than a whole-file rewrite.
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+
+# .NET and Angular sources: the formatters and the compiler are happier with LF, and
+# `dotnet format --verify-no-changes` compares against what is on disk.
+*.cs text eol=lf
+*.csproj text eol=lf
+*.slnx text eol=lf
+*.props text eol=lf
+*.runsettings text eol=lf
+*.ts text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+
+# Windows-native files keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sln text eol=crlf
+
+# Binary — never line-ending converted, never diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.dll binary
+*.pdb binary

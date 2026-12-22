@@ -106,14 +106,14 @@ The brief groups its 12 requirements into three groups: CRM (1–4), HR (5–8),
 - **Serves:** BR-9 (brief requirement 9); MR-5; MR-6.
 - **What it does:** this is the project's key rule, and the one the lost 300-piece lead was written for. A new lead goes **only** to a salesperson who is rostered for the current shift, **and** checked in, **and** not on approved leave — all three together. A lead of **100 pieces or more** goes **only** to a senior salesperson. Among those eligible, the one with the **fewest open leads** gets it; on a tie, the one who has **waited longest since their last lead**. The salesperson who receives it gets an **in-app notice**.
 - **Done when:** a lead of under 100 pieces reaches an eligible salesperson; a lead of 100 pieces or more reaches an eligible *senior* salesperson; an ineligible person never receives a lead; the fewest-open rule decides between eligible people; the longest-wait tie-break decides a tie; and the recipient gets an in-app notice.
-- **Open:** which stages count as an "open" lead for the fewest-open comparison — `Blocked: SRS OQ-37`. The scope of the open-lead count (all time, the current month, or other) — `Blocked: BRD OQ-16`. What "waited longest since their last lead" is measured from, and what it reads for a salesperson who has never held a lead — `Blocked: SRS OQ-41`. The in-app notice mechanism — `Blocked: SRS OQ-07`. The lock mechanism that makes the assignment safe — `Blocked: SRS OQ-14`. Whether the 100-piece threshold applies to the lead's quantity as a whole or to a per-size total — `Blocked: SRS OQ-39`.
+- **Open:** which stages count as an "open" lead for the fewest-open comparison — `Blocked: SRS OQ-37`. The scope of the open-lead count (all time, the current month, or other) — `Blocked: BRD OQ-16`. What "waited longest since their last lead" is measured from, and what it reads for a salesperson who has never held a lead — `Blocked: SRS OQ-41`. The in-app notice mechanism — `Blocked: SRS OQ-07`. The lock mechanism is **answered** — a `SERIALIZABLE` transaction, `docs/adr/0010`. Whether the 100-piece threshold applies to the lead's quantity as a whole or to a per-size total — `Blocked: SRS OQ-39`.
 
 #### CAP-10 — The assignment lock and one owner per open lead
 
 - **Serves:** the brief's tech-spec key checks; BR-9 (the fewest-open rule the lock protects).
 - **What it does:** assignment runs inside a lock, so two leads arriving at the same moment never break the fewest-open rule, and every open lead has exactly one owner. The lock covers the read of the counts and the write of the owner together, not each separately. The per-minute job of CAP-11 and the check-in of CAP-7 take the same lock.
 - **Done when:** two leads submitted at the same moment do not both land on the same salesperson on the same counts; every open lead has exactly one owner; and every ownership change is recorded.
-- **Open:** the concurrency-token shape and where the lock is taken — `Blocked: SRS OQ-14`. Whether a waiting lead is "open" for the one-owner check, and how it is represented before it has an owner — `Blocked: SRS OQ-37`. Whether `lead_owner_history` records the reason for each change, and whether the reason is required — `Blocked: SRS OQ-38`.
+- **Open:** the concurrency-token shape and where the lock is taken are **answered** — the lock is a `SERIALIZABLE` transaction covering read eligibility, count open leads, rank, write the owner and write the history row, and nothing else; `docs/adr/0010-serializable-assignment-lock.md`, ruled by a human on 2026-12-22, closing SRS OQ-14 and GR-048. Whether a waiting lead is "open" for the one-owner check, and how it is represented before it has an owner — `Blocked: SRS OQ-37`. Whether `lead_owner_history` records the reason for each change, and whether the reason is required — `Blocked: SRS OQ-38`.
 
 #### CAP-11 — The waiting lead, the manager notice and hand-out at the next check-in
 
@@ -219,11 +219,19 @@ Five epics, defined in full in `aidlc-docs/epics.md`. The grouping follows the d
 
 > Whether the target counts won leads or confirmed orders.
 
-**Status: NOT DECIDED.** `instructions.md` §Plan before code item 6 requires the choice and its reason to be written in the SRS. No human ruling exists for this project, so no choice is recorded here or there. `aidlc-docs/brd.md` §6 and `aidlc-docs/srs.md` §11 both hold the item open with a blank answer.
+**Status: DECIDED on 2026-12-22, by a human ruling. This closes GR-072.**
 
-What the sources say, and nothing more: brief requirement 12 says each salesperson "sees their **won revenue** against it", which is the only sentence in the brief describing what a target is compared against; and the brief's tech-spec table names no orders table and no order endpoint, so "confirmed orders" has no place to live in the starting design unless one is added — which is itself `Blocked: BRD OQ-36`.
+**The choice: the target counts won leads, not confirmed orders** — the money amount of leads in the `won` stage, in taka
+(BDT) per MR-7.
 
-A proposed reading exists in `aidlc-docs/srs.md` §11 for a human to confirm or reject. **It is a reading of the brief's words, not a decision, and this PRD does not adopt it.**
+`instructions.md` §Plan before code item 6 requires the choice and its reason in the SRS. Both are written at
+`aidlc-docs/srs.md` §11, and `aidlc-docs/brd.md` §6 records the same ruling. The reason, in short: brief requirement 12
+says "won revenue" and is the only sentence describing what a target is compared against; the brief's tech-spec table
+names no orders table and no order endpoint among its ten tables and ten endpoints; and §Not in this project excludes
+point of sale, stock, online shop, accounting and commissions — the machinery a confirmed order implies.
+
+**Still open after this ruling:** which month a lead is counted in (GR-029 / GR-030), and what a lead's money amount is
+(OQ-18). The choice settles *what* the target counts, not *when* or *how much*.
 
 ## 8. Objectives and key results
 
@@ -251,25 +259,43 @@ Nothing in this PRD asks for any of these, and no capability above may be read a
 
 ## 10. What is not decided, and what that blocks
 
-### 10.1 The stack is unchosen — ADR 0008, Proposed
+### 10.1 The stack is chosen — ADR 0008, Decided 2026-12-22
 
-`docs/adr/0008-stack-and-database.md` has status **Proposed — awaiting human ruling**. No back end, no front end, no QA automation tool and no database has been chosen, and that record recommends none. The permitted names are in `instructions.md` §Hand in item 3.
+`docs/adr/0008-stack-and-database.md` has status **Decided**. A human ruled on 2026-12-22: the back end is **.NET 10
+minimal API with Entity Framework Core**, the database is **SQL Server 2022 in Docker**, the front end is **Angular**,
+and QA automation is **Playwright**. Each is a permitted name in `instructions.md` §Hand in item 3.
 
-Until a human rules, none of the following can be written: the `stack` or `parts` line of `SUBMISSION.md`; the OpenAPI file's generator, format and path; the database and the reason for it, which `instructions.md` §Build item 3 requires **in the SRS**, leaving SRS-078 unsatisfied; the migration tool and the seed loader; the Dockerfile, the compose file and the worker; the test runner and the coverage command, and therefore the API 80% and web 65% coverage targets; the UI test folder and its `parts` entry; the linter and the complexity-15 and under-5%-duplication measurement; the `.env.example` settings list; and the password hashing algorithm.
+That ruling closed `SRS OQ-01` (back end), `SRS OQ-02` (database) and `SRS OQ-03` (front end), and with them GR-001,
+GR-002 and GR-003. What it unblocked is now written: the `parts` line of `SUBMISSION.md`; the OpenAPI file's generator
+and path (`docs/api/openapi.yaml`, written from the running app by `make openapi`); the database and the reason for it,
+which `instructions.md` §Build item 3 requires **in the SRS** and which now sits under SRS-078 in `aidlc-docs/srs.md`
+§9; the migration tool and the seed loader; the `Dockerfile`, the compose file and the worker; the test runner and the
+coverage command, and therefore the API 80% and web 65% coverage targets of §Test item 8; the UI test folder and its
+`parts` entry; the linter and the complexity-15 and under-5%-duplication measurement; and the `.env.example` settings
+list.
 
-Recorded as `Blocked: SRS OQ-01` (back end), `Blocked: SRS OQ-02` (database), `Blocked: SRS OQ-03` (front end). The deployment target is `Blocked: BRD OQ-7`. Whether a mobile surface is in scope at all is `Blocked: BRD OQ-4`.
+**Two values the ruling did not reach are still open.** The password hashing algorithm is ASP.NET Core Identity's, but
+sign-in itself is set up and **not connected** — `docs/adr/0011-auth-deferred.md` — so `instructions.md` §Build item 7
+is unsatisfied for now, by decision. The deployment target is still `Blocked: BRD OQ-7`. Whether a mobile surface is in
+scope at all is still `Blocked: BRD OQ-4`.
 
-**This PRD is unaffected.** Every capability above is written as behaviour, not as technology, so it survives the choice. `aidlc-docs/inception/application-design/architecture.md` draws components by role, not by technology, for the same reason.
+**This PRD is unaffected.** Every capability above is written as behaviour, not as technology, so it survived the
+choice. `aidlc-docs/inception/application-design/architecture.md` draws components by role, not by technology, for the
+same reason.
 
-### 10.2 The repository layout is unchosen — ADR 0009, Proposed
+### 10.2 The repository layout is chosen — ADR 0009, Decided 2026-12-22
 
-`docs/adr/0009-repo-layout.md` has status **Proposed — awaiting human ruling**. The two shapes — one app at the repo root, or several apps each in its own folder — are both permitted by `instructions.md` §Before you start item 3, and neither is preferred.
+`docs/adr/0009-repo-layout.md` has status **Decided**. A human ruled on 2026-12-22: **several apps, each in its own
+folder** — `src/api` (dotnet), `src/web` (angular), `e2e` (playwright). That closed `SRS OQ-04` and GR-004.
 
-Until a human rules: `SUBMISSION.md` cannot be filled in, because the `stack` and `parts` keys are mutually exclusive; the Dockerfile and compose file locations, and therefore the `.dockerignore` beside each Dockerfile, are undecided; whether the test command is `make install` and `make test` at the root or each part's own command is undecided; where the UI test folder lives and whether it is its own part is undecided; where the migrations, seed data and worker live is undecided; the relative path of the OpenAPI file, which must stay at most four folders deep, is undecided; and the image paths the deployment plan names are undecided.
+What it fixed: `SUBMISSION.md` takes the `parts` key, not `stack`, because the two are mutually exclusive; the
+`Dockerfile`, the compose file and the `.dockerignore` sit at the repository root and build every part; the test command
+is `make install` and `make test` at the root, which is what §Test item 5 names; the UI test folder is `e2e/`, its own
+part; the migrations, seed data and the per-minute worker live inside `src/api`; and the OpenAPI file is
+`docs/api/openapi.yaml`, three folders deep, inside §Build item 1's four-folder limit.
 
-Recorded as `Blocked: SRS OQ-04`.
-
-**This PRD is unaffected.** The business documents in `aidlc-docs/` are read there by the checker regardless of the layout.
+**This PRD is unaffected.** The business documents in `aidlc-docs/` are read there by the checker regardless of the
+layout.
 
 ### 10.3 Everything else still open
 

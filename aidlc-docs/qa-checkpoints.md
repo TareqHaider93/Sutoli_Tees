@@ -232,11 +232,11 @@ Each checkpoint carries:
 
 | ID | Checkpoint name | Type | Proves | Blocked on |
 |---|---|---|---|---|
-| QA-103 | lets a second simultaneous lead see the count that includes the first | unit | AC19.1 | SRS OQ-14 |
+| QA-103 | lets a second simultaneous lead see the count that includes the first | unit | AC19.1 | — |
 | QA-104 | gives each of two simultaneous leads exactly one owner | unit | AC19.2 | — |
-| QA-105 | reads the counts and writes the owner inside one lock, not two steps | manual | AC19.3 | SRS OQ-14 |
-| QA-106 | keeps the per-minute job and a concurrent `POST /leads` from interleaving | unit | AC19.4 | SRS OQ-14 |
-| QA-107 | keeps a check-in release and a concurrent `POST /leads` from interleaving | unit | AC19.5 | SRS OQ-14 |
+| QA-105 | reads the counts and writes the owner inside one lock, not two steps | manual | AC19.3 | — |
+| QA-106 | keeps the per-minute job and a concurrent `POST /leads` from interleaving | unit | AC19.4 | — |
+| QA-107 | keeps a check-in release and a concurrent `POST /leads` from interleaving | unit | AC19.5 | — |
 | QA-108 | writes exactly one history row per assignment, not two | unit | AC19.6 | — |
 
 #### Story 020 — The 2-working-hour clock counts only shift hours on working days
@@ -261,7 +261,7 @@ Each checkpoint carries:
 | QA-119 | sends the manager an in-app notice when the job moves a lead | API | AC21.3 | SRS OQ-07 |
 | QA-120 | does not move an already-moved lead a second time in one run | unit | AC21.4 | — |
 | QA-121 | leaves a lead that reached contacted before its deadline alone | unit | AC21.5 | — |
-| QA-122 | takes the assignment lock when the job reassigns a lead | manual | AC21.6 | SRS OQ-14 |
+| QA-122 | takes the assignment lock when the job reassigns a lead | manual | AC21.6 | — |
 | QA-123 | writes a lead_owner_history row when the job moves a lead | API | AC21.7 | — |
 | QA-124 | schedules the job with the mechanism the team chose | manual | AC21.8 | SRS OQ-27 |
 
@@ -531,7 +531,14 @@ The business rules of the brief sit in **unit** tests, as §Test item 2 requires
 
 These are the module's numbers, quoted verbatim. They are not this project's choice and are not adjustable.
 
-**Blocked: SRS OQ-01, SRS OQ-02, SRS OQ-03, SRS OQ-04.** The back end, the database, the front end and the repository layout are all unchosen (`docs/adr/0008-stack-and-database.md` and `docs/adr/0009-repo-layout.md` are both **Proposed**). Until a human rules, the test runner, the coverage command and the parts themselves cannot be written, so these targets cannot be measured. The targets stand; the measurement waits.
+**Unblocked 2026-12-22.** `SRS OQ-01`, `OQ-02`, `OQ-03` and `OQ-04` are answered — `docs/adr/0008-stack-and-database.md` and `docs/adr/0009-repo-layout.md` are both **Decided**. The parts exist and each has a coverage command:
+
+| Part | Path | Test runner | Coverage command | Target |
+|---|---|---|---|---|
+| **API** | `src/api` + `src/tests` | xUnit | `dotnet test SutoliTees.slnx --collect:"XPlat Code Coverage" --settings:coverlet.runsettings` | **80%** |
+| **Web** | `src/web` | Karma + Jasmine | `npm --prefix src/web run test:coverage` | **65%** |
+
+The targets are the module's own numbers, quoted verbatim, and are not adjustable. **They are still targets, not measurements** — no coverage report has been produced yet, because nothing has been built or run.
 
 Also required by §Test item 8: **before hand-in, every test passes and the linter reports no errors.** And §Code and Git item 3: each function's complexity is **15 or less**, and under **5%** of the code is duplicated.
 
@@ -580,7 +587,6 @@ Grouped so a human can see what a single ruling unblocks. Each line names the ch
 | **SRS OQ-25** — which actions each role may take | Every role-check checkpoint | QA-10, QA-12, QA-72, QA-128 |
 | **SRS OQ-09 / SRS OQ-16** — roster week boundary and parameter formats | Roster and report reads | QA-68, QA-125, QA-129 |
 | **SRS OQ-10 / BRD OQ-13** — month boundary and which month a lead counts in | Report and target month | QA-125, QA-129, QA-141 |
-| **SRS OQ-14** — the lock mechanism | Every concurrency checkpoint | QA-103, QA-105, QA-106, QA-107, QA-122 |
 | **SRS OQ-15** — where the 2-hour clock starts | The deadline checkpoints | QA-109, QA-115, QA-118 |
 | **SRS OQ-17** — whether "the sales manager" is the role, and whether there is one | The manager-notice checkpoints | QA-98, QA-114 |
 | **SRS OQ-06** — the authentication mechanism and hashing algorithm | Sign-in checkpoints | QA-07, QA-08 |

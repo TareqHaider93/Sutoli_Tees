@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+#
+# Sutoli_Tees pre-commit hook.
+#
+# Activated by `make hooks` (which sets core.hooksPath) or by `make install`. It is a
+# per-machine setting and is never committed as git config.
+#
+# instructions.md §Code and Git item 4: "Never switch off a linter rule to hide a warning.
+# Fix the code." This hook therefore has no --no-verify escape hatch, no skip flag and no
+# way to disable a single rule. If it fails, fix the cause. If the hook itself is wrong,
+# fix the hook in a commit of its own.
+#
+# What it checks, in order:
+#   1. No secret in the staged files (§Build item 6 — old commits are scanned too).
+#   2. No .env file staged at all.
+#   3. The .NET format check and a build with warnings as errors.
+#   4. The front-end linter, when the front end has files.
+#
+# Every step runs only against what is staged, so an unrelated broken file in the working
+# tree does not block an unrelated commit.
+
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+fail() {
+  printf '\n\033[31mpre-commit: %s\033[0m\n\n' "$1" >&2
+  exit 1
+}
+
+info() {
+  printf '\033[36mpre-commit:\033[0m %s\n' "$1"
+}
+
+staged_files="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$staged_files" ] && { info "nothing staged, nothing to check."; exit 0; }
+
+# ---- 1. Secrets ---------------------------------------------------------------
+# §Build item 6: "Never commit .env, a password, a key or a token; old commits are scanned
+# too." The file-name check catches the common case; the content check catches a secret
+# pasted into a source file.
+info "scanning staged files for secrets..."
+
+forbidden_patterns='(^|/)\.env($|\.)|\.pem$|\.key$|\.p12$|\.pfx$|\.jks$|\.keystore$|(^|/)id_rsa|(^|/)id_ed25519'
+if printf '%s\n' "$staged_files" | grep -Eq "$forbidden_patterns"; then
+  printf '%s\n' "$staged_files" | grep -E "$forbidden_patterns" >&2
+  fail "a secret-bearing file is staged. .env.example is the only .env* file that may be committed."
+fi
+
+# Content scan. Only added lines are inspected, so an existing line is not re-flagged.
+secret_content='(BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|xox[baprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.)'
+if git diff --cached -U0 --no-color | grep -E '^\+' | grep -Eq "$secret_content"; then
+  git diff --cached -U0 --no-color | grep -E '^\+' | grep -En "$secret_content" | head -5 >&2
+  fail "a staged line looks like a private key, an API token or a JWT. Move it to .env."
+fi
+
+# ---- 2. .NET ------------------------------------------------------------------
+staged_cs="$(printf '%s\n' "$staged_files" | grep -E '\.(cs|csproj|slnx|props|runsettings)$' || true)"
+staged_any_net="$(printf '%s\n' "$staged_files" | grep -E '^(src/api|src/tests)/|^SutoliTees\.slnx$|^coverlet\.runsettings$' || true)"
+
+if [ -n "$staged_cs" ] || [ -n "$staged_any_net" ]; then
+  if ! command -v dotnet >/dev/null 2>&1; then
+    fail "dotnet is not on PATH. The .NET gate cannot run, so the commit is refused. Run 'make lint' in Docker instead, or install the SDK."
+  fi
+
+  info "dotnet format --verify-no-changes..."
+  dotnet format SutoliTees.slnx --verify-no-changes --verbosity quiet \
+    || fail "the code is not formatted. Run: dotnet format SutoliTees.slnx"
+
+  info "dotnet build --warnaserror..."
+  dotnet build SutoliTees.slnx --warnaserror --nologo --verbosity quiet \
+    || fail "the build has warnings or errors. Fix them — never switch a rule off to hide a warning."
+fi
+
+# ---- 3. Front end -------------------------------------------------------------
+staged_web="$(printf '%s\n' "$staged_files" | grep -E '^src/web/' || true)"
+
+if [ -n "$staged_web" ]; then
+  if [ ! -d "src/web/node_modules" ]; then
+    fail "src/web/node_modules is missing, so the front-end linter cannot run. Run: npm --prefix src/web ci"
+  fi
+
+  info "npm run lint (src/web)..."
+  npm --prefix src/web run lint --silent \
+    || fail "the front end does not lint. Fix the code — never switch a rule off to hide a warning."
+fi
+
+info "all gates passed."

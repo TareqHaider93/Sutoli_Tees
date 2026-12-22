@@ -1,16 +1,20 @@
 # ADR 0008 — Stack and database
 
-**Status:** Proposed — awaiting human ruling
+**Status:** Decided
 
 **Read when:** choosing the back end, the front end or the database; writing `SUBMISSION.md`; or deciding where the OpenAPI file, the migrations and the worker live.
+
+**Decided on:** 2026-12-22, by a human ruling. This closes GR-001, GR-002 and GR-003.
 
 ## Context
 
 The brief states no stack. `instructions.md` requires the team to pick one from a permitted list before any code, and
-requires the database choice and its reason to be written in the SRS. Nothing in the project has made that pick: there
-is no decision record, no `SUBMISSION.md` answer, and no code.
+requires the database choice and its reason to be written in the SRS. Nothing in the project had made that pick: there
+was no decision record, no `SUBMISSION.md` answer, and no code.
 
-This record exists so the choice is visible and its consequences are known, not to make it.
+A sibling project on the same machine, `FleetManagement`, runs the same module rules on a stack the team already knows.
+Its ADRs 0001–0004 record a .NET 10 minimal API on EF Core and SQL Server in Docker. The ruling here adopts what
+aligns with this project and rejects what does not; the rejections are listed below and are not silent.
 
 ## Source
 
@@ -22,6 +26,7 @@ This record exists so the choice is visible and its consequences are known, not 
 - `instructions.md` §Build, item 3: "Use any database your stack supports well, and write why in the SRS."
 - `instructions.md` §Hand in, item 3: "Back-end stacks must commit an OpenAPI document, for example
   `docs/api/openapi.yaml`."
+- `instructions.md` §Plan before code, item 5: the architecture diagram must show "the back end and the front end".
 
 ## Permitted names
 
@@ -39,32 +44,85 @@ Source: `instructions.md` §Hand in, item 3.
 
 ## Decision
 
-**Not decided. The team has not chosen a back end, a front end, a QA automation tool or a database.**
+**Back end: .NET 10 minimal API with Entity Framework Core. Database: SQL Server 2022 in Docker. Front end: Angular.
+QA automation: Playwright.**
 
-This record recommends nothing. No permitted name is preferred over another here, and no database is named.
+`dotnet`, `angular` and `playwright` are each a permitted name in the table above.
+
+### Why this back end and database
+
+- `dotnet` is a permitted stack name.
+- The team's existing work is in .NET, so the conventions are proven rather than invented: a minimal API maps
+  endpoints straight to resources, Swashbuckle generates the committed OpenAPI document from the same code that serves
+  the requests, and model binding produces the typed `422` errors the module rules require.
+- SQL Server is the database the stack supports best, and `date` is a first-class type, which the roster, the leave
+  counting and the report month boundaries all depend on.
+- The lock of [ADR 0010](0010-serializable-assignment-lock.md) is a SQL Server transaction isolation level, so the
+  database choice and the lock mechanism are answered together rather than twice.
+- Migrations and seed data are applied at container start, so `docker compose up` leaves a tryable system
+  (§Build item 4, item 5).
+
+**The reason the SRS is required to carry is written at `aidlc-docs/srs.md` §9, under SRS-078**, which is the clause
+§Build item 3 is transcribed into. That satisfies §Build item 3 and closes SRS-078.
+
+### Why Angular
+
+- `angular` is a permitted web name.
+- Six authenticated surfaces with paged, sortable, filterable lists and a notice area are exactly the shape Angular's
+  typed forms and router handle without hand-rolled plumbing.
+- One style and one framework for the whole front end keeps §Code and Git item 6 — "one style, readable on a phone,
+  usable with the keyboard" — achievable by one developer.
+
+### Why Playwright
+
+- `playwright` is a permitted QA-automation name.
+- §Test item 4 requires UI tests that "run the main flows in a real browser" in their own folder, with a config that
+  starts the app they test. Playwright's config does that directly.
+
+## What was rejected, and why
+
+| Rejected | Why |
+|---|---|
+| Node, PHP, Go, Rust, Python, Java, Kotlin back ends | Each is permitted and each would work. None is the team's existing stack, so each would discard the proven conventions and the tooling this record adopts. |
+| React, Vue, static front ends | Each is permitted. Angular was ruled on; a second framework would be a second style. |
+| MongoDB, PostgreSQL, SQLite | The domain is genuinely relational — a lead references a customer and an owner, a roster entry references an employee and a shift — and the brief's key check needs a database that enforces "one owner per open lead" under concurrency. SQLite's file-level write serialisation would make the concurrency test pass for the wrong reason. |
+| **FleetManagement's absence of a front end** | This project needs one. §Plan before code item 5 requires the architecture diagram to show the front end, §Build item 5 requires compose to start it, and §Test item 4 requires browser tests. |
+| **FleetManagement's tenant scoping** | `FleetManagement` scopes every row by `ClientCompanyId`. This project has no tenants; scope is per-user and per-manager-team, which [ADR 0003](0003-ownership-scope-and-404.md) already decided. |
+| **FleetManagement's reason for JWT** | `FleetManagement` chose bearer tokens because a mobile API must hold a token. This project has no mobile API. Bearer tokens are still ruled on — see [ADR 0011](0011-auth-deferred.md) — but the reason is this project's own, not a borrowed one. |
+| **FleetManagement's idempotency key** | Not a requirement of this brief. |
 
 ## What the choice unblocks
 
-Until a human rules, none of the following can be written:
-
-- The `stack` (or `parts`) line of the `SUBMISSION.md` YAML block.
-- The OpenAPI file: its generator, its format and its path. The path must be at most four folders deep and the file must
-  be named `openapi`, `swagger` or `api-docs` with extension `.yaml`, `.yml` or `.json` (§Build item 1).
-- The database and the reason for it, which §Build item 3 requires **in the SRS** — SRS-078 is currently unsatisfied.
-- The migration tool and the seed loader (§Build item 4).
-- The Dockerfile, the compose file and the worker that `docker compose up` must build and start (§Build item 5).
-- The test runner and the coverage command, and therefore the API 80% and web 65% coverage targets (§Test item 8).
-- The UI test folder and its `parts` entry (§Test item 4).
-- The linter and the complexity-15 / under-5%-duplication measurement (§Code and Git item 3).
-- The `.env.example` settings list (§Build item 6).
-- The password hashing algorithm, which depends on the stack's library (§Build item 7).
+| Item | Now |
+|---|---|
+| The `parts` line of `SUBMISSION.md` | `- { path: src/api, stack: dotnet }`, `- { path: src/web, stack: angular }`, `- { path: e2e, stack: playwright }` |
+| The OpenAPI file | `docs/api/openapi.yaml`, generated by Swashbuckle from the running application and written by `dotnet run -- openapi`; three folders deep, inside the four-folder limit (§Build item 1) |
+| The database and its reason in the SRS | Written; SRS-078 is satisfied |
+| The migration tool and the seed loader | EF Core migrations, applied and seeded at container start (§Build item 4) |
+| The Dockerfile, compose file and worker | One `Dockerfile` with four stages; compose starts the back end, the front end, the database and the worker (§Build item 5) |
+| The test runner and coverage command | xUnit with the XPlat collector; API 80% and web 65% are the targets (§Test item 8) |
+| The UI test folder | `e2e/`, its own part in `SUBMISSION.md` (§Test item 4) |
+| The linter | `dotnet format --verify-no-changes` plus `TreatWarningsAsErrors`; complexity 15 and under 5% duplication are measured by SonarQube (§Code and Git item 3) |
+| The `.env.example` settings list | Written |
+| The password hashing algorithm | ASP.NET Core Identity's; see [ADR 0011](0011-auth-deferred.md) for why it is not yet connected |
 
 ## Consequences
 
-- SRS-078 stays unsatisfied until the database is ruled on; the SRS says so.
-- Every stack-dependent clause in the SRS is written as a rule, not as an implementation, so it survives the choice.
-- Recorded in the SRS as OQ-01 (back end), OQ-02 (database) and OQ-03 (front end).
+- Every stack-dependent clause in the SRS that was written as a rule, not an implementation, survives unchanged.
+- The lock mechanism of ADR 0010 is a SQL Server isolation level. **A test that proves the lock must run against SQL
+  Server, not SQLite** — SQLite serialises writes at the file level, so the concurrency test would pass even with no
+  lock at all.
+- The front end is a separate part with its own folder, so it has its own lint and its own coverage report (§Test
+  item 8 asks for a report per part).
+- The team must be able to explain every line it commits (§Code and Git item 1). Adopting a familiar stack is a reason
+  to move fast, not a licence to paste code from `FleetManagement` — §Code and Git item 5 forbids copying another
+  team's repo or documents.
 
 ## Left open
 
-Everything above. This record is a placeholder for a human ruling, not a proposal with a preferred option.
+- **GR-005** — whether a mobile surface is in scope at all. The brief names none, so no mobile part is declared. Still
+  open.
+- **GR-006, GR-007** — the deployment target, host and topology. The stack is chosen; where it runs is not.
+- **GR-008, GR-009** — whether the per-minute worker is its own container or a process inside the back end, and the
+  scheduling mechanism. ADR 0010 records the intended shape; the mechanism is still a ruling.
+- **GR-010, GR-011** — the authentication mechanism's details and the login identifier. See ADR 0011.

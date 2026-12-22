@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Folder Name="/src/api/">
+      <Project Path="src/api/SutoliTees/SutoliTees.csproj" />
+    </Folder>
+    <Folder Name="/src/tests/">
+      <Project Path="src/tests/SutoliTees.Tests/SutoliTees.Tests.csproj" />
+      <Project Path="src/tests/SutoliTees.Api.Tests/SutoliTees.Api.Tests.csproj" />
+    </Folder>
+  </Folder>
+</Solution>

@@ -1,0 +1,197 @@
+# The whole stack runs with one command and no setup file:
+#
+#   docker compose up -d --wait
+#
+# That starts the back end, the front end, the database and the worker — instructions.md
+# §Build item 5. The per-minute worker is an in-process BackgroundService inside the `api`
+# service, not a service of its own (GR-008, GR-009 record that this shape is still a
+# ruling, not a decided value).
+#
+# It starts ONLY api, web and db. The one-shot suites (`test`, `web-test`, `e2e`) and the
+# analysis server (`sonarqube`) sit behind compose profiles, because `up -d --wait` treats an
+# exited container as a failure — a suite that ran and finished would break the one command
+# §Build item 5 requires. Run them with `make test` or `make sonar`, which pass the profile.
+#
+# Every value below has a development default, so there is nothing to fill in and no secret
+# to pass. The environment variables that matter are named in .env.example, and all of them
+# are optional: the defaults are for local development only and must be changed before
+# anything is shared.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    ports:
+      - "${Sutoli_Api_Port:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # The database is reached by its service name on the compose network, not through the
+      # published port, so the API needs no knowledge of what the host maps it to.
+      # The password is never stored here. Set Sutoli_Db_Container_Secret in .env — see
+      # .env.example. Compose stops with an error if it is unset.
+      ConnectionStrings__Sutoli: "Server=db,1433;Database=SutoliTees;User Id=sa;Password=${Sutoli_Db_Container_Secret:?required};TrustServerCertificate=True;Encrypt=False"
+      # Sign-in is set up but not connected — see docs/adr/0011. The key is read by
+      # JwtOptions and is not used by any route until the connecting commit lands.
+      Jwt__Key: "${Jwt__Key:-dev-only-signing-key-change-me-32ch+}"
+      Jwt__AccessTokenMinutes: "${Jwt__AccessTokenMinutes:-60}"
+      # Fixed by instructions.md §Every HR and CRM project item 2 — do not change.
+      App__TimeZoneId: "Asia/Dhaka"
+      Seed__Enabled: "${Seed__Enabled:-true}"
+      Swagger__Enabled: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The API is not "up" when the process starts — it is up when the migrations have been
+      # applied and the seed has landed. A health check against the health endpoint is what
+      # tells a waiting script that the service is genuinely ready to be called.
+      #
+      # The .NET runtime image has no curl and no wget, so the check opens a socket with
+      # bash's own /dev/tcp and reads the response. Nothing is installed, no layer is added.
+      #
+      # The check runs through bash on purpose: CMD-SHELL uses /bin/sh, which on this image
+      # is dash, and dash has no /dev/tcp at all.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c "exec 3<>/dev/tcp/localhost/8080 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '\"status\":\"ok\"' <&3"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    ports:
+      - "${Sutoli_Web_Port:-4200}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${Sutoli_Db_Container_Secret:?required}"
+      MSSQL_PID: "Developer"
+    ports:
+      # The published port is a convenience for running the API on the host, not a
+      # requirement: the API inside the compose network reaches the database as "db". It is
+      # configurable so the stack still starts on a machine that already has something on
+      # 1433. Set Sutoli_Db_Host_Port to a free port to move it.
+      - "${Sutoli_Db_Host_Port:-1433}:1433"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c "exec 3<>/dev/tcp/localhost/1433 || exit 1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # The test suite runs in a container, so the checker's fresh clone behaves exactly like the
+  # developer's machine. The API tests need the database — the assignment-lock and
+  # per-minute-job tests must run against real SQL Server, because SQLite serialises writes
+  # and would let them pass with no lock at all (docs/adr/0010).
+  #
+  # `profiles: [test]` keeps it out of `docker compose up`. It is a one-shot container that
+  # runs the suite and exits, and `docker compose up -d --wait` treats an exited container as
+  # a failure — so §Build item 5's single command would break if this service were part of it.
+  # `make test` starts it with `--profile test`.
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    profiles: [test]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Testing
+      ConnectionStrings__Sutoli: "Server=db,1433;Database=SutoliTees;User Id=sa;Password=${Sutoli_Db_Container_Secret:?required};TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: "${Jwt__Key:-dev-only-signing-key-change-me-32ch+}"
+    volumes:
+      # The coverage report must outlive the container — instructions.md §Test item 8 asks for
+      # a coverage report per part, and a report inside a discarded container is no report.
+      - ./coverage:/src/coverage
+      # docs/ is mounted, not baked into the image, for two reasons. The drift test needs the
+      # committed OpenAPI document, which does not exist until `make openapi` has run — a COPY
+      # of that missing file would fail the image build on a fresh clone. And `make openapi`
+      # runs in a --rm container, so a document written to the image's own filesystem would be
+      # discarded with it instead of being committed. Mounting ./docs fixes both.
+      - ./docs:/src/docs
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The front-end suite. instructions.md §Test item 8 asks for a coverage report for EACH
+  # part, so the web tests get their own service and their own report directory. They need
+  # no database and no API: Angular's tests run against the components, not the stack.
+  web-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web-test
+    profiles: [test]
+    volumes:
+      - ./coverage/web:/web/coverage
+
+  # The browser flows. The Playwright config starts the app it tests, so this service is for
+  # running the flows against an ALREADY-RUNNING stack — `make up` first, then this. The
+  # default E2E_SKIP_WEBSERVER=1 stops the config from trying to start a second stack from
+  # inside a container that has no Docker.
+  e2e:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: e2e
+    profiles: [test]
+    environment:
+      E2E_SKIP_WEBSERVER: "1"
+      # Reached over the compose network, not the host's published port.
+      E2E_BASE_URL: "http://web"
+    volumes:
+      - ./e2e/test-results:/e2e/test-results
+      - ./e2e/playwright-report:/e2e/playwright-report
+    depends_on:
+      web:
+        condition: service_started
+
+  # SonarQube is NOT part of `docker compose up`. It is a 2 GB analysis server, and §Build
+  # item 5's one command must start the product, not the tooling. `make sonar` starts it on
+  # demand with `--profile sonar` and waits for it to answer.
+  sonarqube:
+    image: sonarqube:community
+    profiles: [sonar]
+    ports:
+      - "${Sonar_Port:-9000}:9000"
+    environment:
+      SONAR_JAVA_OPTS: "-Xmx1g"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c "exec 3<>/dev/tcp/localhost/9000 || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+volumes:
+  db-data:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:
