@@ -1,0 +1,52 @@
+# Secrets — instructions.md §Build 6: never commit .env, a password, a key or a token.
+# .env.example stays committed as the template.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# BMad — excluded for now (team decision, see AGENTS.md "Known pitfalls").
+# instructions.md §Plan 4 and the SUBMISSION checklist ask for _bmad/ to be
+# committed. Delete these two lines if the checker requires it.
+_bmad/
+_bmad-output/
+
+# AI tool folders, their skills and their settings — instructions.md §Code and Git 5.
+.claude/
+.specsmd/
+.aider/
+.continue/
+.cursor/
+.windsurf/
+
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+
+# Build and test output
+dist/
+build/
+target/
+obj/
+.next/
+.nuxt/
+coverage/
+.nyc_output/
+
+# Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.gradle/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
