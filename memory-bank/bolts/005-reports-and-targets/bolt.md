@@ -11,8 +11,17 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T14:06:08Z'
 completed: null
-current_stage: model
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: model
+    completed: '2026-12-23T14:06:08Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T14:15:26Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T14:15:26Z'
+    artifact: none
 requires_bolts:
   - 002-leads-and-lifecycle
   - 004-lead-assignment
@@ -59,9 +68,9 @@ figure, and a target view that states "no target set" rather than showing a misl
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [x] **1. model**: Complete → ddd-01-domain-model.md
+- [x] **2. design**: Complete → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped — no ADR-worthy decision (the rulings are in ADRs 0006, 0012, 0013, 0016, 0018, 0019, 0023; the stage-last-changed moment is waiting on a ruling, not decided here) → adr-{n}-{slug}.md — optional, zero or more
 - [ ] **4. implement**: Not started → src/api/
 - [ ] **5. test**: Not started → ddd-03-test-report.md
 
