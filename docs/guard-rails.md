@@ -44,11 +44,11 @@ question, it says so — the guard's job is to keep a question open, not to answ
 | # | Rule | Source | What it refuses |
 |---|---|---|---|
 | 1 | **Eleven tables, no twelfth** | `project-2-sutoli-tees.md:45` — `customers, leads, lead_owner_history, employees, shifts, roster_entries, leave_requests, attendance, targets, notifications`; **ADR 0015 adds `customer_notes`** | a `DbSet<T>` or `ToTable("…")` for anything else, including `orders`. The 2026-12-22 ruling counts **won leads** for the monthly target because the brief names no order concept and puts point of sale out of scope |
-| 2 | **Ten endpoints, no version prefix** | `project-2-sutoli-tees.md:46`; `memory-bank/project/conventions.md:87`; ADR 0008 | a route the brief does not name, a method the brief does not give that route, and `/v1/…`. `GET /leads` and `GET /leave-requests` are allowed as the paged reads `AGENTS.md:69` already names |
-| 3 | **Four roles, spelled as the brief spells them** | `project-2-sutoli-tees.md:44` — `owner, sales manager, salesperson, operator` | `"administrator"`, `"admin"`, `"supervisor"`, `"staff"`, `"viewer"`, `"editor"`, `"sales"`, and `"manager"` — the brief says **sales manager**. It guards the vocabulary only: what each role may *do* is **GR-012** and is not ruled |
+| 2 | **Ten endpoints, no version prefix** | `project-2-sutoli-tees.md:46`; `memory-bank/project/conventions.md:87`; ADR 0008 | a route the brief does not name, a method the brief does not give that route, and `/v1/…`. `GET /leads` and `GET /leave-requests` are allowed as the paged reads `AGENTS.md:69` already names; `POST /auth/login` is allowed as infrastructure (ADR 0023) |
+| 3 | **Four roles, spelled as the brief spells them** | `project-2-sutoli-tees.md:44` — `owner, sales manager, salesperson, operator` | `"administrator"`, `"admin"`, `"supervisor"`, `"staff"`, `"viewer"`, `"editor"`, `"sales"`, and `"manager"` — the brief says **sales manager**. It guards the vocabulary only: what each role may *do* is **ADR 0013** |
 | 4 | **Five lead stages** | `aidlc-docs/srs.md:60` — `new, contacted, quotation, won, lost` | a sixth stage or a synonym. The legal transitions are **ADR 0021**: forward only, `won` and `lost` terminal (GR-087) |
 | 5 | **Dhaka time, UTC stored** | `AGENTS.md`; ADR 0002 | `DateTime.Now`, `DateTimeOffset.Now`, and any zone but `Asia/Dhaka` in the API. The clock is the injected `IClock` in `Common/Clock.cs`, so a test can move time |
-| 6 | **Sign-in is connected — every business route is checked** | ADR 0014, which supersedes ADR 0011; `instructions.md` §Build item 7 | a business route mapped with no `.RequireAuthorization()`. Only `/health` is open. While `Program.cs` does not yet call `UseAuthentication()` the rule notes a missing check instead of refusing it — the connecting commit waits on **GR-089** and **GR-090** |
+| 6 | **Sign-in is connected — every business route is checked** | ADR 0014, which supersedes ADR 0011; `instructions.md` §Build item 7 | a business route mapped with no `.RequireAuthorization()`. Only `/health` is open. While `Program.cs` does not yet call `UseAuthentication()` the rule notes a missing check instead of refusing it — GR-089 and GR-090 are ruled by ADR 0023, so the connecting commit is unblocked |
 | 7 | **Never switch a rule off** | `instructions.md` §Code and Git item 4 | `#pragma warning disable`, `<NoWarn>`, `[SuppressMessage]`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `sonar.issue.ignore`, `sonar.exclusions`, a `.editorconfig` severity downgrade — each **only in the file type its tool reads**, so this document's own table of names is not a violation |
 | 8 | **A gap row closes only with a ruling and a date** | `AGENTS.md` — *"Never invent a threshold, status code, role, enum or time value the brief does not supply"* | a new `GR-nnn` row that no section of the register defines, and an `answered` row with no `YYYY-MM-DD` |
 
@@ -84,7 +84,7 @@ gets disabled. So:
 ## 4. Why there is a self-test
 
 A rule that has quietly stopped firing is worse than no rule: it teaches the team that drift is safe, and the drift
-arrives anyway. `--selftest` feeds 21 cases to the rules — 13 drift-beside-the-legal-line pairs, 2 that prove
+arrives anyway. `--selftest` feeds 19 cases to the rules — 14 drift-beside-the-legal-line pairs, 2 that prove
 rule 7's file gate in both directions, and 3 that prove rule 6 after ADR 0014 — and fails if a rule either
 misses the drift or refuses the legal one.
 
@@ -132,26 +132,19 @@ in both directions. A path exclusion is different: it says "not here", and it ca
 
 ## 6. What is still open, and who may close it
 
-The guard keeps these open. **No agent closes one.** The rulings of 2026-12-23 closed 70 of the 90 rows; these ten
-remain:
+The guard keeps these open. **No agent closes one.** The rulings of 2026-12-23 closed 78 of the 90 rows; these two
+remain, and neither blocks code:
 
 | ID | Question | Blocks |
 |---|---|---|
-| **GR-089** | What path does the sign-in route live at? | the connecting commit, the front-end sign-in call |
-| **GR-090** | How does the browser hold and send the credential? | the connecting commit; the Angular interceptor |
-| **GR-059** | Do "confirmed orders" exist as a concept at all? | the brief's single `You decide` item; the report's word |
-| **GR-080** | The submission deadline and the results date | the schedule |
-| **GR-081** | The team's name and the public repo's owner/name | `SUBMISSION.md` |
-| **GR-083** | Who repoints BMad's `core.output_folder`, and when? | where BMad writes |
-| **GR-084** | Where does the checker read the BRD and its siblings? | the hand-in layout |
-| **GR-085** | The AI-DLC rules are absent | the framework's own rule set |
-| **GR-086** | The starter's own files are absent | `.gitignore`, the starter layout |
-| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria |
+| **GR-080** | The submission deadline and the results date | the schedule — left open by ruling |
+| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria — left open by ruling |
 
 GR-010, GR-054 and GR-079 are answered in part; the remainder of each stays open.
 
-**10 of 90 rows are open.** The 2026-12-22 rulings closed GR-001…GR-004, GR-048, GR-072 and GR-082; the 2026-12-23
-rulings are held in `docs/adr/0012` … `0022` and in bolt 002's checkpoint.
+**2 of 90 rows are open.** The 2026-12-22 rulings closed GR-001…GR-004, GR-048, GR-072 and GR-082; the 2026-12-23
+rulings are held in `docs/adr/0012` … `0024` and in bolt 002's checkpoint. The sign-in route (`POST /auth/login`) and
+the HttpOnly cookie are ADR 0023, so the connecting commit is unblocked.
 
 ---
 

@@ -172,6 +172,9 @@ const ALLOWED_ROUTES = new Map([
   ['/targets/me', new Set(['GET'])],
   ['/reports/leads', new Set(['GET'])],
   ['/health', new Set(['GET'])],
+  // ADR 0023: the sign-in route is infrastructure like /health — the brief names no sign-in
+  // endpoint, and `instructions.md` §Build item 7 requires sign-in for every role.
+  ['/auth/login', new Set(['POST'])],
 ]);
 
 const ROUTE_VERBS = /Map(Get|Post|Put|Patch|Delete)\s*\(\s*\$?"([^"]+)"/;
@@ -302,10 +305,11 @@ function ruleClocks(file, line, text) {
 // business route carries a check from ADR 0013's matrix. instructions.md §Build item 7:
 // "every route checked on the server". /health is infrastructure, not a business route.
 //
-// The deferral ends when the connecting commit lands, which waits on GR-089 and GR-090 (the
-// sign-in route path and how the browser holds the credential). Until Program.cs calls
-// `app.UseAuthentication()` the rule notes a missing check rather than refusing it — a guard that
-// blocks the build over a question no human has answered is a guard the team stops trusting.
+// The deferral ends when the connecting commit lands; GR-089 and GR-090 (the sign-in route path
+// and the HttpOnly cookie) are ruled by ADR 0023, so that commit is now unblocked. Until
+// Program.cs calls `app.UseAuthentication()` the rule notes a missing check rather than refusing
+// it — a guard that blocks the build over a question no human has answered is a guard the team
+// stops trusting.
 
 function authConnected() {
   try {
@@ -330,7 +334,7 @@ function ruleAuthConnected(file, linesOrLine, connected = authConnected()) {
   if (!connected) {
     notes.push(`${file} maps a business route with no .RequireAuthorization(). ADR 0014 requires `
       + 'every business route checked (instructions.md §Build item 7); only /health is open. '
-      + 'The connecting commit adds the check once GR-089 and GR-090 are ruled.');
+      + 'GR-089 and GR-090 are ruled (ADR 0023), so the connecting commit may land.');
     return;
   }
 
@@ -455,6 +459,9 @@ const SELF_TEST = [
   ['endpoints', 'src/api/SutoliTees/Endpoints/AdminEndpoints.cs',
     'app.MapPost("/admin/reset", () => Results.Ok());',
     'app.MapPost("/attendance/check-in", () => Results.Ok());'],
+  ['endpoints', 'src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    'app.MapGet("/auth/login", () => Results.Ok());',
+    'app.MapPost("/auth/login", () => Results.Ok());'],
   ['roles', 'src/api/SutoliTees/Auth/Roles.cs',
     'public const string Admin = "administrator";',
     'public const string SalesManager = "sales manager";'],
