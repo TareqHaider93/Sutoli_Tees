@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T13:48:13Z'
+last_updated: '2026-12-23T13:55:00Z'
 ---
 
 # Construction Log: Access and Reference
@@ -58,6 +58,7 @@ last_updated: '2026-12-23T13:48:13Z'
 - **2026-12-23T13:40:12Z**: 001-access-and-reference pass 3 stage-complete - implement → test (story 004). ADR 0012 (GR-013, GR-014) and ADR 0018 (GR-015) applied: `VisibleTo` has the three branches (owner sees all, sales manager sees their team through the `manager` column, everyone else only their own) and `employees` gains the nullable self-referencing `manager` column; a record outside scope still answers 404.
 - **2026-12-23T13:45:00Z**: 001-access-and-reference pass 3 stage-complete (story 004) - test → model (pass 4, story 002). AC4.3 and AC4.5 tests written against ADR 0012 (`a_sales_manager_asking_for_a_record_outside_their_team_gets_404`, `the_owner_sees_a_record_belonging_to_another_person`). HUMAN checkpoint; the suite is run by the human.
 - **2026-12-23T13:48:13Z**: 001-access-and-reference pass 4 stage-complete (story 002) - model → design. ADR 0014 (GR-011, GR-010 in part), ADR 0013 (GR-012, GR-016, GR-017), ADR 0018 (GR-015) and ADR 0023 (GR-089, GR-090) transcribed: `POST /auth/login`, email identifier, ratified password policy, four-role matrix, 401/403/404, HttpOnly SameSite=Strict cookie with `employee_id` claim. AC2.1, AC2.2 and AC2.4 markers closed by those ADRs; GR-010 remainder open. HUMAN checkpoint.
+- **2026-12-23T13:55:00Z**: 001-access-and-reference pass 4 stage-complete (story 002) - design → adr. `POST /auth/login` request/response, HttpOnly SameSite=Strict cookie (GR-090), claims `employee_id` and `role`, pipeline order `UseAuthentication` then `UseAuthorization`, `X-Employee-Id` retired and CallerResolver reading the cookie-borne claim, per-role-set authorization policies from ADR 0013, 401/403/404 per ADR 0018, no logout route, tests log in and carry the cookie. GR-010 remainder (token lifetime, lockout duration, hashing algorithm) waiting-on-ruling. HUMAN checkpoint.
 
 ## Notes
 

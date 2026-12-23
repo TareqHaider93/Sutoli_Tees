@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: design
+current_stage: adr
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -59,6 +59,9 @@ stages_completed:
   - name: model (pass 4, story 002)
     completed: '2026-12-23T13:48:13Z'
     artifact: ddd-01-domain-model.md
+  - name: design (pass 4, story 002)
+    completed: '2026-12-23T13:55:00Z'
+    artifact: ddd-02-technical-design.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle
@@ -112,7 +115,7 @@ matrix (ADR 0013).
 - [x] **2. design**: Complete (pass 1, story 001) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1, story 001) → src/api/
-- [x] **5. test**: Complete (pass 1, story 001; pass 2, story 003; pass 3, story 004). Pass 4 (story 002) restarts at model; model complete → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1, story 001; pass 2, story 003; pass 3, story 004). Pass 4 (story 002) restarts at model; model and design complete → ddd-03-test-report.md
 
 ## Dependencies
 
