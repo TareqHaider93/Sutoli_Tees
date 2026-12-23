@@ -43,7 +43,7 @@ rows.
 | # | Decision | Source | Recorded in |
 |---|---|---|---|
 | 1 | .NET 10 minimal API + EF Core 10 + SQL Server 2022 in Docker | human ruling 2026-12-22 | ADR 0008 |
-| 2 | Angular 19 front end, served by nginx from the same origin | human ruling 2026-12-22 | ADR 0008 |
+| 2 | Angular 22.3.4 front end, served by nginx from the same origin | human ruling 2026-12-22 | ADR 0008 |
 | 3 | JWT bearer with ASP.NET Core Identity — **set up, not connected** | human ruling 2026-12-22 | ADR 0011 |
 | 4 | Pre-commit hook + local SonarQube as the lint gate | human ruling 2026-12-22 | `Makefile`, `.githooks/pre-commit` |
 | 5 | The assignment lock is a `SERIALIZABLE` transaction | human ruling 2026-12-22 | ADR 0010, closes GR-048 |

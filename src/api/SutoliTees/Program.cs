@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using SutoliTees;
 using SutoliTees.Auth;
 using SutoliTees.Common;
 using SutoliTees.Contracts;

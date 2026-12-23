@@ -15,8 +15,8 @@ Companion to `docs/developer-guide.md` (the rules) and `docs/work-distribution.m
 **Do not run a build, a test, an install, a lint, a typecheck, a migration, a docker command or a commit without
 explicit human authorisation.** Every command below is written so you can read it, decide, and run it yourself.
 
-Nothing in this repository has been built, installed or run. The coverage figures in `instructions.md` §Test item 8 —
-API 80%, web 65% — are **targets**, not measurements.
+No build, test suite, lint, install or coverage run has been performed in this repository. The coverage figures in
+`instructions.md` §Test item 8 — API 80%, web 65% — are **targets**, not measurements.
 
 ---
 
@@ -86,21 +86,21 @@ committed. It is the one command here that changes your machine rather than the 
 
 ---
 
-## 3. The two things that block `make test` on a fresh clone
+## 3. The one thing that blocks `make test` on a fresh clone
 
-Both verified by reading the `Dockerfile` and the tests. Neither is yours to work around.
+Verified by reading the `Dockerfile` and the tests. Not yours to work around.
 
 | # | Missing | What fails | Fix |
 |---|---|---|---|
-| **0.10** | `src/web/package-lock.json`, `e2e/package-lock.json` | `Dockerfile:81`, `:108` and `:123` each `COPY` a lock file and then `RUN npm ci`. A `COPY` of a missing file fails the build, so **`make install`, `make build`, `make up` (the `web` service) and `make test` (`web-test`, `e2e`) all fail.** Also violates `instructions.md:152` — "keep the lock file committed" | `npm install` in `src/web`, and in `e2e`. Commit both lock files |
 | **0.11** | `docs/api/openapi.yaml` | `OpenApiDocumentTests.CommittedDocumentPath()` walks up from the test assembly and throws `FileNotFoundException`, so `make test-api` and `make test` fail on `the_committed_document_matches_the_generated_one` | `make openapi` once, then commit `docs/api/openapi.yaml` |
 
-**The API half is blocked by neither.** The `sdk` stage copies no lock file, and `Dockerfile:31` deliberately does
+**The API half is not blocked by it.** The `sdk` stage copies no lock file, and `Dockerfile:31` deliberately does
 **not** `COPY` `docs/api/openapi.yaml` — a `COPY` of a missing file would make the very command that creates it
 impossible to run. The compose `test` service bind-mounts `./docs:/src/docs` instead, which is how the drift test
 finds the committed file and how `make openapi` writes the generated one back to the host.
 
-So: **the three API developers can start today. The front end cannot build until 0.10 lands.**
+So: **the three API developers can start today.** `src/web/package-lock.json` and `e2e/package-lock.json` both
+exist and are committed.
 
 ---
 
@@ -213,7 +213,7 @@ to **fail** when the isolation level is dropped.
 
 ```bash
 cd src/web
-npm install          # creates package-lock.json — blocker 0.10. Commit it
+npm install          # both package-lock.json files are committed
 npm start            # ng serve --proxy-config proxy.conf.json
 ```
 
@@ -240,7 +240,7 @@ origin. The browser never sees a token — ADR 0011.
 
 ```bash
 cd e2e
-npm install                        # creates package-lock.json — blocker 0.10. Commit it
+npm install                        # both package-lock.json files are committed
 npx playwright install chromium    # once per machine
 npm test                           # starts the stack itself, then runs both projects
 ```
@@ -394,7 +394,6 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 |---|---|---|
 | `Cannot find module 'fs-extra'` from a `.specsmd` script | specsmd vendors neither `fs-extra` nor `js-yaml` | `npm install --no-save fs-extra js-yaml` at the repo root |
 | `guard-scope: … drift(s) from the brief and the rulings` | a staged line contradicts the brief, `instructions.md` or a human ruling | Read the `Why:` line — it names the file and line that state the rule. `docs/guard-rails.md` §5. Never add an exception |
-| `COPY failed: file not found: src/web/package-lock.json` | Blocker 0.10 | `npm install` in `src/web` and in `e2e`, commit both |
 | `FileNotFoundException: docs/api/openapi.yaml is not present` | Blocker 0.11 | `make openapi`, commit the file |
 | Compose stops with `Sutoli_Db_Container_Secret` required | The one value you must set | Set it in `.env` — `.env.example:31` |
 | `dotnet ef` — "could not execute because the specified command or file was not found" | The tool manifest is not restored | `dotnet tool restore`; the `sdk` Docker stage does this already |
@@ -410,7 +409,7 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 
 ## 11. What has not been run
 
-**Nothing in this repository has been built, installed, tested, linted or committed.** Every command on this page
+**No build, test, install, lint or coverage run has been performed in this repository.** Every command on this page
 is written from reading the `Makefile`, the `Dockerfile`, `docker-compose.yml`, `Program.cs` and the test fixtures —
 not from running them. The first person to run one will find the mistakes.
 

@@ -62,7 +62,7 @@ That is the only way a decision changes.
 - **Status**: Decided
 - **Date**: 2026-12-22
 - **Path**: `docs/adr/0008-stack-and-database.md`
-- **Summary**: .NET 10 minimal API, EF Core 10, SQL Server 2022 in Docker, Angular 19 front end
+- **Summary**: .NET 10 minimal API, EF Core 10, SQL Server 2022 in Docker, Angular 22.3.4 front end
   served by nginx from the same origin, Playwright for browser tests. The database is SQL Server
   because it is EF Core's first-party provider, because `date` is a first-class type the roster,
   the leave counting and the report month boundaries depend on, and because the assignment lock

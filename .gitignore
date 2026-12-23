@@ -63,6 +63,7 @@ coverage*/
 src/web/node_modules/
 src/web/dist/
 src/web/.angular/
+src/api/SutoliTees/bin
 e2e/node_modules/
 e2e/test-results/
 e2e/playwright-report/

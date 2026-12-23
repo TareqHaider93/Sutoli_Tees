@@ -139,7 +139,7 @@ SRS-047. No endpoint is named for reading a lead or its history; whether the des
 - **.NET 10 minimal API** with nullable reference types and warnings as errors — ADR 0008
 - **Entity Framework Core 10** against **SQL Server 2022 in Docker** — ADR 0008
 - **xUnit, FluentAssertions, NSubstitute**, and `WebApplicationFactory<Program>` for the API tests
-- **Angular 19** for the surfaces, served by nginx from the same origin — ADR 0008; the surfaces
+- **Angular 22.3.4** for the surfaces, served by nginx from the same origin — ADR 0008; the surfaces
   themselves belong to unit 006
 
 ### Integration Points

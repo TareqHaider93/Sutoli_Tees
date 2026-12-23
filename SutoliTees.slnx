@@ -8,4 +8,7 @@
       <Project Path="src/tests/SutoliTees.Api.Tests/SutoliTees.Api.Tests.csproj" />
     </Folder>
   </Folder>
+  <Folder Name="/src/api/">
+    <Project Path="src/api/SutoliTees/SutoliTees.csproj" />
+  </Folder>
 </Solution>

@@ -17,7 +17,8 @@ Each story's memory-bank file lives under
 from its `aidlc-docs/stories/` counterpart. Where the two differ, **`aidlc-docs/` wins**.
 
 **No story carries a status in `aidlc-docs/`.** Status lives only here, and every story starts
-`draft` — nothing has been built.
+`draft` — the API has no business code, so no story's rule is implemented. The front end and its
+browser tests are committed, but they render rules the five units behind them have not written.
 
 ---
 

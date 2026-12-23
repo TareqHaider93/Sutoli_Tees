@@ -2,7 +2,9 @@
 
 ## Status
 
-**Not run — nothing is built.** This bolt is `planned` and no stage has started. Every number below
+**Not run — the API has no business code.** This bolt is `planned` and no stage has started;
+`SutoliTeesDbContext` declares no `DbSet` and `src/api` maps only `GET /health`, so no rule this
+bolt owns is implemented. Every number below
 is a placeholder, and every test name is absent on purpose: a test name is written when the test
 exists, not before. `aidlc-docs/qa-checkpoints.md` carries 141 checkpoints, one per acceptance
 criterion, and every checkpoint must end up as a named test — the name of that test is the
@@ -21,8 +23,8 @@ checkpoint's name.
 | Coverage target | 80% — a target, not a measurement |
 
 The coverage target is the module's own number from `aidlc-docs/qa-checkpoints.md` §6. **No coverage
-report has been produced, because nothing has been built or run.** Whether the targets are binding
-is GR-076.
+report has been produced, because no build, test suite, lint or coverage run has been performed.**
+Whether the targets are binding is GR-076.
 
 ## The criteria, and the test that proves each
 

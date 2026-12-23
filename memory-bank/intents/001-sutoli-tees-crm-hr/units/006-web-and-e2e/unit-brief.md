@@ -141,19 +141,19 @@ needs only `GET /targets/me`. Minhaz starts there, not on the lead surfaces.
 
 ### Suggested Technology
 
-- **Angular 19** with `strict` and `strictTemplates`, built to static files and served by **nginx
+- **Angular 22.3.4** with `strict` and `strictTemplates`, built to static files and served by **nginx
   from the same origin** — ADR 0008. No CORS and no token handling in JavaScript.
 - **Screen routes live under `/app`** so they never collide with the API's root paths — `/leads`,
   `/leave-requests`, `/attendance`, `/roster`, `/roster-entries`, `/targets`, `/reports`, `/health`
   and `/swagger`, with no version prefix. Already decided in `src/web/src/app/app.routes.ts` and
   `src/web/nginx.conf`; keep `src/web/proxy.conf.json` in step with the nginx list.
 - **Karma + Jasmine** for `src/web`, headless Chromium — `npm --prefix src/web run test:coverage`
-- **Playwright 1.49.0** in `e2e/`, its own folder so the API and web projects stay independent.
+- **Playwright 1.66.1** in `e2e/`, its own folder so the API and web projects stay independent.
   Its config **starts the app it tests** (§Test item 4): `e2e/playwright.config.ts` runs
   `docker compose up -d --wait`, and `E2E_SKIP_WEBSERVER=1` is the escape when the stack is
   already up. Two projects — `chromium` and `phone` (Pixel 7). `testIdAttribute: 'data-testid'`.
 - Coverage target **web 65%** — `aidlc-docs/qa-checkpoints.md` §6. **A target, not a measurement**:
-  no coverage report exists because nothing has been built or run.
+  no coverage report exists because no build, test suite, lint or coverage run has been performed.
 
 ### Integration Points
 
@@ -254,7 +254,7 @@ needs only `GET /targets/me`. Minhaz starts there, not on the lead surfaces.
   endpoints and the target view needs only `GET /targets/me`, so the first stretch is those two
   surfaces plus the actor table's **"cannot"** column in `use-cases.md` — not code.
 - **GR-002 and GR-075 are answered.** Which front end and which QA automation tool were open; ADR
-  0008 settles both — Angular 19 on nginx, and Playwright in `e2e/`.
+  0008 settles both — Angular 22.3.4 on nginx, and Playwright in `e2e/`.
 - **Still open, and none of them a developer's call:** the label wording in both languages
   (GR-070), the page size and default sort (GR-079), the status code when nobody eligible is checked
   in (GR-049), the roster refusal's status code (GR-045), and whether a duplicate submission answers

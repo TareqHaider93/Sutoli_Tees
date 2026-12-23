@@ -9,7 +9,7 @@ updated: '2026-12-22T00:00:00Z'
 
 # Technical design — bolt 006-web-and-e2e
 
-**Planned, not written.** Nothing has been built. Each section states what the design stage will
+**Planned, not written.** The six surfaces and the browser specs are committed. Each section states what the design stage will
 produce and which open id blocks it. No endpoint shape, component, test name or number beyond the
 sources is asserted here.
 
@@ -19,7 +19,7 @@ Turn the six surfaces into a design that can be implemented: which route each su
 `/app`, how each of the four states is rendered and made keyboard-reachable, how a 404 becomes the
 not-found state without hinting at a record, how the typed error body becomes field-level errors,
 and how the browser tests start the app and drive both viewports. The stack is fixed by ADR 0008 —
-Angular 19 with `strict` and `strictTemplates`, built to static files and served by nginx from the
+Angular 22.3.4 with `strict` and `strictTemplates`, built to static files and served by nginx from the
 same origin — and ADR 0011 leaves sign-in set up but not connected.
 
 ## Endpoints
@@ -93,7 +93,7 @@ each state is produced from it:
 
 ## Open Questions Blocking This Stage
 
-- **GR-002** — which front end. **Answered by ADR 0008** — Angular 19 on nginx, same origin.
+- **GR-002** — which front end. **Answered by ADR 0008** — Angular 22.3.4 on nginx, same origin.
 - **GR-012 / SRS OQ-25** — which actions each role may take, so no route can be guarded. Until then
   every route is open and no route is guarded — `app.routes.ts` already records this.
 - **GR-018** — where a lead's money amount comes from, so the target view can render it.

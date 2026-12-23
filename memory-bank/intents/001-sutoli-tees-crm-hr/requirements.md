@@ -107,7 +107,7 @@ and `aidlc-docs/inception/application-design/sequence.md`.
 
 | Ruling | ADR / document | Closes |
 |---|---|---|
-| .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular 19, Playwright | ADR 0008, 0009 | GR-001…GR-004 |
+| .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular 22.3.4, Playwright | ADR 0008, 0009 | GR-001…GR-004 |
 | JWT bearer with ASP.NET Core Identity — **set up, not connected** | ADR 0011 | — |
 | The assignment lock is a `SERIALIZABLE` transaction | ADR 0010 | GR-048 |
 | The monthly target counts **won leads**, with its reason in the SRS | `aidlc-docs/srs.md` §11 | GR-072 |

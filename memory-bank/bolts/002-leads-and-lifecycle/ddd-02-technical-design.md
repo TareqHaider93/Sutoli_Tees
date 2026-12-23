@@ -9,7 +9,8 @@ updated: '2026-12-22T00:00:00Z'
 
 # Technical design — bolt 002-leads-and-lifecycle
 
-**Planned, not written.** Nothing has been built. Each section states what the design stage will
+**Planned, not written.** The API has no business code — `SutoliTeesDbContext` declares no `DbSet`.
+Each section states what the design stage will
 produce and which open id blocks it. No endpoint shape, column type, status code or table beyond
 the sources is asserted here.
 

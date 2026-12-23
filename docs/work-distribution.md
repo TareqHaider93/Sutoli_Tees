@@ -63,10 +63,11 @@ any `requires_bolts` entry is not yet `complete`. `001` is the only bolt that is
 it is the only bolt anyone may start. `006` is `true` — its body used to claim the opposite, and that
 sentence has been corrected in the file.
 
-**Every story starts `draft`, every bolt `planned`, every unit `stories-defined`.** Nothing has been
-built. `memory-bank/story-index.md` is the same 24 rows with the `Owner` column, and is the file to
-open for a queue. **Every story now carries its bolt in `assigned_bolt:`**, so `status-integrity.cjs`
-can trace a story back to the bolt that will complete it.
+**Every story starts `draft`, every bolt `planned`, every unit `stories-defined`.** The front end
+and its browser tests are committed; the API has no business code. `memory-bank/story-index.md` is
+the same 24 rows with the `Owner` column, and is the file to open for a queue. **Every story now
+carries its bolt in `assigned_bolt:`**, so `status-integrity.cjs` can trace a story back to the bolt
+that will complete it.
 
 **What each person should read first:** their ADR's `Read when:` line, then the ADR, then their
 stories in `aidlc-docs/stories/`, then their unit brief. `memory-bank/standards/decision-index.md`
@@ -213,34 +214,34 @@ None of this is optional, and none of it is a developer's call.
 
 | Task | What landed | Where |
 |---|---|---|
-| 0.2 | **GR-001…004 answered.** .NET 10 minimal API + EF Core + SQL Server 2022, Angular 19, Playwright | ADR-0008, ADR-0009 → `Decided` |
+| 0.2 | **GR-001…004 answered.** .NET 10 minimal API + EF Core + SQL Server 2022, Angular 22.3.4, Playwright | ADR-0008, ADR-0009 → `Decided` |
 | 0.4 (part) | **GR-048 answered.** The lock is a `SERIALIZABLE` transaction covering the whole decision and nothing else; a deadlock victim answers 409 | ADR-0010 |
 | 0.5 | **GR-072 answered.** The target counts **won leads**, with the reason written in the SRS | `aidlc-docs/srs.md` §11 |
 | 0.6 | `.gitattributes` with `*.md text eol=lf` — verified `eol: lf` on `aidlc-docs/uml.md` | repo root |
 | 0.7 | The request-flow `sequenceDiagram`, for `POST /leads` and for the per-minute job | `aidlc-docs/inception/application-design/sequence.md` |
 | — | The whole repository scaffold: `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`, `docker-compose.yml`, `Makefile`, the pre-commit hook, CI, SonarQube | repo root |
 | — | The specsmd memory bank, derived from `aidlc-docs/` — 6 units, 24 stories, 6 bolts, the story index with an `Owner` column | `memory-bank/` |
+| 0.10 | **Both lock files exist and are committed** — `src/web/package-lock.json` and `e2e/package-lock.json` | `src/web/`, `e2e/` |
 
 ### Still open — 0.3, 0.4 (the rest), 0.8, 0.9
 
 **GR-049, GR-037, GR-036 and GR-053 still block E04**, and GR-027 blocks every timestamp. **The
 plan and design still need the human's approval** — "Code starts after the plan and design are
-approved." Nothing has been built, run or committed.
+approved." The front end and its browser tests are committed; the API has no business code, and no
+build, test suite, lint or coverage run has been performed.
 
-### Two things block `make test` before any business rule does
+### One thing blocks `make test` before any business rule does
 
-Both are verified by reading the `Dockerfile` and the tests, not guessed. Neither is a developer's
-call to work around.
+Verified by reading the `Dockerfile` and the tests, not guessed. Not a developer's call to work
+around.
 
 | # | Blocker | What fails | Who fixes it |
 |---|---|---|---|
-| 0.10 | **`src/web/package-lock.json` and `e2e/package-lock.json` do not exist.** `Dockerfile:81`, `:108` and `:123` each `COPY` the lock file and then `RUN npm ci`, and a `COPY` of a missing file fails the build | `make install`, `make build`, `make up` (the `web` service) and `make test` (the `web-test` and `e2e` services). **The whole front-end half of the stack cannot build.** Also violates `instructions.md:152` — "keep the lock file committed" | Run `npm install` in `src/web` and in `e2e`, then commit both lock files. **Minhaz**, with authorisation |
 | 0.11 | **`docs/api/openapi.yaml` does not exist.** `OpenApiDocumentTests.CommittedDocumentPath()` walks up from the test assembly and throws `FileNotFoundException` when it finds no `docs/api/openapi.yaml` | `make test-api` and `make test` fail on one test — `the_committed_document_matches_the_generated_one` — before any business test runs | Run `make openapi` once, then commit `docs/api/openapi.yaml`. **Tareq**, with authorisation |
 
-**The API half is not blocked by either.** `make test-unit` and `make test-api` build from the `sdk`
+**The API half is not blocked by it.** `make test-unit` and `make test-api` build from the `sdk`
 stage, which copies no lock file and no OpenAPI document — the `Dockerfile` deliberately does not
-`COPY` `docs/api/openapi.yaml`, and says why at line 31. So the three API developers can start; the
-front end cannot build until 0.10 lands.
+`COPY` `docs/api/openapi.yaml`, and says why at line 31. So the three API developers can start.
 
 ---
 
@@ -736,8 +737,8 @@ GR-038, GR-049, GR-053.
 git pull
 npx specsmd@latest install && npm install --no-save fs-extra js-yaml
 node scripts/generate-specsmd-skills.mjs
-cd src/web && npm install && cd ../..     # creates src/web/package-lock.json — blocker 0.10
-cd e2e && npm install && cd ..            # creates e2e/package-lock.json — blocker 0.10
+cd src/web && npm install && cd ../..     # both package-lock.json files are committed
+cd e2e && npm install && cd ..
 # bolt 006 needs 001–005, but the shell and two surfaces start now
 /specsmd-construction-agent --unit="006-web-and-e2e" --bolt-id="006-web-and-e2e"
 node .specsmd/aidlc/scripts/bolt-complete.cjs 006-web-and-e2e

@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SutoliTees</RootNamespace>
     <AssemblyName>SutoliTees</AssemblyName>
+    <!-- The development connection string lives in user secrets, which stay on the machine
+         and are never committed (instructions.md §Build item 6). -->
+    <UserSecretsId>sutoli-tees-api-development</UserSecretsId>
     <!-- §Code and Git item 4: never switch a linter rule off to hide a warning. Warnings are
          errors, so the linter stays silent by construction. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

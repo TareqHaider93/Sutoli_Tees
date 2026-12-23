@@ -9,7 +9,8 @@ updated: '2026-12-22T00:00:00Z'
 
 # Domain model — bolt 006-web-and-e2e
 
-**Planned, not written.** Nothing has been built. This file carries the headings the model stage
+**Planned, not written.** The six surfaces are committed under `src/web/src/app/`, but this file
+carries the headings the model stage
 will fill and, under each, what that stage must produce. No entity, attribute, table, endpoint,
 test name or number below is invented; where a value is open it names its `GR-nnn` / `SRS OQ-nn`.
 

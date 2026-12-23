@@ -15,9 +15,10 @@ else is a source. Not FleetManagement, not CRM_Quotation_Tool, not any other rep
 
 ## 1. Where the project actually is
 
-**No business code exists. None may be written yet.** `instructions.md` §Plan before code: "Code starts after the plan
-and design are approved." Root tooling, the solution, the Docker files and the test projects carry no rule from the
-brief, so they may be written now; any file that encodes a business rule may not.
+**The API carries no business code.** `src/api` maps only `GET /health`, and
+`SutoliTeesDbContext` declares no `DbSet`, so no business table exists. `instructions.md` §Plan before code:
+"Code starts after the plan and design are approved." The front end and its browser tests are committed and
+carry no rule from the brief; any file that encodes a business rule may not be written.
 
 **Seven human rulings landed on 2026-12-22.** `aidlc-docs/a2-answers.md` is still absent and no agent may create one —
 the rulings live in `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11, `brd.md` §6 and `prd.md` §7. **81 of the 88 rows**
@@ -145,14 +146,13 @@ scaffold landed and is false now.
 | **`aidlc-docs/construction/qa/`** — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
 | **`aidlc-docs/operations/deployment-plan.md`** | §Deploy item 1 |
 | **`docs/api/openapi.yaml`** + Postman collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
-| **`src/web/package-lock.json` and `e2e/package-lock.json`** | §Code and Git — "keep the lock file committed". **Both are absent, and `Dockerfile:81`, `:108`, `:123` each `COPY` them before `npm ci`, so the front-end half of the stack cannot build at all.** Create them with `npm install` in each folder |
 | **`README.md`** (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
 | **`presentation/` as a PDF** | §Present item 1 |
 
-**Two of these block `make test` on a fresh clone** — the OpenAPI document and the two lock files.
-The API half is not blocked by either: the `sdk` stage copies no lock file and deliberately does not
+**One of these blocks `make test` on a fresh clone** — the OpenAPI document.
+The API half is not blocked by it: the `sdk` stage deliberately does not
 `COPY` `docs/api/openapi.yaml` (`Dockerfile:31` says why), so `make test-unit` and the non-drift
-API tests run. See `docs/work-distribution.md` §3, items 0.10 and 0.11.
+API tests run. See `docs/work-distribution.md` §3, item 0.11.
 
 **What now exists, and is no longer on this list:** `Makefile`, `Dockerfile`, `docker-compose.yml`,
 `.env.example`, `.gitignore`, `.gitattributes` (with `*.md text eol=lf`, verified `eol: lf` on
@@ -219,18 +219,19 @@ The gate before any code:
 3. The `You decide` item is answered, with its reason, in the SRS.
 4. The plan and design are approved by a human.
 
-Until all four hold, `src/` stays absent.
+Until all four hold, no file that encodes a business rule may be written.
 
 ### 6.4 Build, test, install, commit — ask first, every time
 
 **Never run a build, a test, an install, a lint, a typecheck, a migration, a docker command or a commit without
 explicit human authorisation.** The scaffold exists — `src/api`, `src/tests`, `src/web`, `e2e`, the `Makefile`, the
-`Dockerfile`, the compose file and the pre-commit hook are all on disk — but **nothing has been built, installed or
-run**, and the 80% / 65% coverage figures are **targets**, not measurements.
+`Dockerfile`, the compose file and the pre-commit hook are all on disk, and the front end with its
+browser tests is committed — but **no build, test suite, lint or coverage run has been performed**,
+and the 80% / 65% coverage figures are **targets**, not measurements.
 
-**Two files must exist before `make test` can pass on a fresh clone:** `docs/api/openapi.yaml` (created by
-`make openapi`) and the two `package-lock.json` files (created by `npm install` in `src/web` and in `e2e`).
-Both are on §5. The API unit tests are not blocked by either.
+**One file must exist before `make test` can pass on a fresh clone:** `docs/api/openapi.yaml` (created by
+`make openapi`). It is on §5. The two `package-lock.json` files now exist and are committed. The API unit
+tests are not blocked by either.
 
 **`make install` writes `core.hooksPath` into the local git config** — a per-machine setting, never committed. It is
 the one command that changes your machine rather than the repo, so it is worth saying out loud before it runs.

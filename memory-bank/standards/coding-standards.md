@@ -29,7 +29,7 @@ the point is that the build is clean with zero warnings.
 **Tool**: the C# compiler plus `TreatWarningsAsErrors`; ESLint for `src/web`; `tsc --noEmit` for
 `e2e`
 
-**Base Config**: `.NET 10` SDK defaults, with nullable reference types enabled; Angular 19 with
+**Base Config**: `.NET 10` SDK defaults, with nullable reference types enabled; Angular 22.3.4 with
 `strict` and `strictTemplates`
 
 **Strictness**: strict
@@ -90,7 +90,7 @@ src/api/SutoliTees/
 src/tests/
   SutoliTees.Tests/     ← business rules, no database, no network
   SutoliTees.Api.Tests/ ← each endpoint once with good input, once with bad
-src/web/                ← Angular 19, six surfaces
+src/web/                ← Angular 22.3.4, six surfaces
 e2e/                    ← Playwright, its own config that starts the app it tests
 ```
 
@@ -103,7 +103,7 @@ e2e/                    ← Playwright, its own config that starts the app it te
 ## Testing — minimal, and business rules only
 
 **Framework**: xUnit 2.9.2 with FluentAssertions 6.12.1 and NSubstitute 5.3.0; Karma + Jasmine for
-`src/web`; Playwright 1.49.0 for `e2e`
+`src/web`; Playwright 1.66.1 for `e2e`
 
 **Coverage Target**: API 80%, web 65% — targets from `aidlc-docs/qa-checkpoints.md` §6, **not
 measurements**, and not a licence to write a test that proves nothing.
