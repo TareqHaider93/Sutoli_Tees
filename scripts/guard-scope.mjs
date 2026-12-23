@@ -104,12 +104,15 @@ const isComment = (text) => /^\s*(\/\/|\*|\/\*|<!--|#(?!pragma))/.test(text);
 // ---- Rule 1 — the ten tables, no eleventh -------------------------------------
 // project-2-sutoli-tees.md:45 — "Main tables | customers, leads, lead_owner_history,
 // employees, shifts, roster_entries, leave_requests, attendance, targets, notifications".
-// There is no orders table: the 2026-12-22 ruling counts won leads for the monthly target,
-// because the brief names no order concept and puts point of sale out of scope.
+// ADR 0015 amends the brief's ten-table list to eleven by adding `customer_notes`, so the guard
+// carries the amended list. There is no orders table: the 2026-12-22 ruling counts won leads for
+// the monthly target, because the brief names no order concept and puts point of sale out of
+// scope.
 
 const TEN_TABLES = new Set([
   'customers', 'leads', 'lead_owner_history', 'employees', 'shifts',
   'roster_entries', 'leave_requests', 'attendance', 'targets', 'notifications',
+  'customer_notes',
 ]);
 
 // Identity's own tables come from the framework, not from a developer.
@@ -294,18 +297,48 @@ function ruleClocks(file, line, text) {
   }
 }
 
-// ---- Rule 6 — sign-in stays disconnected ---------------------------------------
-// ADR 0011 and AGENTS.md: the Identity and JWT packages, Auth/ and JwtOptions are committed;
-// the wiring is not. Every route is open until one later commit connects it. A developer who
-// wires it early breaks the other three, who are building against open routes.
+// ---- Rule 6 — sign-in is connected, and every business route carries its check ---------
+// ADR 0014 supersedes ADR 0011: UseAuthentication/UseAuthorization are called and every
+// business route carries a check from ADR 0013's matrix. instructions.md §Build item 7:
+// "every route checked on the server". /health is infrastructure, not a business route.
+//
+// The deferral ends when the connecting commit lands, which waits on GR-089 and GR-090 (the
+// sign-in route path and how the browser holds the credential). Until Program.cs calls
+// `app.UseAuthentication()` the rule notes a missing check rather than refusing it — a guard that
+// blocks the build over a question no human has answered is a guard the team stops trusting.
 
-function ruleAuthDeferred(file, line, text) {
-  if (!/^src\//.test(file) || isComment(text)) return;
-  if (/\bapp\.UseAuthentication\(\)|\bapp\.UseAuthorization\(\)|\.RequireAuthorization\(|\[Authorize\b|MapSignInEndpoints/.test(text)) {
-    fail('auth', file, line.n, text.trim(),
-      'sign-in is deliberately not connected (docs/adr/0011-auth-deferred.md, AGENTS.md). '
-      + 'Every route must stay open so all four developers can build. Connecting it is one later '
-      + 'commit that also changes every endpoint and every test — do not start it here.');
+function authConnected() {
+  try {
+    const program = readFileSync('src/api/SutoliTees/Program.cs', 'utf8').split('\n');
+    return program.some((l) => !isComment(l) && /app\.UseAuthentication\(\)/.test(l));
+  } catch {
+    return false;
+  }
+}
+
+function ruleAuthConnected(file, linesOrLine, connected = authConnected()) {
+  if (!/^src\/api\/SutoliTees\/Endpoints\/.*\.cs$/.test(file)) return;
+  const lines = Array.isArray(linesOrLine) ? linesOrLine : [linesOrLine];
+  const routes = lines
+    .map((line) => ({ line, route: ROUTE_VERBS.exec(line.text) }))
+    .filter((r) => r.route && r.route[2] !== '/health' && !isComment(r.line.text));
+  if (routes.length === 0) return;
+
+  const checks = lines.filter((l) => !isComment(l.text) && /\.RequireAuthorization\(/.test(l.text)).length;
+  if (checks >= routes.length) return;
+
+  if (!connected) {
+    notes.push(`${file} maps a business route with no .RequireAuthorization(). ADR 0014 requires `
+      + 'every business route checked (instructions.md §Build item 7); only /health is open. '
+      + 'The connecting commit adds the check once GR-089 and GR-090 are ruled.');
+    return;
+  }
+
+  for (const { line } of routes) {
+    fail('auth', file, line.n, line.text.trim(),
+      'this business route carries no .RequireAuthorization() (docs/adr/0014-sign-in-connected.md, '
+      + 'docs/adr/0013-role-to-action-matrix.md). §Build item 7: "every route checked on the server". '
+      + 'Only /health is open.');
   }
 }
 
@@ -437,12 +470,6 @@ const SELF_TEST = [
   ['clocks', 'src/api/SutoliTees/Common/Clock.cs',
     'TimeZoneInfo.FindSystemTimeZoneById("Europe/London");',
     'TimeZoneInfo.FindSystemTimeZoneById("Asia/Dhaka");'],
-  ['auth', 'src/api/SutoliTees/Program.cs',
-    'app.UseAuthentication();',
-    'builder.Services.AddAuthentication();'],
-  ['auth', 'src/api/SutoliTees/Endpoints/LeadEndpoints.cs',
-    'app.MapPost("/leads", handler).RequireAuthorization();',
-    'app.MapPost("/leads", handler);'],
   ['suppression', 'src/api/SutoliTees/Domain/Leads/Lead.cs',
     '#pragma warning disable CS8618',
     'public string Stage { get; set; } = string.Empty;'],
@@ -491,15 +518,38 @@ function selftest() {
   }
   violations.length = 0;
 
+  // Rule 6 after ADR 0014: once Program.cs calls UseAuthentication, a business route with no
+  // .RequireAuthorization() must be refused, and a route that carries one must pass.
+  const authFile = 'src/api/SutoliTees/Endpoints/LeadEndpoints.cs';
+  violations.length = 0;
+  ruleAuthConnected(authFile,
+    [{ n: 1, text: 'app.MapGet("/leads", () => Results.Ok());' }], true);
+  if (!violations.some((v) => v.rule === 'auth')) {
+    broken.push('auth did NOT refuse a business route with no .RequireAuthorization()');
+  }
+  violations.length = 0;
+  ruleAuthConnected(authFile,
+    [{ n: 1, text: 'app.MapGet("/leads", () => Results.Ok()).RequireAuthorization();' }], true);
+  if (violations.length > 0) {
+    broken.push('auth refused a legal line: app.MapGet("/leads", …).RequireAuthorization();');
+  }
+  violations.length = 0;
+  ruleAuthConnected('src/api/SutoliTees/Endpoints/HealthEndpoints.cs',
+    [{ n: 1, text: 'app.MapGet("/health", () => Results.Ok());' }], true);
+  if (violations.length > 0) {
+    broken.push('auth refused /health — infrastructure is not a business route');
+  }
+  violations.length = 0;
+
   if (broken.length > 0) {
     console.error(`\n\x1b[31mguard-scope --selftest: ${broken.length} rule(s) are broken\x1b[0m\n`);
     for (const b of broken) console.error(`  - ${b}`);
     console.error('\nA rule that does not fire is a rule the team stops trusting.\n');
     process.exit(1);
   }
-  const total = SELF_TEST.length + GATE.length;
-  console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${total} cases — ${SELF_TEST.length} rule cases and `
-    + `${GATE.length} file-gate cases — every rule refuses drift and accepts the legal line.`);
+  const total = SELF_TEST.length + GATE.length + 3;
+  console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${total} cases — ${SELF_TEST.length} rule cases, `
+    + `${GATE.length} file-gate cases and 3 auth cases — every rule refuses drift and accepts the legal line.`);
   process.exit(0);
 }
 
@@ -507,16 +557,16 @@ function selftest() {
 
 const RULES = [
   ruleTables, ruleEndpoints, ruleRoles, ruleStages,
-  ruleClocks, ruleAuthDeferred, ruleNoSuppression,
+  ruleClocks, ruleNoSuppression,
 ];
 
 const RULE_NAMES = {
-  tables: 'The ten tables — no eleventh',
+  tables: 'The eleven tables — no twelfth',
   endpoints: 'The ten endpoints — no new route, no version prefix',
   roles: 'The four roles — spelled as the brief spells them',
   stages: 'The five lead stages — spelled as the SRS spells them',
   clocks: 'Dhaka time — UTC stored, never wall-clock now',
-  auth: 'Sign-in stays disconnected',
+  auth: 'Sign-in is connected — every business route is checked',
   suppression: 'Never switch a rule off',
   gaps: 'A gap row closes only with a ruling and a date',
 };
@@ -538,6 +588,7 @@ for (const file of files) {
   ruleGapRegister(file, lines);
   rulePendingAnswers(file, lines);
   ruleOpenApi(file, lines);
+  ruleAuthConnected(file, lines);
 }
 
 if (notes.length > 0) {
