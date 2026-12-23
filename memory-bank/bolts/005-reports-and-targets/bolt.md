@@ -3,15 +3,15 @@ id: 005-reports-and-targets
 unit: 005-reports-and-targets
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 022-the-report-gives-won-open-and-lost-per-salesperson
   - 023-the-report-gives-how-fast-each-lead-was-first-contacted
   - 024-won-revenue-against-the-monthly-target-in-taka
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T14:06:08Z'
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 requires_bolts:
   - 002-leads-and-lifecycle
