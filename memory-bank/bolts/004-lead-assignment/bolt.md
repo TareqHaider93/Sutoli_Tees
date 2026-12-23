@@ -15,8 +15,17 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T13:58:00Z'
 completed: null
-current_stage: model
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: model
+    completed: '2026-12-23T13:58:00Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T14:05:00Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T14:05:00Z'
+    artifact: none
 requires_bolts:
   - 002-leads-and-lifecycle
   - 003-shifts-roster-leave-attendance
@@ -72,9 +81,9 @@ that moves a stale lead to the next eligible salesperson and tells the manager.
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
+- [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0010 and 0015–0022 → adr-{n}-{slug}.md — optional, zero or more
 - [ ] **4. implement**: Not started → src/api/
 - [ ] **5. test**: Not started → ddd-03-test-report.md
 

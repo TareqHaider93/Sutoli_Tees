@@ -2,7 +2,7 @@
 unit: 004-lead-assignment
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T13:58:00Z'
+last_updated: '2026-12-23T14:05:00Z'
 ---
 
 # Construction Log: lead-assignment
@@ -23,11 +23,12 @@ last_updated: '2026-12-23T13:58:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 004-lead-assignment | 015, 016, 017, 018, 019, 020, 021 | planned | - |
+| 004-lead-assignment | 015, 016, 017, 018, 019, 020, 021 | in-progress (design complete) | 2026-12-23 |
 
 ## Execution History
 
 - **2026-12-23T13:58:00Z**: 004-lead-assignment started - Stage 1: model (bolt flipped to `in-progress`, `current_stage: model` before stage work). Model stage written: `ddd-01-domain-model.md`; stopped at the human checkpoint. No source code read, analysed or modified; no story file edited.
+- **2026-12-23T14:05:00Z**: 004-lead-assignment stage-complete — design → adr (skipped, no ADR-worthy decision) → implement. Design written: `ddd-02-technical-design.md` (AssignmentService, EligibilityQuery, Ranking, WorkClock, NoticeWriter, AssignmentJob; the SERIALIZABLE transaction boundary with lead-first write, notice after commit, 1205 → 409; API surface changes to POST /leads, GET /leads, PATCH /leads/{id}/stage and the absent notifications route; ADR 0012/0013 scope; ADR 0020 notice shape; Dhaka shift-hours clock; unlimited moves; one-minute PeriodicTimer and idempotency; SQLite CRUD vs SQL Server lock tests). Waiting-on-ruling kept: 16:00 Dhaka shift boundary, GR-054 remainder, notice wording; new design-stage questions: notification read path, waiting-lead visibility for a manager. Human checkpoint reached; stopped. No source code read, analysed or modified; no story file edited.
 
 ## Notes
 
