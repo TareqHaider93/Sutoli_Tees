@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T09:28:05Z'
+last_updated: '2026-12-23T09:34:52Z'
 ---
 
 # Construction Log: Access and Reference
@@ -48,6 +48,11 @@ last_updated: '2026-12-23T09:28:05Z'
 - **2026-12-23T09:28:05Z**: 001-access-and-reference pass 2 complete (story 003): all five stages done. AC3.3 lands
   with bolt 002, and AC3.2 is blocked on GR-063. Next is pass 3 (story 004), which needs rulings on
   GR-013, GR-014 and GR-015.
+- **2026-12-23T09:30:52Z**: 001-access-and-reference pass 3 started (story 004) - Stage 1: model. Planned to stop
+  after design: every criterion needs leads (bolt 002) or a ruling (GR-013, GR-014).
+- **2026-12-23T09:33:28Z**: 001-access-and-reference pass 3 stage-complete (story 004) - model -> design
+- **2026-12-23T09:34:52Z**: 001-access-and-reference pass 3 paused after design (story 004), as planned.
+  Implement and test move to bolt 002 with `LeadRepository`; AC4.3 and AC4.5 wait on GR-014 and GR-013.
 
 ## Notes
 

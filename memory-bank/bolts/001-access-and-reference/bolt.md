@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: model
+current_stage: design
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -44,6 +44,12 @@ stages_completed:
   - name: test (pass 2, story 003)
     completed: '2026-12-23T09:28:05Z'
     artifact: ddd-03-test-report.md
+  - name: model (pass 3, story 004)
+    completed: '2026-12-23T09:33:28Z'
+    artifact: ddd-01-domain-model.md
+  - name: design (pass 3, story 004)
+    completed: '2026-12-23T09:34:52Z'
+    artifact: ddd-02-technical-design.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle

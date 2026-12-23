@@ -4,7 +4,7 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:10:00Z'
+updated: '2026-12-23T09:33:28Z'
 ---
 
 # Domain model — bolt 001-access-and-reference
@@ -217,8 +217,99 @@ question for a human. It's not decided here.
 **Blocked on:** GR-063 (history contents, extra fields), GR-066 (no customer endpoint), GR-054
 (column design), GR-012 (who may create a customer). Customer scope goes to pass 3.
 
+## Pass 3: story 004, scope and the 404 rule
+
+**Model only, for now.** Every criterion needs leads (bolt 002) or a ruling, so this pass is
+designed now and implemented alongside bolt 002's leads.
+
+**Sources:** `instructions.md` §Every HR and CRM project item 3. In `aidlc-docs/srs.md`: SRS-063 and
+SRS-064. ADR 0003, ADR 0011. Brief requirement 9, for why scope matters. Story
+`004-a-record-that-is-not-yours-answers-404`.
+
+### What is decided, and what is not
+
+| Rule | Status | Source |
+|---|---|---|
+| Every user sees the records they own | **Decided** | ADR 0003: "Each user sees only their own records" |
+| A record outside the caller's scope answers 404, with a body indistinguishable from a record that doesn't exist | **Decided** | ADR 0003; SRS-064; AC4.2 |
+| The check runs on the server, in the data-access layer | **Decided** | ADR 0003; `coding-standards.md` |
+| A sales manager also sees their team's records | Decided in principle; **"team" is undefined** | GR-014 |
+| The owner role sees every record | **Open** | GR-013 |
+| 404 or 403 for an out-of-scope record | **Open.** ADR 0003 states 404, but its own "Left open" says the question is not settled; `instructions.md` lists 404 in one place and 403 as valid in another. Built as 404, following the module rule and `coding-standards.md` | GR-015, SRS OQ-23 |
+| Whose customers a person sees | **Open.** `customers` has no owner | Raised in pass 2 |
+
+### Value Objects
+
+- **Caller**: who is asking. It holds the caller's employee identity and role.
+  - **Source of truth:** under ADR 0011 it's passed in as an **explicit parameter, never read from a
+    token claim**. When sign-in connects, the token's claims fill it, and nothing that uses `Caller`
+    changes.
+  - **Role:** one of the four (pass 1's rule).
+
+### Domain Services
+
+- **Scope**: decides which records a caller may see.
+  - **The base rule, decided, for every role:** a record is visible to the employee who owns it.
+  - **Extensions, not yet built:**
+    - *Sales manager + team* waits on GR-014.
+    - *Owner sees everything* waits on GR-013.
+  - **Until those rulings, every role, including sales manager and owner, sees only its own
+    records.** This is the narrow reading of a decided rule, not a guess at an open one. A missing
+    ruling hides records rather than exposing them. It means the owner's and the manager's wider
+    views don't work yet. That's visible in the demo, and correct until ruled.
+  - **Applied inside the query, never after it.** Scope is part of the same lookup as the identity,
+    so "missing" and "not yours" are the same result: *nothing*.
+
+### Invariants
+
+1. **Indistinguishable 404 (AC4.1, AC4.2).** "No such record" and "not yours" produce the same
+   status and the same body, because both come out of the lookup as the same *nothing*. **Exactly
+   one place** turns *nothing* into the 404. No caller writes its own not-found answer.
+2. **Lists hold only visible records (AC4.4).** A list is filtered by the same Scope rule as a single
+   read. There is no second implementation.
+3. **The current owner only.** For a lead, "owns" means the lead's **current** owner. After a
+   reassignment (requirements 9 and 11), the previous owner no longer sees it. That follows from
+   "one owner per open lead". The earlier owner appears in `lead_owner_history`, but history doesn't
+   grant visibility. **Raised at this checkpoint:** no source says it directly.
+
+### Repository Interfaces (for scoped records)
+
+- **FindVisible(identity, caller)**: returns the record, or *nothing*, whether it's missing or
+  outside scope.
+- **ListVisible(caller, page)**: only visible records. Paging is `Blocked: SRS OQ-30` / GR-079.
+
+These are written for leads in bolt 002 (`LeadRepository`). Units 003 and 005 reuse the same Scope
+rule for leave, attendance and targets.
+
+### What pass 3 does not cover
+
+- **Employees:** not in ADR 0003's list of person-owned records. Who may read an employee record is a
+  role question (GR-012, story 002).
+- **Customers:** no owner, so no scope can be applied until a human rules.
+- **The role-to-action check:** for example, may an operator read leads at all? That's GR-012 and
+  story 002. Scope answers *which* records, not *whether the action is allowed*.
+
+### Ubiquitous Language
+
+| Term | Meaning | Not |
+|---|---|---|
+| **Caller** | The employee making the request, with their role | Not read from a token until sign-in connects (ADR 0011) |
+| **Scope** | The records a caller may see | Not the role-to-action check (GR-012) |
+| **Owns / owner of a record** | The employee a record currently belongs to | **Not the `owner` role.** "The owner owns no lead" is a true sentence. Code says `record owner` or `Roles.Owner`, never a bare "owner" |
+| **Team** | — | Undefined (GR-014). Not used in code until ruled |
+
+### Story Coverage (pass 3)
+
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC4.1 B asks for A's lead → 404 | Scope base rule, FindVisible, Invariant 1 | Modelled. Built with **bolt 002** (needs leads) |
+| AC4.2 a missing lead → an identical 404 | Invariant 1 | Modelled. Built with **bolt 002** |
+| AC4.3 outside the manager's team → 404 | Scope extension | 🚫 `Blocked: BRD OQ-27` / GR-014 |
+| AC4.4 a salesperson's list holds only their own leads | ListVisible, Invariant 2 | Modelled. Built with **bolt 002** |
+| AC4.5 the owner's scope | Scope extension | 🚫 `Blocked: SRS OQ-26` / GR-013 |
+
+**Blocked on:** GR-013, GR-014, GR-015 (still recorded), GR-079 (list paging), and customer scope.
+
 ## Later passes
 
-- **Pass 3, story 004**: the scope domain service, the shared not-found answer, and the team
-  question (GR-013, GR-014, GR-015).
 - **Pass 4, story 002**: credentials and sign-in, when the connecting commit of ADR 0011 lands.

@@ -4,7 +4,7 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:20:00Z'
+updated: '2026-12-23T09:33:55Z'
 ---
 
 # Technical design — bolt 001-access-and-reference
@@ -236,11 +236,96 @@ That's three tests. AC3.3's test lands with bolt 002, and AC3.2 stays blocked (G
 - **GR-054:** confirmed for `customers` only, if you approve the table above.
 - **Customer scope:** goes to pass 3 (see the model).
 
+## Pass 3: story 004, scope and the 404 rule
+
+**Designed now, built with bolt 002.** Nothing in this pass adds a table, a column, a migration or
+an endpoint. The pieces below are written in the same commit as the first scoped repository
+(`LeadRepository`), because a scope filter with no record to filter would be dead code.
+
+### Layer placement
+
+| Piece | Where | Why there |
+|---|---|---|
+| `Caller` | `Domain/Access/Caller.cs` | Domain value; every scoped repository takes one |
+| `IOwnedRecord` | `Domain/Access/IOwnedRecord.cs` | Lets one filter serve leads, leave, attendance and targets |
+| `VisibleTo(caller)` | `Domain/Access/ScopeQueries.cs`, an `IQueryable` extension | **The only implementation of the scope rule.** `coding-standards.md`: scope lives in the data-access layer, never in an endpoint |
+| `OrNotFound()` | the same file | **The only place** a scoped *nothing* becomes the existing `ApiException.NotFound` |
+
+### Design decisions
+
+1. **`Caller` is built from a stored `Employee`, never from client-supplied fields.** It holds the
+   employee's `Id` and `Role`. Under ADR 0011 the endpoint receives an employee identity as an
+   explicit parameter (with the comment ADR 0011 requires), loads that employee, and builds
+   `Caller` from the record. So the role always comes from the database, and the connecting commit
+   only changes where the identity comes from.
+2. **One filter, applied inside the query.** Every scoped read is
+   `db.<Set>.VisibleTo(caller)` followed by the identity or list condition, then
+   `SingleOrDefaultAsync` or the page query. The filter runs in SQL, so a record outside scope is
+   never loaded. "Missing" and "not yours" are the same `null`.
+3. **Base rule only, failing closed.** `VisibleTo` is
+   `Where(r => r.OwnerEmployeeId == caller.EmployeeId)` for **every role**. The sales manager's
+   team (GR-014) and the owner role's view (GR-013) are added inside `VisibleTo` when ruled, and
+   nowhere else.
+4. **A uniform property, the ERD's column names.** Each owned entity exposes `OwnerEmployeeId` and
+   maps it to its own column: the lead's owner column (its name is bolt 002's, the ERD doesn't fix
+   it), and `employee_id` on leave, attendance and targets. The filter is written once. The tables
+   keep their ERD names.
+5. **One not-found answer.** `OrNotFound()` turns `null` into `ApiException.NotFound`. The existing
+   error handler writes the body. No endpoint builds its own 404, so the two bodies cannot drift
+   (AC4.2). The body names neither the owner nor whether the record exists.
+6. **A list is the same filter plus paging.** `ListVisible` uses `VisibleTo`, then the paging of
+   SRS-092. Page size waits on `SRS OQ-30` / GR-079. Bolt 002 builds the list with whatever
+   ruling exists by then.
+
+### If GR-015 is ruled 403
+
+This design depends on "missing" and "not yours" being the same lookup. A 403 for an existing
+record of another user needs **two** lookups: does it exist, then is it in scope. That changes
+`FindVisible` in every repository, and the identical-body test of AC4.2 becomes a test that they
+**differ**. So a ruling is cheapest before bolt 002 builds its first scoped read.
+
+### Data Model
+
+No change. Pass 3 adds no table, column or index. The index on the lead's owner column belongs to
+bolt 002, where the column is created.
+
+### Security Design
+
+| Concern | Approach |
+|---|---|
+| Who is asking | An explicit parameter until ADR 0011's connecting commit. **Trusted as given, so it proves nothing about the real caller.** ADR 0011 accepts this, and the scope logic doesn't change when the token replaces it |
+| Existence leak | One lookup, one `null`, one 404 (decisions 2 and 5) |
+| Role-to-action check | Not here. GR-012 / story 002 |
+| Logging | The not-found path logs no record id, no employee id and no name (SRS-096) |
+
+### Tests (planned, written in bolt 002)
+
+All in `SutoliTees.Api.Tests` through `SqliteApiFactory`. **SQLite is safe here:** the rule is
+a `WHERE` clause, with no Unicode column or lock involved, so the SQLite trap doesn't apply.
+
+| Criterion | Test | Fails if |
+|---|---|---|
+| AC4.1 | `another_salespersons_lead_answers_404` | `VisibleTo` is removed |
+| AC4.2 | `a_missing_lead_and_another_salespersons_lead_answer_identically`: same status, same body bytes | an endpoint writes its own not-found answer, or the scope check moves after the lookup |
+| AC4.4 | `a_salespersons_list_holds_only_their_own_leads` | `VisibleTo` is removed from the list |
+
+That's three tests. **No test is written for the interim "owner and manager see only their own".**
+That's the fail-closed default, not a ruled business rule. AC4.3 and AC4.5 get their tests when
+GR-014 and GR-013 are ruled.
+
+### Open questions (pass 3)
+
+- **GR-015 / SRS OQ-23:** 404 or 403. Built as 404. A late 403 ruling costs the redesign above.
+- **GR-014 / BRD OQ-27:** what a team is (AC4.3).
+- **GR-013 / SRS OQ-26:** the owner role's scope (AC4.5).
+- **GR-079 / SRS OQ-30:** page size for `ListVisible`.
+- **Bolt 002:** which HTTP parameter carries the caller's identity until sign-in connects. ADR 0011
+  requires an explicit parameter, but doesn't say which.
+- **Customer scope:** `customers` has no owner column.
+
 ## Later passes
 
-- **Bolt 002:** `CustomerHistoryReader` and AC3.3's test, once `leads` exists.
-- **Pass 3, story 004:** the scope filter in the data-access layer, and one shared not-found answer
-  so a missing record and an out-of-scope record produce identical bodies (ADR 0003; GR-013,
-  GR-014, GR-015).
+- **Bolt 002:** `CustomerHistoryReader` and AC3.3's test, once `leads` exists. Pass 3's `Caller`,
+  `VisibleTo`, `OrNotFound` and the three story 004 tests, with `LeadRepository`.
 - **Pass 4, story 002:** the credential, sign-in and the 401 and route checks, in ADR 0011's
   connecting commit (GR-010, GR-011, GR-012).
