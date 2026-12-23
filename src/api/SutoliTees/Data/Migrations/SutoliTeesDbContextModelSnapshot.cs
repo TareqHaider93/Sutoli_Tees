@@ -346,6 +346,37 @@ namespace SutoliTees.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Leads.OwnershipChange", b =>
+                {
+                    b.Property<int>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Sequence"));
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("LeadId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("lead_id");
+
+                    b.Property<Guid>("OwnerEmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("OwnerEmployeeId");
+
+                    b.HasIndex("LeadId", "Sequence")
+                        .HasDatabaseName("ix_lead_owner_history_lead_id");
+
+                    b.ToTable("lead_owner_history", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("SutoliTees.Data.ApplicationRole", null)
@@ -410,6 +441,26 @@ namespace SutoliTees.Data.Migrations
                         .HasForeignKey("OwnerEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Leads.OwnershipChange", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Leads.Lead", null)
+                        .WithMany("History")
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Leads.Lead", b =>
+                {
+                    b.Navigation("History");
                 });
         }
     }

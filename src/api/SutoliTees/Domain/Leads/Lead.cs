@@ -4,10 +4,11 @@ namespace SutoliTees.Domain.Leads;
 
 public sealed class Lead
 {
-    private Lead(Guid customerId, Guid ownerEmployeeId, int quantity, string sizes, string colours, DateOnly deadline)
+    private readonly List<OwnershipChange> _history = [];
+
+    private Lead(Guid customerId, int quantity, string sizes, string colours, DateOnly deadline)
     {
         CustomerId = customerId;
-        OwnerEmployeeId = ownerEmployeeId;
         Quantity = quantity;
         Sizes = sizes;
         Colours = colours;
@@ -40,13 +41,16 @@ public sealed class Lead
     // The first move to contacted, never moved by a later one; requirement 4 measures from it.
     public DateTimeOffset? FirstContactedAt { get; private set; }
 
+    public IReadOnlyList<OwnershipChange> History => _history;
+
     public static Lead Create(
         Guid customerId,
         Guid ownerEmployeeId,
         int? quantity,
         string? sizes,
         string? colours,
-        DateOnly? deadline)
+        DateOnly? deadline,
+        DateTimeOffset now)
     {
         var missing = new List<ApiErrorField>();
 
@@ -80,7 +84,17 @@ public sealed class Lead
             throw new ApiException(StatusCodes.Status422UnprocessableEntity, missing);
         }
 
-        return new Lead(customerId, ownerEmployeeId, quantity!.Value, sizes!, colours!, deadline!.Value);
+        var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value);
+        lead.RecordOwner(ownerEmployeeId, now);
+        return lead;
+    }
+
+    public void AssignTo(Guid ownerEmployeeId, DateTimeOffset now)
+    {
+        if (ownerEmployeeId != OwnerEmployeeId)
+        {
+            RecordOwner(ownerEmployeeId, now);
+        }
     }
 
     public void MoveTo(string? stage, string? reason, DateTimeOffset now)
@@ -114,6 +128,13 @@ public sealed class Lead
         {
             FirstContactedAt = now;
         }
+    }
+
+    // AC8.4: the moment is stored in UTC whatever offset it arrives in.
+    private void RecordOwner(Guid ownerEmployeeId, DateTimeOffset now)
+    {
+        OwnerEmployeeId = ownerEmployeeId;
+        _history.Add(new OwnershipChange(ownerEmployeeId, now.ToUniversalTime()));
     }
 
     private static ApiErrorField Required(string field, string message) => new(field, "required", message);

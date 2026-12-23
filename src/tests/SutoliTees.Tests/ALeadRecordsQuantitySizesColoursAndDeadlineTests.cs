@@ -15,7 +15,7 @@ public sealed class ALeadRecordsQuantitySizesColoursAndDeadlineTests
     [Fact]
     public void a_lead_without_a_quantity_is_refused_naming_quantity()
     {
-        var create = () => Lead.Create(Customer, Owner, null, "M, L, XL", "white, black", Deadline);
+        var create = () => Lead.Create(Customer, Owner, null, "M, L, XL", "white, black", Deadline, DateTimeOffset.UnixEpoch);
 
         RefusedNaming(create, "quantity");
     }
@@ -24,7 +24,7 @@ public sealed class ALeadRecordsQuantitySizesColoursAndDeadlineTests
     [Fact]
     public void a_lead_without_a_deadline_is_refused_naming_deadline()
     {
-        var create = () => Lead.Create(Customer, Owner, 300, "M, L, XL", "white, black", null);
+        var create = () => Lead.Create(Customer, Owner, 300, "M, L, XL", "white, black", null, DateTimeOffset.UnixEpoch);
 
         RefusedNaming(create, "deadline");
     }
@@ -33,7 +33,7 @@ public sealed class ALeadRecordsQuantitySizesColoursAndDeadlineTests
     [Fact]
     public void a_lead_without_a_customer_is_refused_naming_customerId()
     {
-        var create = () => Lead.Create(Guid.Empty, Owner, 300, "M, L, XL", "white, black", Deadline);
+        var create = () => Lead.Create(Guid.Empty, Owner, 300, "M, L, XL", "white, black", Deadline, DateTimeOffset.UnixEpoch);
 
         RefusedNaming(create, "customerId");
     }
@@ -44,7 +44,7 @@ public sealed class ALeadRecordsQuantitySizesColoursAndDeadlineTests
     [InlineData("M, L, XL", "", "colours")]
     public void a_lead_without_sizes_or_colours_is_refused_naming_the_field(string sizes, string colours, string field)
     {
-        var create = () => Lead.Create(Customer, Owner, 300, sizes, colours, Deadline);
+        var create = () => Lead.Create(Customer, Owner, 300, sizes, colours, Deadline, DateTimeOffset.UnixEpoch);
 
         RefusedNaming(create, field);
     }

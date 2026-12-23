@@ -108,7 +108,7 @@ public sealed class MovingALeadsStageTests(SqliteApiFactory factory) : IClassFix
 
         var customer = Customer.Create("Dhaka Garments Ltd");
         await new CustomerRepository(db).AddAsync(customer);
-        var lead = Lead.Create(customer.Id, owner.Id, 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14));
+        var lead = Lead.Create(customer.Id, owner.Id, 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14), DateTimeOffset.UnixEpoch);
         await new LeadRepository(db).AddAsync(lead);
         return (owner, lead.Id);
     }

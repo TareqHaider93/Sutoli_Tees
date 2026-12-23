@@ -54,5 +54,5 @@ public sealed class ALeadMovesThroughTheFiveStagesTests
     }
 
     private static Lead NewLead() =>
-        Lead.Create(Guid.NewGuid(), Guid.NewGuid(), 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14));
+        Lead.Create(Guid.NewGuid(), Guid.NewGuid(), 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14), Monday);
 }

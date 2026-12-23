@@ -83,7 +83,7 @@ public sealed class ARecordThatIsNotYoursAnswers404Tests : IAsyncLifetime
 
     private async Task<Lead> AddLeadOwnedByAsync(Employee owner)
     {
-        var lead = Lead.Create(_customer.Id, owner.Id, 300, "M, L", "white", new DateOnly(2027, 1, 14));
+        var lead = Lead.Create(_customer.Id, owner.Id, 300, "M, L", "white", new DateOnly(2027, 1, 14), DateTimeOffset.UnixEpoch);
         await using var db = NewContext();
         await new LeadRepository(db).AddAsync(lead);
         return lead;

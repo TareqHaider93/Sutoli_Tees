@@ -40,6 +40,25 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
         return new PageResult<Lead>(items, page.Page, page.Size, await visible.CountAsync(cancellationToken));
     }
 
+    /// <remarks>
+    /// A visible lead always has at least its first row, so no rows means the lead is missing or
+    /// outside scope, and both answer the same 404.
+    /// </remarks>
+    public async Task<IReadOnlyList<OwnershipChange>> GetHistoryAsync(
+        Guid id,
+        Caller caller,
+        CancellationToken cancellationToken = default)
+    {
+        var history = await db.Leads.AsNoTracking()
+            .VisibleTo(caller)
+            .Where(l => l.Id == id)
+            .SelectMany(l => l.History)
+            .OrderBy(h => h.Sequence)
+            .ToListAsync(cancellationToken);
+
+        return history.Count > 0 ? history : throw NoSuchLead();
+    }
+
     /// <summary>
     /// The one answer for a lead that is missing, belongs to someone else, or is asked for by
     /// nobody we know, so the three cannot be told apart (ADR 0003).

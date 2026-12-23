@@ -50,6 +50,9 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
 
         builder.Property(l => l.FirstContactedAt).HasColumnName("first_contacted_at");
 
+        // Reached only through its lead: no DbSet, so nothing else writes a history row.
+        builder.HasMany(l => l.History).WithOne().HasForeignKey(h => h.LeadId).OnDelete(DeleteBehavior.Restrict);
+
         // Serves the scope filter and the list order in one index.
         builder.HasIndex(l => new { l.OwnerEmployeeId, l.Deadline, l.Id }).HasDatabaseName("ix_leads_owner_id_deadline");
     }

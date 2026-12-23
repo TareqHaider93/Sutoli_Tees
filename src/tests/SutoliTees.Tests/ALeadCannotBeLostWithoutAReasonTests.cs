@@ -62,7 +62,7 @@ public sealed class ALeadCannotBeLostWithoutAReasonTests
 
     private static Lead ContactedLead()
     {
-        var lead = Lead.Create(Guid.NewGuid(), Guid.NewGuid(), 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14));
+        var lead = Lead.Create(Guid.NewGuid(), Guid.NewGuid(), 300, "M, L, XL", "white, black", new DateOnly(2027, 1, 14), Monday);
         lead.MoveTo(Stages.Contacted, null, Monday);
         return lead;
     }
