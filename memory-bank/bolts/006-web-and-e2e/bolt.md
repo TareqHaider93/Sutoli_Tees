@@ -8,8 +8,14 @@ stories: []
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T14:07:00Z'
 completed: null
-current_stage: model
-stages_completed: []
+current_stage: adr
+stages_completed:
+  - name: model
+    completed: '2026-12-23T14:07:00Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T14:20:00Z'
+    artifact: ddd-02-technical-design.md
 requires_bolts:
   - 001-access-and-reference
   - 002-leads-and-lifecycle
@@ -60,8 +66,8 @@ through printing — and the browser tests, in both the `chromium` and the `phon
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
+- [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
 - [ ] **4. implement**: Not started → src/web/ + e2e/
 - [ ] **5. test**: Not started → ddd-03-test-report.md

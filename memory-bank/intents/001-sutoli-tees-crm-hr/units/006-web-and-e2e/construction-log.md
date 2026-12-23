@@ -27,7 +27,7 @@ last_updated: '2026-12-22T00:00:00Z'
 
 ## Execution History
 
-No bolt has started.
+- **2026-12-23T14:20:00Z**: 006-web-and-e2e stage-complete — design → adr (no ADR-worthy decision; skip) → implement. Design written: `ddd-02-technical-design.md` (Angular feature folders + `core`/`shared`; `/app` routes; one `ApiClient` with `withCredentials`, the ten brief paths + `/health` + `/auth/login` and no others; cookie-only session, no JS token; ADR 0013 visibility matrix + seam guards; six screens' four states; Bangla as stored, Dhaka display, `৳` money; Playwright `chromium` + `phone`, UI login, QA-01…QA-141 traces). Waiting-on-ruling kept: unnamed lead paths, role source for guards, 403 screen state, GR-079 sort/filters, GR-070 wording, notice surface. Human checkpoint reached; stopped. No source code read, analysed or modified; no story file edited.
 
 ## Notes
 
