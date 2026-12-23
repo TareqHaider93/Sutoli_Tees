@@ -222,6 +222,33 @@ namespace SutoliTees.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Attendance.AttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CheckedInAt")
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("checked_in_at");
+
+                    b.Property<DateTime?>("CheckedOutAt")
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("checked_out_at");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "CheckedInAt")
+                        .HasDatabaseName("ix_attendance_employee_id_checked_in_at");
+
+                    b.ToTable("attendance", (string)null);
+                });
+
             modelBuilder.Entity("SutoliTees.Domain.Customers.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -377,6 +404,115 @@ namespace SutoliTees.Data.Migrations
                     b.ToTable("lead_owner_history", (string)null);
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Leave.LeaveRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(9)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(9)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.Property<int>("WorkingDayCount")
+                        .HasColumnType("int")
+                        .HasColumnName("working_days");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "Status", "StartDate", "EndDate")
+                        .HasDatabaseName("ix_leave_requests_employee_id_status_dates");
+
+                    b.ToTable("leave_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_leave_requests_dates", "end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_leave_requests_status", "status IN ('pending', 'approved', 'refused', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Roster.RosterEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("shift_id");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date")
+                        .HasColumnName("week_start");
+
+                    b.Property<int>("Weekday")
+                        .HasColumnType("int")
+                        .HasColumnName("weekday");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId");
+
+                    b.HasIndex("WeekStart", "Weekday")
+                        .HasDatabaseName("ix_roster_entries_week_start_weekday");
+
+                    b.HasIndex("EmployeeId", "WeekStart", "Weekday", "ShiftId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roster_entries_employee_id_week_start_weekday_shift_id");
+
+                    b.ToTable("roster_entries", (string)null);
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Shifts.Shift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time")
+                        .HasColumnName("end_time");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("name");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time")
+                        .HasColumnName("start_time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("shifts", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("SutoliTees.Data.ApplicationRole", null)
@@ -428,6 +564,15 @@ namespace SutoliTees.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Attendance.AttendanceRecord", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SutoliTees.Domain.Leads.Lead", b =>
                 {
                     b.HasOne("SutoliTees.Domain.Customers.Customer", null)
@@ -454,6 +599,30 @@ namespace SutoliTees.Data.Migrations
                     b.HasOne("SutoliTees.Domain.Employees.Employee", null)
                         .WithMany()
                         .HasForeignKey("OwnerEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Leave.LeaveRequest", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Roster.RosterEntry", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SutoliTees.Domain.Shifts.Shift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
