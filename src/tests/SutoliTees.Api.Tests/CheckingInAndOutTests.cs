@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SutoliTees.Auth;
@@ -91,11 +92,21 @@ public sealed class CheckingInAndOutTests(SqliteApiFactory factory) : IClassFixt
         }
     }
 
-    private Task<HttpResponseMessage> PostAsync(string path, Employee caller)
+    private async Task<HttpResponseMessage> PostAsync(string path, Employee caller)
     {
+        // ADR 0023: a signed-in caller logs in through POST /auth/login and carries the cookie —
+        // the X-Employee-Id header is retired.
         var request = new HttpRequestMessage(HttpMethod.Post, path);
-        request.Headers.Add(CallerResolver.Header, caller.Id.ToString());
-        return _client.SendAsync(request);
+        request.Headers.Add("Cookie", await LoginCookieAsync(caller));
+        return await _client.SendAsync(request);
+    }
+
+    private async Task<string> LoginCookieAsync(Employee employee)
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/auth/login", new LoginRequest(employee.Login, Password));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
     }
 
     private async Task<Employee> SeedRosteredEmployeeAsync(Guid? shiftId)
@@ -104,8 +115,14 @@ public sealed class CheckingInAndOutTests(SqliteApiFactory factory) : IClassFixt
         await scope.ServiceProvider.GetRequiredService<Seeder>().SeedAsync();
         var db = scope.ServiceProvider.GetRequiredService<SutoliTeesDbContext>();
 
-        var employee = Employee.Create("Karim", Roles.Salesperson, isSenior: true, login: $"u-{Guid.NewGuid():N}");
+        var email = $"{Guid.NewGuid():N}@sutolitees.test";
+        var employee = Employee.Create("Karim", Roles.Salesperson, isSenior: true, login: email);
         await new EmployeeRepository(db).AddAsync(employee);
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser { UserName = email, Email = email, EmployeeId = employee.Id };
+        var created = await users.CreateAsync(user, Password);
+        created.Succeeded.Should().BeTrue();
 
         if (shiftId is not null)
         {
@@ -115,6 +132,8 @@ public sealed class CheckingInAndOutTests(SqliteApiFactory factory) : IClassFixt
 
         return employee;
     }
+
+    private const string Password = "Sutoli-Tees1!";
 
     private async Task<int> CountAttendanceAsync(Guid employeeId)
     {

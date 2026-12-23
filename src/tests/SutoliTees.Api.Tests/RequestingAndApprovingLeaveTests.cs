@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SutoliTees.Auth;
@@ -95,26 +96,44 @@ public sealed class RequestingAndApprovingLeaveTests(SqliteApiFactory factory) :
 
     private async Task<HttpResponseMessage> RequestLeaveAsync(Employee caller, string start, string end)
     {
+        // ADR 0023: a signed-in caller logs in through POST /auth/login and carries the cookie —
+        // the X-Employee-Id header is retired.
         var request = new HttpRequestMessage(HttpMethod.Post, "/leave-requests")
         {
             Content = JsonContent.Create(new CreateLeaveRequest(start, end)),
         };
-        request.Headers.Add(CallerResolver.Header, caller.Id.ToString());
+        request.Headers.Add("Cookie", await LoginCookieAsync(caller));
         return await _client.SendAsync(request);
     }
 
-    private Task<HttpResponseMessage> ApproveAsync(Guid leaveRequestId, Employee caller)
+    private async Task<HttpResponseMessage> ApproveAsync(Guid leaveRequestId, Employee caller)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"/leave-requests/{leaveRequestId}/approve");
-        request.Headers.Add(CallerResolver.Header, caller.Id.ToString());
-        return _client.SendAsync(request);
+        request.Headers.Add("Cookie", await LoginCookieAsync(caller));
+        return await _client.SendAsync(request);
     }
+
+    private async Task<string> LoginCookieAsync(Employee employee)
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/auth/login", new LoginRequest(employee.Login, Password));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+    }
+
+    private const string Password = "Sutoli-Tees1!";
 
     private async Task<Employee> SeedEmployeeAsync(string name, string role)
     {
-        var employee = Employee.Create(name, role, isSenior: false, login: $"u-{Guid.NewGuid():N}");
+        var email = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}@sutolitees.test";
+        var employee = Employee.Create(name, role, isSenior: false, login: email);
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<EmployeeRepository>().AddAsync(employee);
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser { UserName = email, Email = email, EmployeeId = employee.Id };
+        var created = await users.CreateAsync(user, Password);
+        created.Succeeded.Should().BeTrue();
         return employee;
     }
 
