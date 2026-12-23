@@ -51,6 +51,13 @@ public sealed class ApiException : Exception
         new(StatusCodes.Status409Conflict, field, code, message);
 
     /// <summary>
+    /// 401 — no credential, an invalid one, or a failed sign-in. ADR 0018: the caller has no
+    /// identity, so there is no role to deny. The body is the same whatever the cause.
+    /// </summary>
+    public static ApiException Unauthorized() =>
+        new(StatusCodes.Status401Unauthorized, "authorization", "unauthenticated", "Sign in to continue.");
+
+    /// <summary>
     /// 404 — the record does not exist, or belongs to someone the caller may not see. ADR-0003:
     /// another person's record answers 404, never 403, so the response does not reveal that it
     /// exists.

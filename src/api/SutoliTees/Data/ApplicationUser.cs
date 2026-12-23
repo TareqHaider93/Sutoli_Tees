@@ -7,9 +7,8 @@ namespace SutoliTees.Data;
 /// ASP.NET Core Identity does that, and a hash never appears in a log or a response body.
 /// </summary>
 /// <remarks>
-/// **Which identifier a person signs in with is open — GR-011.** The brief says "login" and
-/// nothing more. Identity's default is an email address; whether that is right here is
-/// unanswered, so no screen or seed row depends on it yet.
+/// The login identifier is the email address, unique across employees (ADR 0014, GR-011);
+/// <c>RequireUniqueEmail</c> is set in <c>Program.cs</c>.
 /// </remarks>
 public sealed class ApplicationUser : IdentityUser
 {

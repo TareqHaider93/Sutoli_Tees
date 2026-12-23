@@ -1,6 +1,4 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Mvc;
-using SutoliTees.Auth;
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Domain.Access;
@@ -22,7 +20,7 @@ public static class LeaveRequestEndpoints
     public static void MapLeaveRequestEndpoints(this WebApplication app)
     {
         app.MapPost("/leave-requests", CreateAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.AllRoles)
             .WithTags("Leave")
             .WithName("CreateLeaveRequest")
             .WithSummary("Requests leave for the caller. Counted in working days; created pending.")
@@ -31,7 +29,7 @@ public static class LeaveRequestEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
         app.MapPost("/leave-requests/{id:guid}/approve", ApproveAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.OwnerManager)
             .WithTags("Leave")
             .WithName("ApproveLeaveRequest")
             .WithSummary("Approves a pending leave request within the caller's scope. Moves no lead.")
@@ -40,15 +38,13 @@ public static class LeaveRequestEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound);
     }
 
-    // ADR 0011: the caller is named by an explicit header until sign-in connects.
     private static async Task<IResult> CreateAsync(
         CreateLeaveRequest? request,
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         LeaveRequestRepository leave,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
         var start = ParseDate(request?.Start, "start");
         var end = ParseDate(request?.End, "end");
@@ -60,16 +56,15 @@ public static class LeaveRequestEndpoints
 
     private static async Task<IResult> ApproveAsync(
         Guid id,
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         LeaveRequestRepository leave,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
         // ADR 0013: owner allow; sales manager allow (own team, not their own — the scope branch
-        // excludes their own request, answering 404); salesperson and operator deny → 403.
-        RoleGate.EnsureAllowed(caller, Roles.Owner, Roles.SalesManager);
+        // excludes their own request, answering 404); salesperson and operator deny → 403, which
+        // the route's policy already answered before this endpoint ran.
 
         var request = await leave.GetVisibleForUpdateAsync(id, caller, cancellationToken);
         request.Approve();
@@ -93,6 +88,4 @@ public static class LeaveRequestEndpoints
 
         return date;
     }
-
-    private static ApiException NoSuchCaller() => ApiException.NotFound("employeeId", "not_found", "No such employee.");
 }

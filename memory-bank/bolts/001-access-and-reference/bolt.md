@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -65,6 +65,9 @@ stages_completed:
   - name: adr (pass 4, story 002)
     completed: '2026-12-23T13:55:07Z'
     artifact: none
+  - name: implement (pass 4, story 002)
+    completed: '2026-12-23T14:20:21Z'
+    artifact: src/api/SutoliTees/
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle

@@ -66,9 +66,9 @@ else
 builder.Services
     .AddIdentity<ApplicationUser, ApplicationRole>(options =>
     {
-        // The password policy is GR-010 and is not ruled. These are ASP.NET Core Identity's own
-        // defaults plus a length floor, kept here so the connecting commit does not have to
-        // invent them; a human ruling replaces them.
+        // ADR 0014 ratifies this password policy and the failed-attempt count; it is no longer
+        // GR-010 waiting on a ruling. The lockout duration and the hashing algorithm's name are
+        // still PENDING GR-010 (ADR 0014, "Left open"), so Identity's own defaults apply there.
         options.Password.RequiredLength = 10;
         options.Password.RequireNonAlphanumeric = true;
         options.Password.RequireUppercase = true;
@@ -81,17 +81,12 @@ builder.Services
     .AddEntityFrameworkStores<SutoliTeesDbContext>()
     .AddDefaultTokenProviders();
 
-// ---- Sign-in: SET UP BUT NOT CONNECTED ---------------------------------------
+// ---- Sign-in: CONNECTED (ADR 0014, ADR 0023) ----------------------------------
 //
-// The scheme, the token service and the packages are registered so the connecting commit is a
-// wiring change. What is deliberately absent is `app.UseAuthentication()`,
-// `app.UseAuthorization()`, `.RequireAuthorization()` on any route, and the sign-in endpoint.
-//
-// Every route is open and answers without a token. Do not read a caller identity from a token
-// claim — take it from an explicit parameter and say so in a comment, because the parameter is
-// replaced by a claim when sign-in connects.
-//
-// See docs/adr/0011-auth-deferred.md.
+// The JWT bearer scheme reads the token from the HttpOnly, SameSite=Strict cookie set by
+// POST /auth/login (ADR 0023); no Authorization header path is added. The pipeline calls
+// UseAuthentication and UseAuthorization, and every business route carries its ADR 0013 policy
+// (Endpoints/RoutePolicies.cs). /health and /auth/login are the only anonymous routes.
 builder.Services
     .AddAuthentication(options =>
     {
@@ -118,9 +113,25 @@ builder.Services
             RoleClaimType = TokenClaims.Role,
             NameClaimType = System.Security.Claims.ClaimTypes.NameIdentifier,
         };
+
+        // ADR 0023 (GR-090): the token rides in the HttpOnly cookie, not an Authorization header.
+        // An absent cookie is no credential, so the handler leaves the request anonymous.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Cookies.TryGetValue(AuthCookie.Name, out var token)
+                    && !string.IsNullOrWhiteSpace(token))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            },
+        };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddRoutePolicies();
 builder.Services.AddScoped<JwtTokenService>();
 
 builder.Services.AddProblemDetails();
@@ -144,7 +155,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Sign-in is not connected yet — see docs/adr/0011-auth-deferred.md. Every route answers without a token.",
+        Description = "The JWT rides in the HttpOnly cookie set by POST /auth/login (ADR 0023); this header is not read.",
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -175,10 +186,13 @@ if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Swagger:E
     app.UseSwaggerUI();
 }
 
-// NOT called: app.UseAuthentication(); app.UseAuthorization();
-// See the sign-in block above and docs/adr/0011-auth-deferred.md.
+// ADR 0014, ADR 0023: authentication (reads the cookie) then authorization (each route's
+// ADR 0013 policy), before the endpoints.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthEndpoints();
+app.MapAuthEndpoints();
 app.MapLeadEndpoints();
 app.MapLeaveRequestEndpoints();
 app.MapAttendanceEndpoints();

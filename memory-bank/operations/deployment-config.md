@@ -53,7 +53,7 @@ nginx serves the SPA and proxies the API's own paths to `http://api:8080`:
 
 ```
 /leads  /leave-requests  /attendance  /roster  /roster-entries
-/targets  /reports  /health  /swagger
+/targets  /reports  /health  /swagger  /auth
 ```
 
 **No CORS, and no token handling in JavaScript.** Every screen route lives under `/app` so a

@@ -33,6 +33,6 @@ public sealed partial class Seeder(SutoliTeesDbContext db, ILogger<Seeder> logge
         await SeedRosterAsync(cancellationToken);
 
         logger.LogInformation(
-            "No seed data is defined. GR-078 (volumes), GR-011 (login identifier), GR-073 (target figures) and GR-079 (money amount) are open.");
+            "No seed data is defined. GR-078 (volumes), GR-073 (target figures) and GR-079 (money amount) are open.");
     }
 }
