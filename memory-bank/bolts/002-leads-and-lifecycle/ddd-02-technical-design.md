@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:30:48Z'
+updated: '2026-12-23T13:43:19Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
@@ -482,6 +482,46 @@ database are outside its scope. **The scope rule keeps the tests apart.**
 ### Open after pass 4
 
 GR-066 (no customer endpoint), GR-068 (cross-script search, printing: AC9.5), GR-079 (default sort).
+
+## Pass 5: design reconciliation after the 2026-12-23 rulings
+
+Documentation only — no source code was read or modified. Follows the pass 5 reconciliation in
+`ddd-01-domain-model.md`. Where a design statement earlier in this file contradicts a ruling, the
+ruling governs; the contradicting statements are listed here so the implement stage of this pass
+knows what to change.
+
+### Design statements a ruling now supersedes
+
+| Section | Earlier design statement | Ruling | Design now |
+|---|---|---|---|
+| Pass 2, `MoveTo` step 3 | `LostReason` cleared on leaving `lost` | **GR-087** — ADR 0021 | Forward only; `won` and `lost` are terminal, so a lead never leaves `lost`. The reason-dropping path is deleted. The committed `a_lead_that_is_not_lost_carries_no_reason` test is rewritten to assert the terminal rule |
+| Pass 2, "Open" table | Any of the five stages to any of the five | **GR-087** — ADR 0021 | `new → contacted → quotation → won`, and any open stage → `lost`; a backward move or a move from `won`/`lost` is refused 422 naming `stage` |
+| Pass 2, "Who may move a lead" | A sales manager moving another's lead fails closed (404) | **GR-021** — ADR 0013 | `PATCH /leads/{id}/stage` is allowed to `owner`, `sales manager` (own team) and `salesperson` (own leads); an `operator` is denied 403 (ADR 0018). Scope is ADR 0012: owner all, manager their `manager` column team, else own |
+| Pass 1, scope | "The base rule applies to every role until GR-013 and GR-014 are ruled" | **GR-013, GR-014** — ADR 0012 | `VisibleTo` carries the three ADR 0012 branches |
+| Pass 1, `Lead.Create` | No `amount` parameter | **GR-056** — ADR 0019 | `leads.amount` is a nullable `decimal(18,2)` column while the lead is open; a move to `won` with no amount answers 422 naming `amount`; a `lost` lead carries no amount requirement |
+| Pass 1, `next_follow_up_date` | Blocked on SRS OQ-08 | **GR-067** — ADR 0020 | A nullable calendar date column set by the salesperson; when it passes with the lead open a manager notice is written (GR-053, one row per sales manager) |
+| Pass 3, `lead_owner_history` | Reason not stored; AC8.5 blocked | **GR-061** — ADR 0020 | Confirmed: new owner and moment only. The table needs no schema change. History is kept forever (GR-062) |
+| Pass 1, quantity | `int`, no check constraint (GR-046 open) | **GR-046 / GR-047** — ADR 0017 | A whole number of 1 or more, no maximum; the 100-piece gate reads `leads.quantity` as a whole |
+| Pass 4, `SearchAsync` / printing | Cross-script search and printing open (GR-068) | **GR-068 / GR-069** — ADR 0021 | Every free-text field accepts Bangla and English; search follows the existing collation; printing is the browser's print of a page; the interface is English only for now |
+| Pass 3, waiting lead | A lead with no owner not modelled | **GR-049** — ADR 0017 | A waiting lead is stored with no owner; `POST /leads` answers 201; the owner column becomes nullable for the waiting state |
+| Pass 2, endpoint set | No customer or notification endpoint yet | **GR-066** — ADR 0021 | Ten endpoints plus `GET /health`, nothing else; no customer, employee or notification endpoint |
+
+### Notices, follow-up and the seed (cited by ruling)
+
+- **Notices (GR-053, ADR 0020):** one `notifications` row per recipient — `id`, `employee_id`,
+  `lead_id` (nullable), `kind`, `body`, `created_at`, `read_at` (nullable); the client pulls on
+  load; marking read sets `read_at`; no delete. Written in the same transaction as the event; the
+  existing "notice is written after the commit" plan note for non-transactional callers stays as
+  it is.
+- **Seed (ADR 0022):** fictional and demo-shaped — one owner, one sales manager, five salespeople
+  (the first two by name order are senior), six operators split three and three across the shifts;
+  `example.com` addresses; the seeded leads, roster, leave and attendance replay the demo; each
+  seeded salesperson's target is ৳5,00,000 (ADR 0019, GR-073).
+
+### Open after pass 5
+
+GR-079 (default sort; page size ruled 20/100), GR-059, GR-088. The blocked criteria AC5.1, AC5.5,
+AC8.5 and AC9.5 are closed by ADR 0013, ADR 0020 and ADR 0021 as recorded in the model.
 
 ## The plan for later passes
 
