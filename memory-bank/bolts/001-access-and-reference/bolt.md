@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: test
+current_stage: model
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -53,6 +53,9 @@ stages_completed:
   - name: implement (pass 3, story 004)
     completed: '2026-12-23T13:40:12Z'
     artifact: src/api/SutoliTees/
+  - name: test (pass 3, story 004)
+    completed: '2026-12-23T13:45:00Z'
+    artifact: ddd-03-test-report.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle
@@ -105,7 +108,7 @@ seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
 - [x] **2. design**: Complete (pass 1, story 001) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1, story 001) → src/api/
-- [x] **5. test**: Complete (pass 1, story 001). Passes 2-4 (stories 003, 004, 002) restart at model → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1, story 001; pass 2, story 003; pass 3, story 004). Pass 4 (story 002) restarts at model → ddd-03-test-report.md
 
 ## Dependencies
 

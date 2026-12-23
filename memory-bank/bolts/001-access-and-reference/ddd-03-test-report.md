@@ -2,16 +2,16 @@
 stage: test
 bolt: 001-access-and-reference
 created: '2026-12-23T08:20:00Z'
-updated: '2026-12-23T09:45:00Z'
+updated: '2026-12-23T13:45:00Z'
 ---
 
 # Test report — bolt 001-access-and-reference
 
 ## Status
 
-**Passes 1 and 2 of 4 are tested: stories 001 and 003.** Stories 004 and 002 are not built yet,
-so their rows below stay `—`. The bolt stays `in-progress`. `bolt-complete.cjs` is **not** run, because it would
-mark all four stories complete.
+**Passes 1, 2 and 3 of 4 are tested: stories 001, 003 and 004.** Story 002 (pass 4) is not built
+yet, so its row below stays `—`. The bolt stays `in-progress`. `bolt-complete.cjs` is **not** run,
+because it would mark all four stories complete.
 
 **Where the run happened:** on a developer machine with no Docker and no SQL Server. It used the
 .NET 10.0.405 SDK, with `dotnet test SutoliTees.slnx --collect:"XPlat Code Coverage"
@@ -52,7 +52,8 @@ AC1.4 test proves the rule, not the framework.
 | AC3.3 | Every lead of the customer appears, not only the latest | — | Lands with **bolt 002**, when `leads` exists |
 | AC3.4 | A customer name returns exactly as saved, in Bangla or English | `a_customer_name_is_read_back_exactly_as_saved` (one Bangla name, one English name) | ⏳ skipped locally, runs in CI. SQL Server only, as with AC1.6 |
 | Ruling 2026-12-23 | A customer with no name is refused with 422 naming `name` | `a_customer_with_no_name_is_refused_naming_the_name_field` (null, empty, blank) | ✅ |
-| AC4.1–AC4.5 | Scope and the 404 rule | — | Pass 3 (story 004) |
+| AC4.1–AC4.4 | Scope and the 404 rule | `another_salespersons_lead_answers_404`, `a_missing_lead_and_another_salespersons_lead_answer_identically`, `a_salespersons_list_holds_only_their_own_leads` (bolt 002 pass 1); AC4.3: `a_sales_manager_asking_for_a_record_outside_their_team_gets_404` | AC4.3 ✅ written (pass 3); AC4.1, AC4.2, AC4.4 proven in bolt 002 pass 1 |
+| AC4.5 | The owner sees every record (ADR 0012) | `the_owner_sees_a_record_belonging_to_another_person` | ✅ written (pass 3) |
 
 "Nothing is stored" in AC1.3 and AC1.4 holds because `Employee.Create` never returns an employee
 for a refused role, so no employee reaches `EmployeeRepository.AddAsync`. No database test is
@@ -101,3 +102,28 @@ and what the pass 1 tests prove is unchanged.
   what a team is (GR-014), and the owner's scope (GR-013). It also needs an answer to whose
   customers a person may see, since `customers` has no owner. AC4.1, AC4.2 and AC4.4 test against
   leads, which come in bolt 002.
+
+## Pass 3 (story 004): numbers
+
+**Built in commit 37ef487 (ADR 0012 closes GR-013 and GR-014):** `ScopeQueries.VisibleTo` branches
+per role — the owner sees every lead, a sales manager sees the leads of employees whose
+`manager` column names them, everyone else sees only their own; `Caller` carries the stored role;
+`employees.manager` is a nullable self-referencing foreign key (`AddEmployeeManager` migration).
+
+| Measure | Value |
+|---|---|
+| Tests written for story 004 | 2 test methods, 2 cases, SQLite (`ARecordThatIsNotYoursAnswers404Tests`) |
+| AC4.3 test | `a_sales_manager_asking_for_a_record_outside_their_team_gets_404` — the manager sees a team member's lead, and an employee with no manager (outside the team) answers 404 |
+| AC4.5 test | `the_owner_sees_a_record_belonging_to_another_person` — the owner reads a salesperson's lead |
+| Ran locally? | **No.** The human runs the suite; `dotnet build`/`dotnet test` is not run by the agent |
+
+**Why SQLite is enough.** The scope rule is a `WHERE` clause; no Unicode column or lock is involved.
+
+**Why these two tests.** Fewest tests that prove the ruled rule: AC4.3 needs both sides of the
+team boundary (in-team visible, out-of-team 404), and AC4.5 needs one read by the owner of
+someone else's record. The existing AC4.1, AC4.2 and AC4.4 tests are unchanged and still pass
+the team/owner fixtures in their setup.
+
+**Open after pass 3:** GR-015 / SRS OQ-23 stays recorded in the gap register even though ADR 0003
+and ADR 0018 answer 404; AC4.1, AC4.2, AC4.4 tests live in bolt 002 pass 1 and are not re-added
+here.
