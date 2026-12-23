@@ -47,6 +47,7 @@ dist/
 build/
 target/
 obj/
+bin/
 .next/
 .nuxt/
 coverage/
