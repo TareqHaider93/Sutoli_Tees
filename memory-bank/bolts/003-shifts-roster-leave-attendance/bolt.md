@@ -13,7 +13,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T13:43:27Z'
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: model
     completed: '2026-12-23T13:45:00Z'
@@ -24,6 +24,9 @@ stages_completed:
   - name: adr
     completed: '2026-12-23T13:51:16Z'
     artifact: none
+  - name: implement
+    completed: '2026-12-23T14:06:21Z'
+    artifact: src/api/
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:
@@ -75,7 +78,7 @@ even mid-shift.**
 - [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0012–0022 → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
+- [x] **4. implement**: Complete (pass 1) → src/api/
 - [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies

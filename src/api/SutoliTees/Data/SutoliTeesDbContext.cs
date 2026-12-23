@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SutoliTees.Domain.Attendance;
 using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Employees;
+using SutoliTees.Domain.Leave;
 using SutoliTees.Domain.Leads;
+using SutoliTees.Domain.Roster;
+using SutoliTees.Domain.Shifts;
 
 namespace SutoliTees.Data;
 
@@ -41,6 +45,14 @@ public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> op
     public DbSet<Employee> Employees => Set<Employee>();
 
     public DbSet<Lead> Leads => Set<Lead>();
+
+    public DbSet<Shift> Shifts => Set<Shift>();
+
+    public DbSet<RosterEntry> RosterEntries => Set<RosterEntry>();
+
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+
+    public DbSet<Attendance> Attendance => Set<Attendance>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
