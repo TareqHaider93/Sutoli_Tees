@@ -41,6 +41,10 @@ decision changes.
 | [0016](0016-time-zones-and-the-calendar.md) | Dhaka display zone, UTC shift instants, the ISO roster week, `week=` and `month=` | Decided | GR-027, GR-028, GR-030, GR-033 |
 | [0017](0017-the-assignment-engine.md) | What "open" means, who is next, and how a lead moves | Decided | GR-035 … GR-047, GR-049 … GR-051 |
 | [0018](0018-status-codes-leave-and-attendance.md) | 404 for scope and 403 for a denied route; the four leave states; the check-in rules | Decided | GR-015, GR-018, GR-019, GR-022, GR-032, GR-034, GR-045, GR-052 |
+| [0019](0019-money-targets-and-reports.md) | `decimal(18,2)` and `৳`; the `targets` table; a lead counts in the month its stage last changed | Decided | GR-029, GR-056, GR-057, GR-058, GR-060, GR-071, GR-073, GR-074 |
+| [0020](0020-notices-history-and-follow-up.md) | One notice row per recipient, pulled on load; history is new owner and moment only, kept forever | Decided | GR-053, GR-061, GR-062, GR-064, GR-067 |
+| [0021](0021-the-api-surface-stage-transitions-and-language.md) | Ten endpoints and `/health`; forward-only stages, `won`/`lost` terminal; Bangla data, English UI | Decided | GR-065, GR-066, GR-068, GR-069, GR-070, GR-087 |
+| [0022](0022-the-seed-the-deployment-and-the-test-tooling.md) | Fictional demo-shaped seed; one Linux host with nginx; in-process `PeriodicTimer` worker; Playwright 1.66.1 | Decided | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
 ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0018 record human rulings given on 2026-12-23.

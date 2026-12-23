@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-22T00:00:00Z
-total_decisions: 11
+last_updated: 2026-12-23T00:00:00Z
+total_decisions: 22
 ---
 
 # Decision Index
@@ -20,8 +20,140 @@ That is the only way a decision changes.
 
 ## Decisions
 
-### ADR-0011: Sign-in is set up but not connected
+### ADR-0022: The seed, the deployment and the test tooling
 - **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md`
+- **Summary**: No mobile surface. One Linux host with nginx (TLS, static, `/api` proxy to Kestrel).
+  The per-minute worker is an in-process `BackgroundService` on a .NET `PeriodicTimer`, all under
+  one `docker compose up`. The seed is fictional and demo-shaped: 1 owner, 1 sales manager,
+  5 salespeople (2 senior — first two by name order), 6 operators split 3-and-3 across the shifts,
+  rostered Sunday–Thursday, `example.com` addresses. Playwright pinned at 1.66.1. Coverage figures,
+  story count, complexity-15 and duplication are illustrative, not gates. Closes **GR-005 … GR-009,
+  GR-024 … GR-026, GR-075 … GR-078**.
+- **Read when**: writing the seed, the compose file, the deployment plan, the worker, or the e2e suite.
+
+### ADR-0021: The API surface, legal stage transitions and language
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0021-the-api-surface-stage-transitions-and-language.md`
+- **Summary**: The ten endpoints of the brief plus `GET /health`; no customer, employee or
+  notification endpoint, and no customer screen. Stages move **forward only** — `new → contacted →
+  quotation → won`, any open stage → `lost`; `won` and `lost` are terminal. That rewrites the
+  committed `a_lead_that_is_not_lost_carries_no_reason` test and deletes `MoveTo`'s reason-dropping
+  path. Free-text fields accept Bangla and English; the interface is English only for now. Closes
+  **GR-065, GR-066, GR-068, GR-069, GR-070, GR-087**.
+- **Read when**: adding or removing an endpoint, changing `Lead.MoveTo`, writing a screen or a
+  label, or asserting on label text.
+
+### ADR-0020: Notices, ownership history, the follow-up date and the roster date
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0020-notices-history-and-follow-up.md`
+- **Summary**: A notice is one `notifications` row per recipient, pulled on load; marking read sets
+  `read_at`; no delete, no push. `lead_owner_history` stores the new owner and the moment only, and
+  is kept forever. `leads.next_follow_up_date` is an optional calendar date set by the salesperson;
+  a manager notice is written when it passes. `roster_entries` stores a calendar date. Closes
+  **GR-053, GR-061, GR-062, GR-064, GR-067**.
+- **Read when**: writing the `notifications` table, a notice on assignment or a missed deadline, a
+  `lead_owner_history` row, or the `roster_entries`/`next_follow_up_date` columns.
+
+### ADR-0019: Money, monthly targets and the report
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0019-money-targets-and-reports.md`
+- **Summary**: `leads.amount` is nullable while open and required before the stage becomes `won`.
+  Money is `decimal(18,2)`, banker's rounding, shown with the `৳` symbol. The `targets` table holds
+  one row per salesperson per month; the seed figure is ৳5,00,000 (seed data only). A lead counts in
+  the Dhaka month its stage last changed; first-contact speed is measured from assignment in working
+  hours; the lead list opens on all open leads. Closes **GR-029, GR-056, GR-057, GR-058, GR-060,
+  GR-071, GR-073, GR-074**.
+- **Read when**: adding an amount column, formatting money, building the target screen, or writing
+  the report query.
+
+### ADR-0018: Status codes, leave and attendance
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0018-status-codes-leave-and-attendance.md`
+- **Summary**: 404 for a record outside scope, 403 for a denied route, 401 with no credential, 422
+  for bad input, 409 for a duplicate. Four leave states are stored (`pending`, `approved`,
+  `refused`, `cancelled`) and only `approve` has a route. Check-in requires a roster entry covering a
+  running shift (else 422 `not_rostered_now`); the job closes a missed check-out. No owner override.
+  Exactly one owner, any number of sales managers; a manager notice goes to all of them. Closes
+  **GR-015, GR-018, GR-019, GR-022, GR-032, GR-034, GR-045, GR-052**.
+- **Read when**: choosing an HTTP status code, writing a leave or attendance route, or addressing a
+  manager notice.
+
+### ADR-0017: The assignment engine
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0017-the-assignment-engine.md`
+- **Summary**: Open is `new`, `contacted` or `quotation`. The 2-working-hour clock starts at
+  assignment and restarts on every move; a lead may move without limit; the next owner is the same
+  ordering minus the person who just lost it, computed at move time — and if nobody else is
+  eligible the lead waits with no owner and the manager is told. The tie-break reads the
+  `created_at` of the lead most recently received; never-held waits longest. Approving leave moves
+  nothing. The lead row is written first, then assignment, inside one `SERIALIZABLE` transaction;
+  `POST /leads` answers 201 when nobody is eligible. One shift per person per day; quantity is a
+  positive whole number; the 100-piece gate reads `leads.quantity` whole. Closes **GR-035 … GR-044,
+  GR-046, GR-047, GR-049 … GR-051**.
+- **Read when**: writing the eligibility query, the fewest-open count, the tie-break, `POST /leads`,
+  the per-minute reassignment, or the check-in that releases a waiting lead.
+
+### ADR-0016: Time zones and the calendar
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0016-time-zones-and-the-calendar.md`
+- **Summary**: Display zone is Asia/Dhaka; shift times are UTC instants (10:00–16:00 Dhaka is
+  04:00–10:00 UTC). The roster week is the ISO week, Monday 00:00–Sunday 23:59 Dhaka. `week=`
+  (`yyyy-MM-dd`, must be a Monday else 422 `not_a_monday`) and `month=` (`yyyy-MM`), both optional,
+  default to now in Dhaka. The per-minute job closes attendance at shift end (`away → out`),
+  idempotently, alongside `POST /attendance/check-out`. Closes **GR-027, GR-028, GR-030, GR-033**.
+- **Read when**: converting a timestamp, writing a `week=`/`month=` query, or closing attendance at
+  shift end.
+
+### ADR-0015: Keys, seniority and `customer_notes`
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0015-keys-seniority-and-customer-notes.md`
+- **Summary**: Every primary and foreign key is a GUID — the one exception being
+  `lead_owner_history`, whose key is an `int` sequence (amended 2026-12-23). `employees.is_senior`
+  is a boolean, meaningful for salespeople; the 100-piece gate reads `role = salesperson AND
+  isSenior`. The brief's ten tables become eleven with `customer_notes`. Closes (in part)
+  **GR-023, GR-054, GR-063**.
+- **Read when**: adding a table or key, writing the seniority gate, or reading a customer's history.
+
+### ADR-0014: Sign-in is connected
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0014-sign-in-connected.md`
+- **Summary**: Supersedes **ADR-0011**. Sign-in is connected and the login identifier is the
+  employee's email address, unique across employees. The mechanism stays JWT bearer, with the
+  password policy and failed-attempt count already in `Program.cs` ratified. Closes **GR-011** and
+  **GR-010** in part.
+- **Read when**: wiring sign-in, adding `UseAuthentication`/`[Authorize]`, or reading a caller
+  identity from a token claim.
+
+### ADR-0013: The role-to-action matrix
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0013-role-to-action-matrix.md`
+- **Summary**: The forty-cell role-to-action matrix over the ten endpoints: owner, sales manager
+  and salesperson may create a lead and an operator may not; a sales manager may move a stage for
+  their own team but not their own request; a salesperson and an operator read only their own
+  roster entries. Closes **GR-012, GR-016, GR-017, GR-020, GR-021**.
+- **Read when**: checking whether a role may call a route.
+
+### ADR-0012: Ownership scope — the owner and the team
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0012-ownership-scope-owner-and-team.md`
+- **Summary**: The `owner` sees every record; a manager's team is every employee whose nullable
+  self-referencing `manager` column names that manager. Closes **GR-013, GR-014**.
+- **Read when**: writing a scope query.
+
+### ADR-0011: Sign-in is set up but not connected — **Superseded by ADR-0014**
+- **Status**: Superseded by ADR-0014
 - **Date**: 2026-12-22
 - **Path**: `docs/adr/0011-auth-deferred.md`
 - **Summary**: ASP.NET Core Identity and JWT bearer packages, `Auth/`, `JwtOptions`,
@@ -160,10 +292,10 @@ If a developer reads only four before writing code, these are they:
 | **0003** | Scope in the data-access layer, and 404 rather than 403. Every query, every endpoint, every test with two users. |
 | **0002** + **0001** | UTC storage, Dhaka judging, Friday–Saturday weekend. Every timestamp, every date arithmetic, the deadline and the leave count. |
 | **0010** | The lock. The key rule's transaction, the job, and the tests that must run on SQL Server. |
-| **0011** | Auth is set up and not connected. Every endpoint is written open, and no code reads a caller identity from a claim. |
+| **0014** | Auth is connected. The login identifier is the email address, and a caller identity comes from a token claim. (Replaces 0011, now superseded.) |
 
 ## What no ADR decides
 
-`aidlc-docs/gap-register.md` holds every open question, 88 rows, 7 of them answered by the
-2026-12-22 rulings and **81 still open**. A `Decided` ADR is a human ruling or a value the brief
-states; an open `GR-nnn` is a blank. A blank is not permission to pick a value.
+`aidlc-docs/gap-register.md` holds every open question, 90 rows, **77 answered, 3 partially
+answered, 10 still open**. A `Decided` ADR is a human ruling or a value the brief states; an open
+`GR-nnn` is a blank. A blank is not permission to pick a value.
