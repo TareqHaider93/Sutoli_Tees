@@ -3,12 +3,12 @@ id: 006-web-and-e2e
 unit: 006-web-and-e2e
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories: []
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T14:07:00Z'
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 requires_bolts:
   - 001-access-and-reference
