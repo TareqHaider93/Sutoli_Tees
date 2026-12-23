@@ -157,6 +157,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddScoped<Seeder>();
 builder.Services.AddLeadEndpoints();
+builder.Services.AddLeaveRequestEndpoints();
 
 // ---- Pipeline ---------------------------------------------------------------
 
@@ -176,6 +177,7 @@ if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Swagger:E
 
 app.MapHealthEndpoints();
 app.MapLeadEndpoints();
+app.MapLeaveRequestEndpoints();
 
 // The document is written from the built application, so the routes above are the routes the
 // document describes. Nothing is seeded and no database is touched: the document is about the
