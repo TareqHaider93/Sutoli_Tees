@@ -1,6 +1,6 @@
 ---
 last_updated: 2026-12-23T00:00:00Z
-total_decisions: 22
+total_decisions: 24
 ---
 
 # Decision Index
@@ -19,6 +19,24 @@ That is the only way a decision changes.
 ---
 
 ## Decisions
+
+### ADR-0024: Deliverable paths, orders, the team name and the missing starter files
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0024-deliverables-and-paths.md`
+- **Summary**: No confirmed orders exist — the target counts won leads (GR-059). `SUBMISSION.md` names the repo
+  `TareqHaider93/Sutoli_Tees`. `_bmad/config.toml`'s `output_folder` is ratified as set. Business documents stay
+  flat `.md`; no `.xlsx` twins; no `.aidlc/`. Closes **GR-059, GR-081, GR-083, GR-084, GR-085, GR-086**.
+- **Read when**: placing a business document, writing `SUBMISSION.md`, or touching `_bmad/config.toml`.
+
+### ADR-0023: The sign-in route and the HttpOnly cookie
+- **Status**: Decided
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0023-sign-in-route-and-cookie.md`
+- **Summary**: The sign-in route is `POST /auth/login`, infrastructure like `/health`; guard rule 2 gains it at
+  source with a self-test case. The JWT is set in an HttpOnly, SameSite=Strict cookie; no JavaScript reads the
+  token; the JWT bearer scheme stays and reads the token from the cookie. Closes **GR-089, GR-090**.
+- **Read when**: wiring sign-in, the Angular interceptor, `Program.cs`'s pipeline, or guard rule 2.
 
 ### ADR-0022: The seed, the deployment and the test tooling
 - **Status**: Decided
@@ -296,6 +314,6 @@ If a developer reads only four before writing code, these are they:
 
 ## What no ADR decides
 
-`aidlc-docs/gap-register.md` holds every open question, 90 rows, **77 answered, 3 partially
-answered, 10 still open**. A `Decided` ADR is a human ruling or a value the brief states; an open
-`GR-nnn` is a blank. A blank is not permission to pick a value.
+`aidlc-docs/gap-register.md` holds every open question, 90 rows, **85 answered, 3 partially
+answered, 2 still open** (GR-080, GR-088 — neither blocks code). A `Decided` ADR is a human ruling or a value the
+brief states; an open `GR-nnn` is a blank. A blank is not permission to pick a value.

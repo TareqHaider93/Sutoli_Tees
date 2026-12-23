@@ -45,9 +45,11 @@ decision changes.
 | [0020](0020-notices-history-and-follow-up.md) | One notice row per recipient, pulled on load; history is new owner and moment only, kept forever | Decided | GR-053, GR-061, GR-062, GR-064, GR-067 |
 | [0021](0021-the-api-surface-stage-transitions-and-language.md) | Ten endpoints and `/health`; forward-only stages, `won`/`lost` terminal; Bangla data, English UI | Decided | GR-065, GR-066, GR-068, GR-069, GR-070, GR-087 |
 | [0022](0022-the-seed-the-deployment-and-the-test-tooling.md) | Fictional demo-shaped seed; one Linux host with nginx; in-process `PeriodicTimer` worker; Playwright 1.66.1 | Decided | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
+| [0023](0023-sign-in-route-and-cookie.md) | `POST /auth/login` is infrastructure; the JWT rides in an HttpOnly cookie | Decided | GR-089, GR-090 |
+| [0024](0024-deliverables-and-paths.md) | No confirmed orders; `SUBMISSION.md` names the repo; BMad path ratified; flat `.md` only; no `.aidlc/` | Decided | GR-059, GR-081, GR-083, GR-084, GR-085, GR-086 |
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
-ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0018 record human rulings given on 2026-12-23.
+ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0024 record human rulings given on 2026-12-23.
 
 **ADR-0004 and ADR-0010 are a pair.** 0004 decided the *requirement* — assignment runs inside a lock — and left the
 mechanism open. 0010 supplies the mechanism. Read both before writing the assignment transaction.
