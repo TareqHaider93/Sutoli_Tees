@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SutoliTees.Common;
 using SutoliTees.Data;
 
 namespace SutoliTees.Api.Tests;
@@ -26,6 +27,12 @@ namespace SutoliTees.Api.Tests;
 /// </remarks>
 public sealed class SqliteApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>
+    /// The clock the application reads. A test moves time with <see cref="FixedClock.Set"/>; it
+    /// never reads the wall clock (ADR 0002).
+    /// </summary>
+    public FixedClock Clock { get; } = new();
+
     private readonly string _databaseName = $"sutoli-tests-{Guid.NewGuid():N}";
 
     // A shared in-memory SQLite database is dropped when its last connection closes, and the
@@ -53,6 +60,16 @@ public sealed class SqliteApiFactory : WebApplicationFactory<Program>
             // never see each other's data.
             services.AddDbContext<SutoliTeesDbContext>(options =>
                 options.UseSqlite(ConnectionString));
+
+            // The injected clock (Common/Clock.cs) is replaced by a fixed one so a rule that
+            // reads "now" is provable at an exact instant.
+            var clockDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IClock));
+            if (clockDescriptor is not null)
+            {
+                services.Remove(clockDescriptor);
+            }
+
+            services.AddSingleton<IClock>(Clock);
         });
     }
 
