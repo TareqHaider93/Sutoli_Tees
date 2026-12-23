@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T09:52:01Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -23,11 +23,21 @@ last_updated: '2026-12-22T00:00:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 002-leads-and-lifecycle | 005, 006, 007, 008, 009 | planned | - |
+| 002-leads-and-lifecycle | 005, 006, 007, 008, 009 | in-progress | - |
 
 ## Execution History
 
-No bolt has started.
+- **2026-12-23T09:42:05Z**: 002-leads-and-lifecycle started - Stage 1: model. Pass 1 is story 005, with story 004's scope and
+  404 rule (bolt 001) built into `LeadRepository`. **Accepted exception (Kashfia, 2026-12-23):** bolt 002
+  requires bolt 001, which is not complete (story 002 waits on ADR 0011, story 004 on rulings). Built
+  at domain and repository level, no endpoint: `POST /leads` needs bolt 004's assignment.
+- **2026-12-23T09:45:19Z**: 002-leads-and-lifecycle stage-complete - model -> design
+- **2026-12-23T09:46:48Z**: 002-leads-and-lifecycle stage-complete - design -> adr (skipped, no ADR needed) -> implement.
+  Rulings recorded: GR-031, GR-055 answered; GR-079 page size answered, sort still open.
+- **2026-12-23T09:50:54Z**: 002-leads-and-lifecycle stage-complete - implement -> test. Reused the scaffold's
+  `PageQuery` (clamps out-of-range values) by ruling, instead of a new refusing type.
+- **2026-12-23T09:52:01Z**: 002-leads-and-lifecycle pass 1 test stage complete (story 005 and story 004). Unit 39/39;
+  API 3 new pass on SQLite, 1 SQL Server test skipped locally. Bolt stays in progress: stories 006-009 remain.
 
 ## Notes
 

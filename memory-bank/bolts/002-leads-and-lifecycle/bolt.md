@@ -3,7 +3,7 @@ id: 002-leads-and-lifecycle
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 005-a-lead-records-quantity-sizes-colours-and-deadline
   - 006-a-lead-moves-through-the-five-stages
@@ -11,10 +11,25 @@ stories:
   - 008-every-ownership-change-is-kept-in-history
   - 009-a-bangla-name-saves-searches-and-prints
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T09:42:05Z'
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: model
+    completed: '2026-12-23T09:45:19Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T09:46:48Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T09:46:48Z'
+    artifact: none
+  - name: implement
+    completed: '2026-12-23T09:50:54Z'
+    artifact: src/api/SutoliTees/
+  - name: test
+    completed: '2026-12-23T09:52:01Z'
+    artifact: ddd-03-test-report.md
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:

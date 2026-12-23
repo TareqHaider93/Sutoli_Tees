@@ -4,109 +4,130 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-23T09:42:43Z'
 ---
 
 # Domain model — bolt 002-leads-and-lifecycle
 
-**Planned, not written.** Nothing has been built. This file carries the headings the model stage
-will fill and, under each, what that stage must produce. No entity, attribute, table, endpoint,
-test name or number below is invented; where a value is open it names its `GR-nnn` / `SRS OQ-nn`.
+The ERD names tables and attributes only, and states no type, key or constraint. GR-054 owns the
+column design, so every column choice below is a proposal for this checkpoint.
 
-## Purpose
+## Pass 1: story 005, with story 004's scope
 
-State the lead and its lifecycle as a model: what a lead carries, which stages exist, when a reason
-is required, and what an ownership change leaves behind. The sources are
-`aidlc-docs/inception/application-design/erd.md` and `aidlc-docs/srs.md`; the ERD names tables and
-attribute names only and states no type anywhere, so **no column type, key, index, nullability or
-constraint is decided by the sources** — GR-054 owns the column design.
+**Scope:** story 005 (the lead's fields), and story 004's scope rule and 404 (bolt 001 pass 3's
+approved model), built into the lead's repository.
 
-## Bounded Contexts
+**Built at domain and repository level, with no endpoint**, as story 001 was. `POST /leads` must
+run bolt 004's assignment (SRS-046), which doesn't exist yet. `PATCH /leads/{id}/stage` is story
+006. The guard refuses `GET /leads/{id}`, which isn't one of the brief's ten endpoints (GR-066).
 
-The table will name the contexts this bolt touches and what each is responsible for. The source does
-not draw bounded contexts, so the stage must argue them from `erd.md`'s ten tables and state which
-of them this bolt owns — and say plainly that the ownership-change transaction is bolt 004's.
+**Accepted exception:** bolt 002 requires bolt 001, which is not complete. Recorded in both units'
+construction logs.
 
-| Context | Responsibility | In this bolt |
-|---|---|---|
-| — to be written at the model stage | — | — |
+### Rulings this pass rests on (Kashfia, 2026-12-23)
 
-Blocked on: GR-016 (who may create a lead, so the model's entry rule can be drawn), GR-013 (owner
-scope).
+| Gap | Ruling |
+|---|---|
+| GR-055 / SRS OQ-34: shape of sizes and colours | **Free text, one required field each.** The server checks that each is present, not what it says |
+| GR-031 / SRS OQ-36: deadline type | **A calendar date, judged in Asia/Dhaka** (ADR 0002). Not a timestamp |
+| GR-079 / SRS OQ-30: page size | **Default 20, maximum 100** |
 
-## Entities
+### Bounded Context
 
-`leads` and `lead_owner_history` — two of the ten tables the brief names, and the only two this bolt
-owns. A subsection per entity, carrying only the attributes `erd.md` states:
+**Sales (leads).** It uses **Access** (bolt 001) for `Caller` and the scope rule, and **Customers**
+(bolt 001 pass 2) for the customer a lead names. Assignment, the open-lead count and its lock are
+bolt 004's context, not this one's.
 
-- **`leads`** — `stage` (`new`, `contacted`, `quotation`, `won`, `lost`), `lost_reason` (required
-  only when the stage is lost), `quantity` (pieces), `sizes` (`~` shape not stated), `colours`
-  (`~` shape not stated), `deadline` (`~` date or date-time not stated), `next_follow_up_date`,
-  `first_contacted_at`, `value` (`~` amount in BDT, not stated in the brief). The lead also names a
-  customer and carries one owner — the relationships `erd.md` draws.
-- **`lead_owner_history`** — `changed_at` (stored in UTC, shown in Dhaka time). The ERD draws the
-  lead and the employee on each side of a change; whether the row records a **reason** for the move
-  and which of the two parties it names is ERD open question 15 / SRS OQ-38.
+### Entity: Lead
 
-No attribute beyond those is added. The money attribute's placement is GR-018 (ERD open question 11),
-its numeric type is GR-057 and its sign form is GR-058 — none of them is this stage's to decide.
+| Attribute | Meaning | Rule | Source |
+|---|---|---|---|
+| Identity | The lead's key | A `Guid`, like the employee and the customer | Pass 1 convention |
+| Customer | The customer who asked | **Required**, and must be a stored customer | AC5.1 "naming a customer"; ERD `customers ||--o{ leads` |
+| Record owner | The employee the lead currently belongs to | **Required**: one owner per open lead | ERD `employees ||--o{ leads`; AGENTS.md; ADR 0003 |
+| Quantity | Pieces asked for | **Required** (AC5.3). A whole number. No bound | SRS-002; GR-046 open |
+| Sizes | The sizes asked for, as written | **Required**, free text, Unicode | SRS-002; GR-055 ruling |
+| Colours | The colours asked for, as written | **Required**, free text, Unicode | SRS-002; GR-055 ruling |
+| Deadline | The date the client wants the order by | **Required** (AC5.4). A date, judged in Dhaka | SRS-002; GR-031 ruling |
 
-## Value Objects
+**Factory:** `Lead.Create(customer, owner, quantity, sizes, colours, deadline)` is the only way to
+make a lead. It answers 422, **naming every missing field in one answer** (SRS-089: "naming the bad
+fields"), and nothing is stored.
 
-The stage will name the value objects the model needs — the stage, at minimum, since a stage outside
-the five answers 422 naming the stage field and leaves the stage unchanged. The stage must also say
-what `sizes` and `colours` are **not**: a single text blob cannot be validated on the server, which
-is why the ERD leaves their shape open (ERD open question 1, SRS OQ-34).
+**Not in this pass:**
 
-## Domain Services
+| Attribute | Why not |
+|---|---|
+| `stage`, `lost_reason`, `first_contacted_at` | Stories 006 and 007. They arrive with a migration |
+| `next_follow_up_date` (AC5.5) | `Blocked: SRS OQ-08` / GR-067: meaning, setter and default not stated |
+| `value` | GR-018 / GR-056 / GR-057: where the amount lives and its type |
 
-The stage will name the services that hold a rule which is not an entity's own: the stage move, the
-lost-reason requirement, and the ownership-history append. It must state that the assignment
-decision, the open-lead count and the transaction around them belong to bolt 004 — this bolt writes
-the history row and does not choose the next owner.
+### The scope rule, applied to leads (story 004)
 
-Blocked on: GR-087 (which stage transitions are legal), GR-035 (which stages count as open, which
-bolt 004's ranking reads and bolt 005's report counts).
+From bolt 001 pass 3's approved model:
 
-## Domain Events
+- **Caller:** built from a stored employee. The role comes from the record, never from the client.
+- **The lead's record owner is what scope reads.** A lead is visible to its current owner.
+- **The base rule applies to every role** until GR-013 and GR-014 are ruled: own records only,
+  failing closed.
+- **Missing and not yours are the same *nothing*.** One place turns that into the 404.
 
-`erd.md` names no event and `architecture.md` adds none. The stage will state whether this bolt
-raises any at all. The in-app notice belongs to requirements 9, 10 and 11 and its mechanism is
-GR-053 — not this bolt's.
+### Invariants
 
-## Repository Interfaces
+1. A lead always has a customer, an owner, a quantity, sizes, colours and a deadline (AC5.1, AC5.3,
+   AC5.4).
+2. A rejected lead stores nothing (AC5.3, AC5.4).
+3. Sizes, colours and the deadline read back exactly as saved: no trimming, casing or normalising
+   (AC5.2). Free text keeps Bangla, so it needs a Unicode column. Story 009 covers names.
+4. The deadline is a date. A date is never compared with a timestamp without first converting the
+   timestamp to Dhaka time (GR-031 ruling, ADR 0002).
+5. Lookup and list are both filtered by the scope rule (AC4.1, AC4.2, AC4.4).
+6. A list page holds at most 100 leads, and 20 when no size is asked for (GR-079 ruling).
 
-The stage will write the read and write interfaces this bolt needs, with bolt 001's scope filter
-applied. The brief names two lead paths — `POST /leads` and `PATCH /leads/{id}/stage` — and **no
-read path for a lead by identifier and no path for editing quantity, sizes, colours or deadline**,
-so the interfaces for those are named by behaviour and their paths stay open.
+### Repository Interface: LeadRepository
 
-Blocked on: GR-079 (page size and default sort for the lead list).
+- **Add(lead):** stores a lead that passed the factory.
+- **FindVisible(identity, caller):** the lead, or *nothing* if it's missing or out of scope.
+- **ListVisible(caller, page, page size):** only visible leads, one page. **The order is not
+  ruled** (GR-079 asks about the default sort as well). Proposed here: earliest deadline first,
+  then identity, so pages are stable.
 
-## Ubiquitous Language
+### Ubiquitous Language
 
 | Term | Meaning | Not |
 |---|---|---|
-| — to be written at the model stage | — | — |
+| **Lead** | A customer's enquiry for T-shirts, owned by one employee | Not an order. The brief's "order" is a won lead's outcome, and no table is named for it |
+| **Record owner** | The employee a lead currently belongs to | **Not the `owner` role** (bolt 001 pass 3) |
+| **Deadline** | The client's date for the order | Not the 2-working-hour lead deadline of requirement 11. That's a time limit for first contact, owned by bolt 004 |
+| **Quantity** | Pieces in the enquiry, as a whole | Not a per-size count (GR-047 is open on how the 100-piece threshold reads it) |
 
-The stage fills this from the brief, `instructions.md` and the five stories. Every row's "Not"
-column exists to stop a near-miss word being used as if it were the same thing — for example
-"lost reason" is not "a note", and "open lead" is not yet a term with a definition (GR-035).
+### Story Coverage (pass 1)
 
-## Invariants Carried Forward
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC5.1 stored with all four | Factory, Add, invariant 1 | Built **without** the creator check: `Blocked: SRS OQ-40` / GR-016 stays open |
+| AC5.2 read back exactly | Add, FindVisible, invariant 3 | Built |
+| AC5.3 no quantity → 422 naming quantity | Factory, invariant 2 | Built |
+| AC5.4 no deadline → 422 naming deadline | Factory, invariant 2 | Built |
+| AC5.5 next follow-up date | — | 🚫 `Blocked: SRS OQ-08` |
+| AC4.1 another person's lead → 404 | FindVisible, scope rule | Built at repository level. The HTTP 404 arrives with story 006's PATCH |
+| AC4.2 identical answer for a missing lead | FindVisible, one not-found place | Built at repository level |
+| AC4.4 a list holds only one's own leads | ListVisible | Built |
+| AC4.3, AC4.5 | — | 🚫 GR-014, GR-013 |
 
-The stage will list the invariants that must survive into design and implementation:
+## Later passes (stories 006–009)
 
-- A lead holds exactly one stage and never two.
-- A lead moved to `lost` without a reason answers 422 naming the reason field, and the stage is
-  unchanged. The reason is required **only** for `lost`.
-- The moment a lead is first moved to `contacted` is recorded, so requirement 4's speed figure can
-  be measured.
-- Every ownership change appends a row to `lead_owner_history`, and the rows read back in the order
-  the changes happened. A lead keeps every owner it has had, not only the current one.
-- An ownership-change moment is stored in UTC — ADR 0002.
-- A name written in Bangla round-trips unchanged through saving, searching and printing — MR-4.
+These carry forward from the plan:
 
-Blocked on: GR-016 (who may create a lead), GR-018 (where the money amount lives), GR-035 (which
-stages count as open), GR-047 (whether the 100-piece threshold reads `quantity` as a whole or a
-per-size total), GR-087 (legal stage transitions).
+- **Story 006:** the five stages `new`, `contacted`, `quotation`, `won`, `lost`. A lead holds exactly
+  one. The first move to `contacted` records `first_contacted_at` (requirement 4). Legal transitions
+  are GR-087, and which stages count as open is GR-035.
+- **Story 007:** `lost` requires a reason, and no other stage does. Without one: 422 naming the
+  reason field, stage unchanged.
+- **Story 008:** every ownership change appends a `lead_owner_history` row, `changed_at` in UTC, read
+  back in order. Bolt 004 chooses the next owner; this bolt writes the row. Its columns are ERD open
+  question 15 / SRS OQ-38.
+- **Story 009:** a Bangla name round-trips through saving, searching and printing (MR-4).
+- **`POST /leads`:** when bolt 004's assignment exists. GR-016 (who may create a lead) still open.
+
+**Blocked on:** GR-013, GR-014, GR-016, GR-018, GR-035, GR-046, GR-047, GR-067, GR-087.

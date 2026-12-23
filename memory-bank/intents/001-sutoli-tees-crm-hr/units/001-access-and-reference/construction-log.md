@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T09:34:52Z'
+last_updated: '2026-12-23T09:52:01Z'
 ---
 
 # Construction Log: Access and Reference
@@ -53,6 +53,8 @@ last_updated: '2026-12-23T09:34:52Z'
 - **2026-12-23T09:33:28Z**: 001-access-and-reference pass 3 stage-complete (story 004) - model -> design
 - **2026-12-23T09:34:52Z**: 001-access-and-reference pass 3 paused after design (story 004), as planned.
   Implement and test move to bolt 002 with `LeadRepository`; AC4.3 and AC4.5 wait on GR-014 and GR-013.
+- **2026-12-23T09:42:05Z**: story 004 implementation moved into bolt 002 pass 1, with story 005 (Kashfia, 2026-12-23).
+- **2026-12-23T09:52:01Z**: story 004 AC4.1, AC4.2, AC4.4 built and tested in bolt 002 pass 1. AC4.3 and AC4.5 still blocked.
 
 ## Notes
 

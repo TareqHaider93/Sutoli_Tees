@@ -4,14 +4,14 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-23T09:45:58Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
 
-**Planned, not written.** Nothing has been built. Each section states what the design stage will
-produce and which open id blocks it. No endpoint shape, column type, status code or table beyond
-the sources is asserted here.
+**Pass 1 designed (story 005, with story 004's scope).** The sections after "The plan for later
+passes" are still the plan for stories 006 to 009: they state what a later design pass must produce
+and which open id blocks it.
 
 ## Purpose
 
@@ -20,6 +20,147 @@ validated and recorded, how the lost reason is enforced, how the history row is 
 the Bangla round-trip is preserved from saving through printing. The stack is fixed by ADR 0008 —
 .NET 10 minimal API, EF Core 10, SQL Server 2022 in Docker — and ADR 0011 leaves sign-in set up but
 not connected.
+
+## Pass 1: story 005, with story 004's scope
+
+Follows the approved model (`ddd-01-domain-model.md` pass 1) and bolt 001 pass 3's approved design.
+**No endpoint.**
+
+### Files
+
+| File | Holds |
+|---|---|
+| `Domain/Leads/Lead.cs` | The entity and its factory |
+| `Domain/Leads/LeadRepository.cs` | `AddAsync`, `GetVisibleAsync`, `ListVisibleAsync` |
+| `Domain/Access/Caller.cs` | Who is asking, built from a stored `Employee` |
+| `Domain/Access/ScopeQueries.cs` | `VisibleTo(caller)`, the only implementation of the scope rule |
+| `Data/Configurations/LeadConfiguration.cs` | The `leads` table |
+| `Data/SutoliTeesDbContext.cs` | `DbSet<Lead> Leads` |
+| `Data/Migrations/<stamp>_AddLeads.cs` | The migration |
+
+### Three changes from bolt 001 pass 3's design
+
+These keep to AGENTS.md's no-dead-code rule. Each part is added back when something needs it.
+
+1. **`Caller` holds the employee identity only, not the role.** Nothing reads the role until GR-013
+   or GR-014 is ruled. It is still built only by `Caller.Of(employee)`, so a bare `Guid` can't pose
+   as a caller.
+2. **No `IOwnedRecord` interface yet.** Leads are its only user. `VisibleTo` is written for leads,
+   and becomes generic when leave or attendance (unit 003) needs it. It's one shared piece then, not
+   a copy.
+3. **No separate `OrNotFound()`.** With no endpoint, it would have no caller. `GetVisibleAsync`
+   returns the lead or throws `ApiException.NotFound` itself. That makes it the one place a scoped
+   *nothing* becomes a 404. When unit 003 needs the same thing, it moves to `ScopeQueries`.
+
+### Lead factory
+
+`Lead.Create(Guid customerId, Guid ownerEmployeeId, int? quantity, string? sizes, string? colours,
+DateOnly? deadline)`
+
+- A nullable input means "not supplied", so the future `POST /leads` maps JSON straight onto it.
+- **One 422 naming every missing field.** It collects the errors, then throws once:
+
+| Field | Missing when | Code |
+|---|---|---|
+| `customerId` | `Guid.Empty` | `required` |
+| `quantity` | `null` | `required` |
+| `sizes` | null, empty or whitespace | `required` |
+| `colours` | null, empty or whitespace | `required` |
+| `deadline` | `null` | `required` |
+
+- **The record owner is not validated here.** Bolt 004's assignment supplies it, never the client.
+  It's still required: a non-null column with a foreign key.
+- Text is stored exactly as given: no trimming (invariant 3).
+- **Assumption, checked at implement:** `ApiException` can carry more than one error, because the
+  contract body is `{"errors":[...]}`. If it carries one, implement adds a many-error form there.
+  That's the only change to it.
+
+### Table `leads`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | `uniqueidentifier` | no | primary key |
+| `customer_id` | `uniqueidentifier` | no | FK → `customers.id`, **no cascade delete** |
+| `owner_id` | `uniqueidentifier` | no | FK → `employees.id`, no cascade delete. Property `OwnerEmployeeId`, so code never says a bare "owner" |
+| `quantity` | `int` | no | no check constraint (GR-046 open) |
+| `sizes` | `nvarchar(max)` | no | Unicode: free text may be Bangla |
+| `colours` | `nvarchar(max)` | no | Unicode |
+| `deadline` | `date` | no | `DateOnly`. GR-031 ruling |
+
+- **Index:** `ix_leads_owner_id_deadline` on (`owner_id`, `deadline`, `id`). It serves the scope
+  filter and the list order in one index.
+- **No cascade:** deleting a customer or an employee must never silently delete leads. No delete
+  path exists anyway.
+- This is the third of the ten tables in use. The guard counts them.
+
+### Scope and the 404
+
+- `VisibleTo(this IQueryable<Lead> q, Caller caller)` is
+  `q.Where(l => l.OwnerEmployeeId == caller.EmployeeId)`. It's the same rule for every role, failing
+  closed.
+- `GetVisibleAsync(Guid id, Caller caller)` is
+  `db.Leads.AsNoTracking().VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id)`, then
+  `?? throw ApiException.NotFound(...)`. It throws one message for both cases. **The message names
+  neither the lead nor its owner.**
+
+### Paging
+
+**Reuses the shared `PageQuery` and `PageResult<T>`** (`Common/PageResult.cs`, from the scaffold).
+They already hold the ruled default of 20 and maximum of 100. Changed at implement (Kashfia,
+2026-12-23): **out-of-range values are clamped, not refused.** One paging rule serves every list,
+and no second type is written.
+
+- `ListVisibleAsync(Caller caller, PageQuery page)`:
+  - query: `VisibleTo(caller)`, then `OrderBy(deadline).ThenBy(id)`, `Skip`/`Take`;
+  - returns `PageResult<Lead>`, which carries the items, page, size and total;
+  - the sort is the model's proposal, still open under GR-079.
+
+### Transactions
+
+Each write is one ordinary `SaveChanges`. The `SERIALIZABLE` assignment transaction (ADR 0010)
+wraps `POST /leads` when bolt 004 builds it. `AddAsync` doesn't open its own transaction, so it can
+run inside that one.
+
+### Security
+
+| Concern | Approach |
+|---|---|
+| Existence leak | One scoped query, one 404, one message |
+| Caller | Built from a stored employee. No HTTP parameter yet, since there's no endpoint |
+| Logging | No log line in this pass. Free-text fields are never logged (SRS-096) |
+
+### Tests (fewest that prove the rules)
+
+**Unit, `SutoliTees.Tests`:**
+
+| Rule | Test |
+|---|---|
+| AC5.3 | `a_lead_without_a_quantity_is_refused_naming_quantity` |
+| AC5.4 | `a_lead_without_a_deadline_is_refused_naming_deadline` |
+| GR-055 ruling: sizes and colours are required | `a_lead_without_sizes_or_colours_is_refused_naming_the_field`, a theory over a blank size and a blank colour |
+
+"No lead is stored" (AC5.3, AC5.4) holds by construction, because storing needs a `Lead` and the
+factory throws before one exists. No separate test.
+
+**Repository, `SutoliTees.Api.Tests`:**
+
+| Rule | Test | Database |
+|---|---|---|
+| AC5.2 | `a_leads_quantity_sizes_colours_and_deadline_read_back_exactly`, with Bangla colours | **SQL Server**: the Unicode trap |
+| AC4.1 | `another_salespersons_lead_answers_404` | SQLite if the existing test setup allows, otherwise SQL Server |
+| AC4.2 | `a_missing_lead_and_another_salespersons_lead_answer_identically`: same status, same errors | as AC4.1 |
+| AC4.4 | `a_salespersons_list_holds_only_their_own_leads` | as AC4.1 |
+
+That's seven test methods. The default and maximum are already proven by the scaffold's
+`PageQueryTests`. The scope tests run on SQLite if they can, so they also prove something
+on this machine. The rule is a `WHERE` clause, so SQLite doesn't hide anything here.
+
+### Open after pass 1
+
+GR-013, GR-014, GR-015 (built as 404), GR-016, GR-046, GR-067 / SRS OQ-08 (AC5.5), GR-079's default
+sort, and GR-066 (no read endpoint by identifier).
+
+## The plan for later passes
 
 ## Endpoints
 

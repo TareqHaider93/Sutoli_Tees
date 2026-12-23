@@ -190,3 +190,13 @@ Recorded because each was found by reading the config, not by running it.
 | memory-bank\intents\001-sutoli-tees-crm-hr\requirements.md | units-defined | construction | Intent has 6 units (0/6 complete) |
 
 ---
+
+## 2026-12-23T09:42:08.806Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-sutoli-tees-crm-hr\units\002-leads-and-lifecycle\unit-brief.md | stories-defined | in-progress | Unit has 1 bolts (0/1 complete) |
+
+---
