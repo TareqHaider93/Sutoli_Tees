@@ -2,90 +2,115 @@
 
 ## Status
 
-**Not run — nothing is built.** This bolt is `planned` and no stage has started. Every number below
-is a placeholder, and every test name is absent on purpose: a test name is written when the test
-exists, not before. `aidlc-docs/qa-checkpoints.md` carries 141 checkpoints, one per acceptance
-criterion, and every checkpoint must end up as a named test — the name of that test is the
-checkpoint's name.
-
-## The numbers
+**Run 2026-12-23 on the working tree.** Every number below is a measurement, taken with the
+`sutoli_tees-test` image against a copy of the tree at
+`C:\Users\BS-01220\AppData\Local\Temp\sutoli-final3-4d36e909`. Two compile fixes were applied **in that
+copy only** — `using System.Text;` in `OpenApiWriter.cs` and the `SutoliTees.` qualification in
+`Program.cs`. Both files are Tareq's, and `HEAD` does not compile without them.
 
 | Measure | Value |
 |---|---|
-| Stories implemented | — |
-| Acceptance criteria met | — |
-| Tests written | — |
-| Tests passing | — |
-| Tests failing | — |
-| API coverage | — |
-| Coverage target | 80% — a target, not a measurement |
+| Stories implemented | 5 of 5 — code written and running; the bolt is not closed |
+| Acceptance criteria with a test | 29 of 30; AC11.7 is not provable, and AC12.6 is proved only as far as the existing routes reach |
+| Tests written | 25 in this bolt's five unit files, 33 in its three API files |
+| Unit suite | 79 passed, 0 failed, 0 skipped (the whole project, not this bolt alone) |
+| This bolt's API classes | 33 passed, 0 failed, 0 skipped |
+| Full API suite | 48 passed, 8 skipped, 2 failed — 58 total |
+| Build, warnings as errors | 0 warnings, 0 errors, all three projects |
+| `dotnet format --verify-no-changes` | clean, all three projects |
+| `dotnet ef migrations has-pending-model-changes` | no changes |
+| `node scripts/guard-scope.mjs --all` | no drift |
+| `node scripts/guard-scope.mjs --selftest` | 17 cases, every rule bites |
+| API coverage | not measured — see "What was not run" |
 
-The coverage target is the module's own number from `aidlc-docs/qa-checkpoints.md` §6. **No coverage
-report has been produced, because nothing has been built or run.** Whether the targets are binding
-is GR-076.
+The 8 skips need `ConnectionStrings__Sutoli` and belong to bolts 001 and 002. The 2 failures are both
+in `OpenApiDocumentTests`, which is not this bolt's test:
+
+- `the_running_app_serves_its_api_docs` — `appsettings.Testing.json` sets `Swagger:Enabled` to
+  `false`, so the running app answers 404.
+- `the_committed_document_matches_the_generated_one` — `docs/api/openapi.yaml` does not exist.
+
+Both files are Tareq's. This bolt cannot close while they fail.
 
 ## The criteria, and the test that proves each
 
-Every acceptance criterion of this bolt's five stories. The Test column stays `—` until the test
-exists and is named after the criterion it proves.
+A test exists only where a rule or a criterion states the behaviour. A test that would still pass
+with the rule deleted is not written.
 
 | Criterion | Rule | Test |
 |---|---|---|
-| AC10.1 | A leave request naming its start and end is stored in the pending state | — |
-| AC10.2 | A pending leave request approved by an approver becomes approved — `Blocked: BRD OQ-30` | — |
-| AC10.3 | A pending leave request does **not** make its person absent, because only approved leave does | — |
-| AC10.4 | A leave request whose end is earlier than its start answers 422 naming the end field, and nothing is stored | — |
-| AC10.5 | An approved leave request makes its person absent for the working days it covers | — |
-| AC10.6 | A leave request asked for by someone outside that employee's scope answers 404 | — |
-| AC11.1 | A leave request covering a Friday and a Saturday counts neither day, because they are the weekend | — |
-| AC11.2 | A leave request covering only working days counts each working day once | — |
-| AC11.3 | A pending leave request leaves the person present | — |
-| AC11.4 | A refused leave request leaves the person present | — |
-| AC11.5 | A cancelled leave request leaves the person present — `Blocked: BRD OQ-31` | — |
-| AC11.6 | An approved leave request makes the person absent on a working day it covers | — |
-| AC11.7 | Approving leave moves none of that person's open leads — `Blocked: SRS OQ-31` | — |
-| AC12.1 | An employee who is not checked in stores an attendance record with the moment of check-in | — |
-| AC12.2 | A checked-in employee stores the moment of check-out on the same attendance record | — |
-| AC12.3 | An employee who has checked out while the shift is still running counts as away | — |
-| AC12.4 | An employee who has not checked in counts as away | — |
-| AC12.5 | A second check-in while already checked in is refused and no second record is stored — `Blocked: SRS OQ-12` / GR-052 | — |
-| AC12.6 | An employee asking for another person's attendance record gets 404 | — |
-| AC12.7 | An employee not rostered for a shift running now checks in under the roster rule — `Blocked: BRD OQ-32` | — |
-| AC13.1 | Exactly the two shifts exist: 10:00–16:00 and 16:00–22:00 | — |
-| AC13.2 | Reading the roster for a week states who works which day and which shift — `Blocked: SRS OQ-09` | — |
-| AC13.3 | A roster entry for a person with approved leave covering that day is refused and nothing is stored — `Blocked: BRD OQ-33` / GR-045 | — |
-| AC13.4 | A roster entry for a person with a **pending** leave request covering that day is accepted | — |
-| AC13.5 | A refused roster entry is a rejection, not a warning: no partial entry, and the roster is unchanged | — |
-| AC13.6 | A person outside the allowed scope asking for the roster gets the scope rule's answer — `Blocked: SRS OQ-25` / GR-012 | — |
-| AC14.1 | A second entry conflicting with an existing one for the same person is refused and no second entry is stored — `Blocked: SRS OQ-11` / GR-044 | — |
-| AC14.2 | A refusal for a conflict is a rejection, not a warning, and the existing entry is unchanged | — |
-| AC14.3 | An entry on a different day is accepted, so the refusal covers only the conflict | — |
-| AC14.4 | A refused roster entry answers with a status the module rules permit — `Blocked: BRD OQ-33` / GR-045 | — |
+| AC10.1 | A leave request naming its start and end is stored pending | `a_request_is_stored_in_the_pending_state` (API); `a_new_request_is_pending_and_carries_its_working_day_count` (unit) |
+| AC10.2 | A pending request approved by an approver becomes approved | `a_sales_manager_approves_a_pending_request`, `the_owner_approves_a_pending_request`, `an_owner_approving_their_own_request_is_refused` (API) |
+| AC10.3 | A pending request does not make its person absent | `the_owner_lists_their_own_pending_request` (API); `a_pending_request_does_not_make_the_person_absent` (unit) |
+| AC10.4 | An end earlier than its start answers 422 naming the end field, and nothing is stored | `an_end_earlier_than_the_start_answers_422_naming_the_end_field` (API); `an_end_earlier_than_the_start_is_refused_naming_the_end_field`, `a_missing_start_and_end_are_both_named_in_one_answer`, `an_end_on_the_start_day_is_accepted` (unit) |
+| AC10.5 | An approved request makes its person absent for the working days it covers | `an_entry_on_a_day_the_approved_leave_does_not_cover_is_accepted` (API); `an_approved_request_makes_the_person_absent` (unit) |
+| AC10.6 | A request asked for from outside that employee's scope answers 404 | `a_salesperson_approving_someone_elses_request_gets_404`, `a_missing_request_and_a_request_the_caller_may_not_see_answer_with_the_same_body`, `a_person_lists_only_their_own_requests` (API) |
+| AC11.1 | A request covering a Friday and a Saturday counts neither | `a_request_covering_friday_and_saturday_counts_neither`, `a_request_spanning_the_weekend_counts_only_the_working_days` (unit) |
+| AC11.2 | A request covering only working days counts each once | `a_request_covering_only_working_days_counts_each_once`, `a_request_for_one_working_day_counts_one` (unit) |
+| AC11.3 | A pending request leaves the person present | `a_person_with_pending_leave_that_day_is_accepted` (API); `a_pending_request_does_not_make_the_person_absent` (unit) |
+| AC11.4 | A refused request leaves the person present | `a_leave_state_other_than_approved_does_not_make_the_person_absent` (API, `refused`) |
+| AC11.5 | A cancelled request leaves the person present | `a_leave_state_other_than_approved_does_not_make_the_person_absent` (API, `cancelled`) |
+| AC11.6 | An approved request makes the person absent on a working day it covers | `an_approved_request_makes_the_person_absent` (unit) |
+| AC11.7 | Approving leave moves none of that person's open leads | **not provable** — GR-040 says it reassigns them and is blocked on GR-037 and GR-053; no assignment seam exists |
+| AC12.1 | A person who is not checked in stores an attendance record | `a_check_in_stores_an_attendance_record` (API); `a_check_in_stores_the_moment_in_utc_whatever_offset_it_arrives_in`, `a_person_who_has_not_checked_out_is_still_at_work` (unit) |
+| AC12.2 | The check-out is stored on the same record | `a_check_out_is_stored_on_the_same_record` (API); `the_check_out_is_stored_on_the_same_record_as_the_check_in` (unit) |
+| AC12.3 | A person who has checked out while the shift runs counts as away | `a_person_who_has_checked_out_is_away_even_while_the_shift_runs` (unit); `a_person_who_has_checked_out_can_check_in_again` (API) |
+| AC12.4 | A person who has not checked in counts as away | `a_check_out_with_no_open_check_in_is_refused` (API) |
+| AC12.5 | A second check-in is refused and no second record is stored | `a_second_check_in_while_checked_in_answers_409_and_stores_nothing` (API) |
+| AC12.6 | Asking for another person's attendance record answers 404 | `a_caller_we_do_not_know_answers_404_rather_than_creating_a_record` (API) — **partial.** The brief names no path that reads one attendance record, so the rule is reachable only through the two routes that exist: an unknown caller, and a check-out that finds no open record |
+| AC12.7 | A person not rostered for a running shift checks in | `a_check_in_stores_an_attendance_record` (API) — GR-034 rules that no roster entry is required, and the person in that test has none |
+| AC13.1 | Exactly the two shifts exist | `the_week_read_returns_exactly_the_two_shifts` (API) |
+| AC13.2 | The week read states who works which day and which shift | `the_week_read_states_who_works_which_day_and_which_shift`, `a_missing_week_reads_the_current_dhaka_week` (API); `TheRosterWeekRunsSundayToThursdayTests` (unit, 5 cases) |
+| AC13.3 | An entry for a person on approved leave that day is refused and nothing is stored | `a_person_on_approved_leave_that_day_is_refused_with_409_and_nothing_is_stored` (API) |
+| AC13.4 | An entry for a person with pending leave that day is accepted | `a_person_with_pending_leave_that_day_is_accepted` (API) |
+| AC13.5 | A refusal is a rejection: no partial entry, roster unchanged | `a_refusal_names_the_field_and_writes_no_partial_entry` (API) |
+| AC13.6 | A person outside the allowed scope asking for the roster gets the scope rule's answer | `an_operator_reads_the_whole_roster` (API) — GR-020 rules that every employee reads the whole roster |
+| AC14.1 | A second entry conflicting with an existing one is refused and none is stored | `the_same_person_in_both_shifts_on_one_date_is_refused_with_422`, `a_second_identical_entry_is_refused_with_422` (API) |
+| AC14.2 | A conflict refusal leaves the existing entry unchanged | `a_refused_second_shift_leaves_the_first_entry_unchanged` (API) |
+| AC14.3 | An entry on a different day is accepted | `the_same_person_on_a_different_day_is_accepted` (API) |
+| AC14.4 | A refused entry answers with a status the module rules permit | asserted in AC13.3 and AC14.1 — 409 and 422, both ruled by GR-045 |
+
+Four further API tests prove rules the criteria do not carry: `a_week_written_in_another_format_answers_422_naming_the_week_field`
+(GR-030), `the_week_read_returns_one_page_of_entries` and `the_leave_list_returns_one_page_of_requests`
+(GR-079), and `an_entry_for_an_employee_that_does_not_exist_answers_422_naming_the_field`
+(§Build item 8).
+
+## What was not run
+
+- **Coverage.** No coverage report was produced, so the 80% API target remains a target and not a
+  measurement. Whether the target is binding is GR-076.
+- **The SQL Server fixtures.** `SqlServerApiFactory` skips unless `ConnectionStrings__Sutoli` is set,
+  and it was not. The E03 tests ran on SQLite only.
+- **The .NET half of the commit gate.** `dotnet` is not on PATH on the machine these numbers were
+  taken on, so the pre-commit hook refuses any commit that stages this bolt's code, and the format and
+  build gates have not run against it through the hook. The hook's scope-guard step and secret scan
+  did run on the records that accompany this report. The `scope` CI job has not run — nothing has
+  been pushed.
 
 ## What the coverage will not cover
 
 - **The lock.** The check-in that releases a waiting lead takes bolt 004's `SERIALIZABLE` lock
-  (ADR 0010), so the release's concurrency test belongs to bolt 004. `SqlServerApiFactory` is
-  skipped unless `ConnectionStrings__Sutoli` is set; `SqliteApiFactory` serves the CRUD, validation,
-  422 and 404 majority here.
-- **SQLite's date handling.** `date` is a first-class type in SQL Server, which the roster and the
-  leave counting depend on. The schema under SQLite is built from the model with `EnsureCreated()`,
-  not from the migrations, so a date-boundary test that passes on SQLite has not proved a SQL Server
-  date rule.
-- **Anything a blocked criterion leaves undecided.** A criterion carrying `Blocked:` is a real
-  obligation with an unwritten body — not a criterion that may be skipped, and not one an agent
-  resolves.
-- **The refusal status codes.** AC13.3, AC14.1 and AC14.4 cannot assert a status code until GR-045
-  and GR-052 are answered; asserting one would be inventing a ruling.
+  (ADR 0010), so the release's concurrency test belongs to bolt 004. SQLite serialises writes, so a
+  concurrency test here would pass with no lock at all.
+- **SQLite's date handling.** The schema under SQLite is built from the model with `EnsureCreated()`,
+  not from the migration, so a date-boundary test that passes on SQLite has not proved a SQL Server
+  `date` rule. The migration itself is checked only by `has-pending-model-changes`.
+- **The `refused` and `cancelled` writers.** No endpoint writes those two states, because the scope
+  guard refuses `/refuse` and `/cancel` and has no skip flag. AC11.4 and AC11.5 are proved by storing
+  the state directly, which proves the absence rule and not a writer.
+- **The two proposed statuses.** Self-approval answers 403 and a check-out with no open check-in
+  answers 409; both are asserted, and both are proposals rather than rulings.
 
 ## Notes
 
 - **A test that would still pass with the business rule deleted is a test to delete.** `AGENTS.md`:
-  "Write the fewest tests that prove the business rules." Nothing is written to raise a number.
-- **Every test carries the criterion id in a comment above it** (`// AC11.1`) and is named after the
-  criterion it proves — `memory-bank/standards/coding-standards.md` §Testing.
+  "Write the fewest tests that prove the business rules." Nothing here exists to raise a number.
+- **Every test carries the criterion id in a comment above it** and is named after what it proves —
+  `memory-bank/standards/coding-standards.md` §Testing.
 - **AC11.3, AC11.4 and AC11.5 are a set, not three tests of one thing.** Together they prove that
-  only the approved state makes a person absent; any one of them alone would still pass with the
-  rule inverted to "any leave request makes a person absent".
-- **AC12.3 is the criterion bolt 004 reads.** A checked-out salesperson counts as away mid-shift, so
-  a test that only checks the end of the shift would pass with the mid-shift rule deleted.
+  only the approved state makes a person absent; any one alone would still pass with the rule
+  inverted to "any leave request makes a person absent".
+- **AC12.3 is the criterion bolt 004 reads.** A checked-out salesperson counts as away mid-shift, so a
+  test that only checked the end of the shift would pass with the mid-shift rule deleted.
+- **The leave-list page test asserts the count and not the order.** GR-079's two rulings of
+  2026-12-23 disagree on the default sort, and no agent picks between them.

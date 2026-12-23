@@ -1,10 +1,11 @@
 # AI-DLC state — Sutoli_Tees
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 **Seven human rulings were given on 2026-12-22** and are recorded in the documents that own them. `aidlc-docs/a2-answers.md` is still absent and no agent may create it; the rulings live in `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11, `brd.md` §6 and `prd.md` §7.
-**Thirty-three more were ruled by Rakibul on 2026-12-23** for E03 and E05, each recorded in its own `Status` cell in `aidlc-docs/gap-register.md` with the date and the document that carries it.
-**48 of the 88 questions in `aidlc-docs/gap-register.md` are still unanswered.**
+**Thirty-three more were ruled by Rakibul on 2026-12-23** for E03 and E05, each recorded in its own `Status` cell in `aidlc-docs/gap-register.md` with the date and the document that carries it. Two more were ruled by Kashfia the same day (GR-031, GR-055).
+**The handoff gate was checked on 2026-12-23 by Rakibul, developer** — `aidlc-docs/audit.md` §"The handoff gate is checked; Act 2 may start".
+**46 of the 88 questions in `aidlc-docs/gap-register.md` are still unanswered.**
 
 ---
 
@@ -16,9 +17,9 @@ Last updated: 2026-12-22
 | 1 — BMad | A2 Analysis | ✅ done — the brief and `instructions.md` ingested into `aidlc-docs/notes/` |
 | 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 11 ADRs and 5 design diagrams. The Excel twins and the manual QA files are missing. |
 | 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 88 questions. **Seven were answered by human rulings on 2026-12-22** (GR-001…004, GR-048, GR-072, GR-082) and **thirty-three by Rakibul on 2026-12-23** (GR-012, GR-013, GR-015, GR-017, GR-018, GR-020, GR-023…030, GR-033…035, GR-040, GR-044, GR-045, GR-050…052, GR-054, GR-056…058, GR-060, GR-064, GR-071, GR-073, GR-078, GR-079); 48 remain `open` |
-| — | Handoff gate | ⬜ not checked — Act 2 may not start. **The stack, the layout, the lock and the `You decide` item are now ruled, and the third required diagram now exists**; the E04 blockers (GR-027, GR-036, GR-037, GR-049, GR-053) are not |
+| — | Handoff gate | ✅ checked 2026-12-23 by Rakibul, developer — all four conditions of `aidlc-docs/audit.md` step 4 met; GR-085, GR-084, the method contradiction and the E04 blockers (GR-036, GR-037, GR-049, GR-053) accepted as open risks. **Act 2 may start.** |
 | 2 — Construction | B1 Inception | ✅ scaffold written 2026-12-22 — `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`, `docker-compose.yml`, `Makefile`, `.env.example`, the lint gate and CI. **It carries no business rule and no `DbSet`, so it could be written while the handoff gate was open.** Nothing has been built, installed, run or committed. |
-| 2 — Construction | B2 Construction | ⬜ not started — no business code may be written before the plan and design are approved |
+| 2 — Construction | B2 Construction | 🟡 started 2026-12-23 — bolts `001` and `002` are `in-progress`. Bolt `003` may start before `001` is `complete`, by the ruling of 2026-12-23 in `aidlc-docs/audit.md` |
 | 2 — Construction | B3 Operations | ⬜ not started |
 
 `instructions.md` §Plan before code: "Code starts after the plan and design are approved."
@@ -143,11 +144,13 @@ Checked on disk 2026-12-22. None of these exists in any form.
 
 ## Open items
 
-48 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
+46 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
 2026-12-22**: GR-001…GR-004 (the stack and layout — ADR-0008, ADR-0009), GR-048 (the lock — ADR-0010), GR-072 (the
 `You decide` item — `srs.md` §11) and GR-082 (the tool folders — `audit.md`). **Thirty-three more were answered by
-Rakibul on 2026-12-23** for E03 and E05; each is recorded in its own `Status` cell with the ruling date and the
-document that carries it. The rows below are what still blocks the most work per answer.
+Rakibul on 2026-12-23** for E03 and E05, and **two by Kashfia** the same day (GR-031, GR-055); each is recorded in
+its own `Status` cell with the ruling date and the document that carries it. The rows below are what still blocks
+the most work per answer. **Accepting a row at the handoff gate does not answer it** — GR-085, GR-084, GR-036, GR-037,
+GR-049 and GR-053 are accepted as open risks and remain `open`.
 
 | ID | Question | What it blocks |
 |---|---|---|
@@ -297,11 +300,11 @@ Recorded from Rakibul's E03 / E05 session on 2026-12-23. Nothing here closes a g
 
 | # | Item | Evidence |
 |---|---|---|
-| 1 | The handoff gate is not checked. | `aidlc-docs/audit.md` §"Next human actions" step 4 — "Until step 4 passes, no code may be written." |
-| 2 | The Excel twins are absent. | No `.xlsx` file exists under `aidlc-docs/`. |
-| 3 | **GR-085** — the AI-DLC rules are absent. | `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md` does not exist, and `AGENTS.md` forbids borrowing another project's copy. |
-| 4 | The method contradicts itself. | `docs/work-distribution.md` §6a tells each developer to run `npx specsmd@latest install` and start a bolt; `aidlc-docs/audit.md` records that the tool the paper names is AWS AI-DLC, not SpecsMD. |
-| 5 | Bolt `003` cannot start. | `memory-bank/bolts/003-shifts-roster-leave-attendance/bolt.md` — `status: planned`, `requires_bolts: [001-access-and-reference]`, `blocks: true`; `001` is itself `planned`. |
+| 1 | ~~The handoff gate is not checked.~~ **Resolved 2026-12-23** — checked by Rakibul, developer. | `aidlc-docs/audit.md` §"The handoff gate is checked; Act 2 may start". |
+| 2 | ~~The Excel twins are absent.~~ **Accepted at the gate 2026-12-23** — GR-084 stays `open`. | No `.xlsx` file exists under `aidlc-docs/`. |
+| 3 | ~~**GR-085** — the AI-DLC rules are absent.~~ **Accepted at the gate 2026-12-23** — stays `open`. | `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md` does not exist, and `AGENTS.md` forbids borrowing another project's copy. |
+| 4 | ~~The method contradicts itself.~~ **Accepted at the gate 2026-12-23.** | `docs/work-distribution.md` §6a tells each developer to run `npx specsmd@latest install` and start a bolt; `aidlc-docs/audit.md` records that the tool the paper names is AWS AI-DLC, not SpecsMD. |
+| 5 | ~~Bolt `003` cannot start.~~ **Overruled 2026-12-23** — `003` may start before `001` is `complete`. | `memory-bank/bolts/003-shifts-roster-leave-attendance/bolt.md` — `requires_bolts: [001-access-and-reference]`, `blocks: true`; `docs/work-distribution.md:56` is superseded for `003` by the audit entry. |
 | 6 | The seam E03 codes against does not exist. | `ILeadAssignmentService` appears nowhere under `src/`; `docs/work-distribution.md` assigns it to Tareq. |
 | 7 | **GR-018** is not buildable. | `scripts/guard-scope.mjs` `ALLOWED_ROUTES` carries neither `/leave-requests/{id}/refuse` nor `/cancel`, and the guard has no skip flag. |
 
@@ -352,3 +355,110 @@ than by mocking the system time, which `Substitute.For<IClock>()` gives without 
 
 **Not verifiable in this session:** this machine has no .NET SDK and no `make`, so nothing under `src/` can be
 compiled or run here. The scaffold's four existing test files are unrun on this machine for the same reason.
+
+---
+
+## Awaiting Rakibul — two paths, neither taken, 2026-12-23
+
+Development was requested again on 2026-12-23. **Path 1 was chosen and answered the same day** — see
+§"Path 1 answered, 2026-12-23" below. This section is kept as the record of what was asked.
+
+**Path 1 — open the gate.** Three items, and all three were a human's to give:
+
+1. The approver's name and role, and the date, for `aidlc-docs/audit.md` §"Next human actions" step 4.
+2. Which open items are accepted as-is at the gate: **GR-085** (the absent `.aidlc/` rules), **GR-084** (the `.xlsx`
+   twins), the SpecsMD contradiction, and the E04 blockers **GR-036, GR-037, GR-049, GR-053**.
+3. Whether bolt `003` may start before bolt `001` is `complete`. `docs/work-distribution.md:56` says it may not, so
+   this is a second ruling and not part of the gate.
+
+With those, bolt `003` starts: the entities and configurations for `shifts`, `roster_entries`, `leave_requests` and
+`attendance`, the six routes, and one test per acceptance criterion.
+
+**Path 2 — proceed with mock data only.** This does not open the gate and does not start a bolt. It is limited to
+`src/tests/`, which is test code and not business code. Its own limit stands: the double substitutes
+`ILeadAssignmentService`, so it cannot be written before Tareq's interface exists — see the request above. What can
+be written without it is fixture data for the four E03 tables, and the `IClock` substitute the Dhaka boundary tests
+need.
+
+**State at the time of writing:** bolt `001` is `in-progress` at stage `design` with `completed: null`; bolt `002` is
+`in-progress` at stage `test`; bolts `003`, `004`, `005` and `006` are `planned`. The merge `57e178e` is committed and
+the working tree is clean. `src/api/SutoliTees/Domain/Assignment` does not exist.
+
+### Path 1 answered, 2026-12-23 — the gate is open
+
+Rakibul chose **Path 1** on 2026-12-23 and gave all three items the same day. The gate is recorded in
+`aidlc-docs/audit.md` §"The handoff gate is checked; Act 2 may start".
+
+| Item | Given |
+|---|---|
+| Approver | **Rakibul, developer**, **2026-12-23** |
+| Open items accepted at the gate | **All of them** — GR-085, GR-084, the SpecsMD contradiction, GR-036, GR-037, GR-049, GR-053. Each stays `open` in the register; accepting a row at the gate does not answer it |
+| Bolt `003` before bolt `001` | **Yes** — `docs/work-distribution.md:56` is superseded for bolt `003` |
+
+**What was checked so the answer is quick.** The mechanical conditions of `aidlc-docs/audit.md` step 4 were verified
+on 2026-12-23:
+
+- **The story files and the QA checkpoints exist.** 24 stories under `aidlc-docs/stories/`, and
+  `aidlc-docs/qa-checkpoints.md`.
+- **No `<...>` template line survives.** Every angle-bracket match in `aidlc-docs/` is either a Mermaid `<br/>`
+  label inside a diagram, or a C# generic in prose such as `Substitute.For<IClock>()`. None is an unanswered
+  placeholder.
+- **Every business document names its BMad agent.** The only two `.md` files under `aidlc-docs/` without a
+  `BMAD agent:` line are `audit.md` and `gap-register.md`, which are the AI-DLC working log and the consolidation
+  register rather than business documents in the requirements-through-stories chain.
+
+**All four conditions of step 4 are met**, the last one by acceptance rather than by answer.
+
+**Still true after the gate, and not covered by it:**
+
+- `src/api/SutoliTees/Domain/Assignment` does not exist, so the check-in half of bolt `003` has no seam to call.
+- `scripts/guard-scope.mjs` still refuses `/leave-requests/{id}/refuse` and `/leave-requests/{id}/cancel`; GR-018 is
+  answered but not buildable, and the endpoint count 10 → 12 needs its own ruling.
+
+---
+
+## Awaiting Tareq — what bolt 003 needs before it can close, 2026-12-23
+
+Bolt `003`'s code, tests, model and design are written and its own tests pass. **The bolt cannot be
+closed by its owner**, because every item below is in a file `docs/work-distribution.md` gives to
+someone else. None is edited here; each is a request.
+
+| # | File | What is wrong | What it blocks |
+|---|---|---|---|
+| 1 | `src/api/SutoliTees/OpenApiWriter.cs:95` | `Encoding` does not resolve — the file has no `using System.Text;` | **The whole solution does not compile on a clean checkout of `57e178e`.** `make openapi`, `make test-api` and `make test` all fail before any business test runs |
+| 2 | `src/api/SutoliTees/Program.cs:185` | `OpenApiWriter` does not resolve — the call needs the `SutoliTees.` qualification | The same. With both fixed, `dotnet run --project src/api/SutoliTees -- openapi` writes the document and exits 0 |
+| 3 | `docs/api/openapi.yaml` | The file does not exist | `OpenApiDocumentTests.the_committed_document_matches_the_generated_one` fails; the scope guard prints a note on every route file |
+| 4 | `src/api/SutoliTees/appsettings.Testing.json` | `Swagger:Enabled` is `false`, while `appsettings.json` sets it to `true` | `OpenApiDocumentTests.the_running_app_serves_its_api_docs` answers 404 instead of 200 |
+| 5 | `SutoliTees.slnx` | The solution resolves to **no projects**. Its three projects sit inside two levels of solution folders, and this SDK lists none of them: `dotnet sln SutoliTees.slnx list` prints `No projects found in the solution.`, while the same three projects in a solution with one folder level list all three | `dotnet test SutoliTees.slnx` — the test image's own entrypoint, so `make test` and the checker's command — runs no project and **exits 0**. `dotnet format SutoliTees.slnx --verify-no-changes` passes having checked nothing. `dotnet build SutoliTees.slnx --warnaserror` fails with `Unable to find a project to restore!`. The Dockerfile's `dotnet restore SutoliTees.slnx` restores nothing |
+| 6 | `src/api/SutoliTees/Program.cs` | The working tree carries this bolt's three registrations — `AddLeaveRequestEndpoints`, `AddAttendanceEndpoints`, `AddRosterEndpoints`, and the three `Map…` calls beside the existing ones | The file is Tareq's. `docs/work-distribution.md:154` asks for the registration request to be written here and taken by him, so the commit is his or needs his sign-off |
+| 7 | `src/api/SutoliTees/Data/SutoliTeesDbContext.cs` | The working tree carries `Shifts`, `RosterEntries` and `LeaveRequests` | The file is Kashfia's, and `docs/work-distribution.md:151` lets each owner add their own `DbSet` in their own commit — so these three belong in a commit of this bolt's own, never in one that also adds another person's |
+
+**No .NET SDK is on PATH on this machine, and `make` is absent.** With `.githooks/pre-commit` active, a
+commit that stages anything under `src/api` or `src/tests`, or any `.cs` file, is refused with
+`dotnet is not on PATH. The .NET gate cannot run, so the commit is refused. Run 'make lint' in Docker
+instead, or install the SDK.` The hook has no skip flag and `--no-verify` is not an option, so this
+bolt's code and tests stay in the working tree until an SDK is on PATH **and** item 5 is fixed.
+
+**Verified on 2026-12-23, in a throwaway copy with items 1 and 2 applied there only.** The workspace
+is untouched. `dotnet run --project src/api/SutoliTees -- openapi` then wrote a 523-line
+`docs/api/openapi.yaml` describing `/attendance/check-in`, `/attendance/check-out`, `/health`,
+`/leave-requests`, `/leave-requests/{id}/approve`, `/roster` and `/roster-entries`. The document was
+**not** copied into the repository: the file is Tareq's and he regenerates it with `make openapi`.
+
+**The other three API developers are blocked by items 1 and 2 as well.** A clean clone of `main`
+cannot build the API project.
+
+## Awaiting a human — what bolt 003's code already assumes, 2026-12-23
+
+Each row is a value no ruling supplies. The code carries it as a proposal and says so in a comment;
+none is recorded as decided.
+
+| # | Question | What the code does today |
+|---|---|---|
+| 1 | With what status does a self-approval attempt answer? GR-017 forbids it and names no status | 403, marked as a proposal |
+| 2 | With what status does a check-out with no open check-in answer? No ruling | 409, marked as a proposal |
+| 3 | With what status does a roster write by a role that may not write answer? GR-020 and GR-012 restrict writing to the owner and the sales manager; no status is ruled | Not enforced; the endpoint records the rule in a comment |
+| 4 | Is `roster_entries.weekday` stored as an integer or as its source spelling? GR-054 convention 5 says enums are never integers; GR-064 rules the shape, not the type | `int`, through EF Core's `DayOfWeek` mapping |
+| 5 | Is the primary key a surrogate integer or a `Guid`? GR-054 convention 1 says integer; bolt 001's dated design and this bolt's migration use `Guid` | `Guid`, matching bolt 001 |
+| 6 | GR-054's dated sign-off on this bolt's four tables | Not given; `SutoliTeesDbContext.cs` says so |
+| 7 | GR-079's default sort — two rulings of 2026-12-23 disagree | `GET /leave-requests` orders by start date descending; `GET /roster` by weekday, employee id and entry id |

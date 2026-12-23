@@ -111,3 +111,8 @@ even mid-shift.**
 - **Who may approve leave, and who may read the whole roster, are not stated** — BRD OQ-30 and
   SRS OQ-25 / GR-012. Whether approving leave reassigns that person's open leads is SRS OQ-31, and
   whether an employee may check in when not rostered is BRD OQ-32.
+- **Where the work stands on 2026-12-23.** The three stage artifacts and the code exist, and the
+  measurements are in `ddd-03-test-report.md`. The frontmatter above still reads `planned` because
+  `status`, `started`, `current_stage`, `stages_completed` and the stories' `status` are written by
+  `bolt-start` and `bolt-complete.cjs` and by no hand, and `.specsmd/` is not in this repository.
+  What the bolt cannot close on is listed in `aidlc-docs/aidlc-state.md` §"Awaiting Tareq".

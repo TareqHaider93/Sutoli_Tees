@@ -377,3 +377,49 @@ design are approved."
 
 **The scaffold is not business code.** Root tooling, the solution, the Docker files and the test projects carry no rule
 from the brief, so they may be written while step 4 is open. Any file that encodes a business rule may not.
+
+---
+
+## 2026-12-23 — The handoff gate is checked; Act 2 may start
+
+Step 4 of §"Next human actions" is **done**. The approver is **Rakibul, developer**, on **2026-12-23**.
+
+### The four conditions of step 4
+
+| Condition | Result |
+|---|---|
+| The story files and the QA checkpoints exist | ✅ 24 files under `aidlc-docs/stories/`, and `aidlc-docs/qa-checkpoints.md` |
+| Every business document names its BMad agent | ✅ The only `.md` files under `aidlc-docs/` without a `BMAD agent:` line are `audit.md` and `gap-register.md`, which are this log and the consolidation register, not documents in the requirements-through-stories chain |
+| No `<...>` template line survives | ✅ Every angle-bracket match under `aidlc-docs/` is a Mermaid `<br/>` label or a C# generic in prose |
+| The blocking questions above have a human answer | ✅ Accepted as-is by the approver — see the list below |
+
+### What the approver accepted as-is
+
+**All of them.** None is answered by this entry; each is accepted as an open risk at the gate.
+
+- **GR-085** — the AI-DLC rules are absent. No `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md` exists, and
+  `AGENTS.md` forbids borrowing another project's copy.
+- **GR-084** — the `.xlsx` twins of the business documents are not written.
+- **The method contradiction** — `docs/work-distribution.md` §6a says to install SpecsMD and run a bolt;
+  `aidlc-docs/audit.md` records that the tool the paper names is AWS AI-DLC.
+- **GR-036, GR-037, GR-049, GR-053** — the E04 blockers: the 2-hour clock's start point, "the next eligible
+  salesperson", the status code when nobody is eligible, and the notice mechanism.
+
+### A second ruling — bolt 003 may start before bolt 001 is complete
+
+`docs/work-distribution.md:56` says bolt `003` may start only when bolt `001` is `complete`, and `001` is
+`in-progress` at stage `design` with `completed: null`. **The approver ruled on 2026-12-23 that `003` may start
+anyway.** That line of `docs/work-distribution.md` is superseded for bolt `003` by this entry.
+
+### What this entry does not do
+
+- It does not close a single row of `aidlc-docs/gap-register.md`. Every accepted item stays `open`.
+- It does not connect sign-in. §Build item 7 stays unsatisfied — `docs/adr/0011-auth-deferred.md`.
+- It does not change the scope guard. GR-018's `/refuse` and `/cancel` routes are still refused at commit time.
+- It does not make `ILeadAssignmentService` exist. The check-in half of bolt `003` has no seam to call.
+
+### Recorded as given, with one observation
+
+The approver named is the developer whose bolts the gate releases, and not a separate approver. This entry records
+what was given; it does not judge whether that satisfies `instructions.md` §Plan before code. A reader who needs a
+second name should treat this as the place to add it.
