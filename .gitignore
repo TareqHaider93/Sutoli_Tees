@@ -30,6 +30,12 @@ _bmad-output/
 .windsurf/
 .puku-cli/
 
+# graphify knowledge graph — generated per machine by `graphify update .` or the post-commit
+# hook. It is a local index, not source: graph.json is rewritten whole on every build, so
+# committing it would put a multi-megabyte diff in every pull request. Each developer rebuilds
+# it once after cloning; the rules for using it live in the `## graphify` section of AGENTS.md.
+graphify-out/
+
 # Dependencies
 node_modules/
 vendor/
