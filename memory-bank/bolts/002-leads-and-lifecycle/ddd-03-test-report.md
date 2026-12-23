@@ -111,6 +111,37 @@ no SQL Server.
 - **The owner change and its row committing together.** That's one `SaveChanges`; bolt 004's lock
   tests prove the transaction on SQL Server (ADR 0010).
 
+## Pass 4 run (2026-12-23): story 009
+
+Bangla from saving to searching, at repository level (no customer endpoint, GR-066). Run on a machine
+with no SQL Server, **so this story's three most important tests have not run yet.**
+
+| Measure | Value |
+|---|---|
+| Tests written | 5 methods: 3 SQL Server, 2 SQLite. AC9.1 reuses story 003's test, relabelled |
+| Unit, `SutoliTees.Tests` | **54 / 54 pass** (none new) |
+| API, `SutoliTees.Api.Tests` | **15 pass** (2 new), **8 skipped** (SQL Server, 3 new), **2 fail**: B4, the scaffold's docs tests |
+| Coverage, new code | `SearchAsync` and the customer `VisibleTo`: every line run by the SQLite tests |
+
+### Mutation checks (pass 4)
+
+| Rule deleted | Test that failed |
+|---|---|
+| Customers are scoped through the caller's leads | `a_search_finds_only_customers_of_the_callers_own_leads` |
+| A blank search is refused | `a_blank_search_is_refused` |
+
+### A throwaway check on SQLite (run, then deleted)
+
+Because the real search tests run only on SQL Server, the search was also run once on SQLite with
+three probes. `garments` found `Dhaka Garments Ltd`, a Bangla word found only the Bangla name, and
+`50%` found nothing, so the escaping holds. **That proves the query, not the collation.**
+
+### Unproven until CI
+
+- **AC9.3 on SQL Server is the verdict on the collation** `Latin1_General_100_CI_AS`. If it fails, the
+  collation in `CollateCustomerNames` changes (next candidate `Bengali_100_CI_AS`) and the test reruns.
+- **AC9.2 and AC9.4** also run only there.
+
 ## The criteria, and the test that proves each
 
 Every acceptance criterion of this bolt's five stories. The Test column stays `—` until the test
@@ -138,10 +169,10 @@ exists and is named after the criterion it proves.
 | AC8.3 | A lead that changed owner more than once returns its history rows in the order the changes happened | `a_leads_history_reads_back_in_the_order_the_changes_happened` (repository, SQLite, pass) |
 | AC8.4 | An ownership-change moment is stored in UTC | `the_moment_of_a_change_is_stored_in_utc` (unit, pass) |
 | AC8.5 | An ownership-change row carries the reason for the change — `Blocked: SRS OQ-38` | — |
-| AC9.1 | A customer name written in Bangla round-trips unchanged | — |
-| AC9.2 | A lead's lost reason written in Bangla round-trips unchanged | — |
-| AC9.3 | Searching for part of a Bangla customer name finds the customer | — |
-| AC9.4 | Searching for part of an English customer name finds the customer, so search is not Bangla-only | — |
+| AC9.1 | A customer name written in Bangla round-trips unchanged | `a_customer_name_is_read_back_exactly_as_saved`, story 003's AC3.4 test, relabelled (SQL Server; **skipped locally**) |
+| AC9.2 | A lead's lost reason written in Bangla round-trips unchanged | `a_bangla_lost_reason_is_read_back_unchanged` (SQL Server; **skipped locally**) |
+| AC9.3 | Searching for part of a Bangla customer name finds the customer | `part_of_a_bangla_name_finds_the_customer_and_no_other` (SQL Server; **skipped locally**) |
+| AC9.4 | Searching for part of an English customer name finds the customer, so search is not Bangla-only | `part_of_an_english_name_finds_the_customer_whatever_the_case` (SQL Server; **skipped locally**) |
 | AC9.5 | A record whose name is written in Bangla prints unchanged — `Blocked: SRS OQ-29` / GR-069 | — |
 
 ## What the coverage will not cover

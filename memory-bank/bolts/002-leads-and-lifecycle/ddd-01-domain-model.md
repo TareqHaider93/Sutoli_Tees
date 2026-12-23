@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:19:35Z'
+updated: '2026-12-23T10:30:24Z'
 ---
 
 # Domain model — bolt 002-leads-and-lifecycle
@@ -300,11 +300,93 @@ source names it for this table, and the job has no person).
 
 **Blocked on:** GR-049, GR-061, GR-062, GR-066.
 
-## Later passes (story 009)
+## Pass 4: story 009, Bangla from saving to searching
 
-These carry forward from the plan:
+**Sources:** SRS-065 (names, letters and searches work in Bangla as well as English, from saving to
+printing), MR-4, SRS-092 and SRS-093 (search is a filter on a paged list), ADR 0003, the ERD's
+`customers.name` "Bangla and English, both accepted".
 
-- **Story 009:** a Bangla name round-trips through saving, searching and printing (MR-4).
+**No endpoint.** The brief names no customer route (GR-066), so the search is built at repository
+level, like the lead list in pass 1.
+
+### Criterion by criterion
+
+| Criterion | What it needs | Model |
+|---|---|---|
+| **AC9.1** a Bangla customer name round-trips | Already proven | **Story 003's `a_customer_name_is_read_back_exactly_as_saved` (AC3.4) is exactly this test**, on SQL Server. It gains an `// AC9.1` label. No second test (AGENTS.md: the fewest tests) |
+| **AC9.2** a Bangla lost reason round-trips | `lost_reason` is `nvarchar` (pass 2) | One SQL Server test. Only SQL Server can tell `nvarchar` from `varchar` |
+| **AC9.3** part of a Bangla name finds the customer | A customer search | Built, see below |
+| **AC9.4** part of an English name finds the customer | The same search | Built |
+| **AC9.5** a Bangla name prints unchanged | A printing path | 🚫 `Blocked: SRS OQ-29` / GR-068: what "printing" covers isn't stated |
+
+### Customer search
+
+- **SearchCustomers(text, caller, page):** customers whose name **contains** the text, one page at
+  a time (the shared `PageQuery`).
+- **"Part of that name"** is a substring, anywhere in the name.
+- **Matching is exact for Bangla. For English, case is ignored** (`dhaka` finds `Dhaka Garments`).
+  Proposed here: no source says whether case matters, and a person typing a client's name doesn't
+  expect it to. **Confirmed at the model checkpoint (Kashfia, 2026-12-23).**
+- **No cross-script matching.** A Bangla query doesn't find an English name. That's
+  `SRS OQ-29` / GR-068, open.
+- **A blank search text** is refused with a 422 naming the search field. A search for nothing isn't
+  a search; the plain customer list is a different question (GR-066).
+
+### The risk this story exists to catch
+
+**SQL Server's default collation can make a Bangla search match everything.** Older SQL collations
+give many Indic characters no sorting weight, so they're ignored when comparing, and
+`name LIKE N'%ঢাকা%'` can match every row. The model therefore requires:
+
+1. **AC9.3 is proven on SQL Server**, not only on SQLite, which compares by code point and would
+   hide the fault.
+2. **The test includes a customer that must not match.** A test that only checks "found" passes
+   even when everything is found.
+
+The fix, if the default fails, is a column collation chosen at design: a design decision, not a
+model one.
+
+### Who may search which customers
+
+**ADR 0003 lists customers among the records that belong to a person, but `customers` has no owner
+column** (raised in bolt 001 pass 2). AC9.3 and AC9.4 say "a person within scope".
+
+**Ruled at the model checkpoint (Kashfia, 2026-12-23): option A, through leads.** The options were:
+
+| Option | Rule | Consequence |
+|---|---|---|
+| **A. Through leads** | A person sees a customer when they own at least one of that customer's leads | No new column. Matches ADR 0003 and the lead scope. A customer with no lead is seen by nobody, which doesn't arise while customers come in with leads |
+| B. Everyone sees every customer | No scope | Contradicts ADR 0003's list |
+| C. An owner column on `customers` | Its own owner | A new column no source names, and a second owner to keep in step with the leads' |
+
+### Invariants
+
+1. A search result holds only customers within the caller's scope (ADR 0003).
+2. A Bangla query finds only names that contain it, never every name.
+3. Text is matched as stored: no trimming, normalising or transliteration.
+
+### Ubiquitous Language
+
+| Term | Meaning | Not |
+|---|---|---|
+| **Search** | Find customers whose name contains the text | Not cross-script (GR-068). Not a list of every customer |
+| **Printing** | Undefined | GR-068. Nothing in this pass prints |
+
+### Story Coverage (pass 4)
+
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC9.1 | Story 003's AC3.4 test, relabelled | Proven already (SQL Server) |
+| AC9.2 | A new round-trip test | Build (SQL Server) |
+| AC9.3 | SearchCustomers, invariant 2 | Build |
+| AC9.4 | SearchCustomers | Build |
+| AC9.5 | — | 🚫 `Blocked: SRS OQ-29` |
+
+**Blocked on:** GR-066 (no customer endpoint), GR-068
+(cross-script search and printing).
+
+## Later passes
+
 - **`POST /leads`:** when bolt 004's assignment exists. GR-016 (who may create a lead) still open.
 
 **Blocked on:** GR-013, GR-014, GR-016, GR-018, GR-035, GR-046, GR-047, GR-067, GR-087.

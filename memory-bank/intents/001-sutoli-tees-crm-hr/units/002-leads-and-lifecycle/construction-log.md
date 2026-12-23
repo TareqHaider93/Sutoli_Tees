@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T10:25:55Z'
+last_updated: '2026-12-23T10:37:47Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -52,6 +52,14 @@ last_updated: '2026-12-23T10:25:55Z'
 - **2026-12-23T10:24:12Z**: 002-leads-and-lifecycle pass 3 stage-complete - implement -> test.
 - **2026-12-23T10:25:55Z**: 002-leads-and-lifecycle pass 3 test stage complete (story 008). Unit 54/54; API 2 new
   pass on SQLite. AC8.5 blocked (SRS OQ-38). Bolt stays in progress: story 009 remains.
+- **2026-12-23T10:28:25Z**: 002-leads-and-lifecycle pass 4 started (story 009) - Stage 1: model.
+- **2026-12-23T10:30:24Z**: 002-leads-and-lifecycle pass 4 stage-complete - model -> design. Rulings (Kashfia): a
+  person sees a customer through the leads they own; English search ignores case.
+- **2026-12-23T10:33:09Z**: 002-leads-and-lifecycle pass 4 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:36:12Z**: 002-leads-and-lifecycle pass 4 stage-complete - implement -> test. Collation migration
+  written by hand (Latin1_General_100_CI_AS on customers.name), unverified until CI.
+- **2026-12-23T10:37:47Z**: 002-leads-and-lifecycle pass 4 test stage complete (story 009). 2 new pass on SQLite;
+  3 SQL Server tests skipped locally. AC9.5 blocked (SRS OQ-29). All five stories have had a pass.
 
 ## Notes
 

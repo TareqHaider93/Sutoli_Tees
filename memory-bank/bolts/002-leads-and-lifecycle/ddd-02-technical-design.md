@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:24:12Z'
+updated: '2026-12-23T10:30:48Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
@@ -402,6 +402,86 @@ loses sight of the lead.
 
 GR-049 (a lead with no owner), GR-061 (from or to, and the reason: AC8.5), GR-062, GR-066 (no history
 endpoint).
+
+## Pass 4: story 009, Bangla from saving to searching
+
+Follows the approved model (`ddd-01-domain-model.md` pass 4) and its two rulings: customers are seen
+through the leads a person owns, and English search ignores case. **No endpoint.**
+
+### Files
+
+| File | Change |
+|---|---|
+| `Domain/Access/ScopeQueries.cs` | A second `VisibleTo`, for customers, built on the lead one |
+| `Domain/Customers/CustomerRepository.cs` | New `SearchAsync(text, caller, page)` |
+| `Data/Migrations/<stamp>_CollateCustomerNames.cs` | **Hand-written:** sets the collation of `customers.name` |
+| `src/tests/SutoliTees.Api.Tests/ACustomerIsStoredAsGivenTests.cs` | Its AC3.4 test gains an `// AC9.1` label |
+
+### Customer scope: one rule, through the lead rule
+
+```
+customers.Where(c => visibleLeads.Any(l => l.CustomerId == c.Id))
+```
+
+where `visibleLeads` is `db.Leads.VisibleTo(caller)`. **The customer scope is written on top of the
+lead scope, not beside it.** When GR-013 or GR-014 widens what a person sees of leads, their
+customers widen with it, and nothing else changes.
+
+### The search
+
+- **`SearchAsync(string? text, Caller caller, PageQuery page)`** returns `PageResult<Customer>`.
+- A blank `text` → 422, field `search`, code `required`.
+- Matching: `EF.Functions.Like(name, "%" + escaped + "%")`.
+  - `%`, `_`, `[` and the escape character in the input are escaped, so a name with a `%` in it is
+    searched for literally.
+  - **Why `Like` and not `Contains`:** on SQLite, `Contains` becomes `instr()`, which is
+    case-sensitive, so the English case ruling would fail there. `LIKE` ignores ASCII case on SQLite,
+    and on SQL Server it follows the column's collation. One expression behaves the same on both.
+- Order: by name, then by `id`, so pages are stable. Not ruled (GR-079 covers the default sort), and
+  a proposal like the lead list's.
+
+### Collation of `customers.name`
+
+**`Latin1_General_100_CI_AS`**, set by a hand-written migration step on SQL Server.
+- **`100`:** the version-100 collations carry Unicode 5.0 weights, which include the Bengali
+  script. The older `SQL_Latin1_General_CP1_*` collations, the SQL Server default, give many Indic
+  characters no weight, so they're ignored when comparing. That's the "matches everything" fault the
+  model names.
+- **`CI`:** case is ignored, per the ruling. **`AS`:** accents still count.
+- **Hand-written, not in the EF model:** a model collation is written into SQLite's schema too, and
+  SQLite has no such collation, so every SQLite test would fail at schema creation. The migration
+  runs only on SQL Server. The EF model doesn't track the collation, so no later generated migration
+  will undo it.
+- **Not verifiable here.** Whether this collation really separates Bangla words is what the AC9.3
+  SQL Server test proves, in CI. If it fails there, the collation is changed (`Bengali_100_CI_AS` is
+  the next candidate) and the test reruns.
+
+### Tests (fewest that prove the rules)
+
+**SQL Server, `SutoliTees.Api.Tests`, `ANameInBanglaSavesAndSearchesTests`** (skipped locally, run in
+CI):
+
+| Rule | Test |
+|---|---|
+| AC9.2 | `a_bangla_lost_reason_is_read_back_unchanged` |
+| AC9.3 | `part_of_a_bangla_name_finds_the_customer_and_no_other`: one Bangla customer that must match, one that must not |
+| AC9.4 | `part_of_an_english_name_finds_the_customer_whatever_the_case`: `garments` finds `Dhaka Garments Ltd`, and not `Chittagong Prints` |
+
+Each test creates its own salesperson and leads, so customers left by earlier runs in the shared CI
+database are outside its scope. **The scope rule keeps the tests apart.**
+
+**SQLite, repository, `SearchingCustomersTests`:**
+
+| Rule | Test |
+|---|---|
+| Customer scope ruling | `a_search_finds_only_customers_of_the_callers_own_leads`: a matching customer of someone else's lead is not returned |
+| Model: a blank search | `a_blank_search_is_refused` |
+
+**AC9.1:** the existing AC3.4 test gains the label. That's five new test methods.
+
+### Open after pass 4
+
+GR-066 (no customer endpoint), GR-068 (cross-script search, printing: AC9.5), GR-079 (default sort).
 
 ## The plan for later passes
 
