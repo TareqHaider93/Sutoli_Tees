@@ -25,11 +25,12 @@ namespace SutoliTees.Data.Seed;
 /// demo scenario's shape, not a seed specification.
 /// </para>
 /// </remarks>
-public sealed class Seeder(SutoliTeesDbContext db, ILogger<Seeder> logger)
+public sealed partial class Seeder(SutoliTeesDbContext db, ILogger<Seeder> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         await db.Database.EnsureCreatedAsync(cancellationToken);
+        await SeedRosterAsync(cancellationToken);
 
         logger.LogInformation(
             "No seed data is defined. GR-078 (volumes), GR-011 (login identifier), GR-073 (target figures) and GR-079 (money amount) are open.");

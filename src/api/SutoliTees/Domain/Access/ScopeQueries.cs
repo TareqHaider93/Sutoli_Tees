@@ -1,7 +1,9 @@
 using SutoliTees.Auth;
 using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Employees;
+using SutoliTees.Domain.Leave;
 using SutoliTees.Domain.Leads;
+using SutoliTees.Domain.Roster;
 
 namespace SutoliTees.Domain.Access;
 
@@ -40,4 +42,30 @@ public static class ScopeQueries
         var visibleLeads = leads.VisibleTo(employees, caller);
         return customers.Where(c => visibleLeads.Any(l => l.CustomerId == c.Id));
     }
+
+    // Bolt 003's two records are scoped by the employee they belong to. The same three branches:
+    // owner all; sales manager their team through employees.manager; everyone else their own.
+    public static IQueryable<LeaveRequest> VisibleTo(
+        this IQueryable<LeaveRequest> requests,
+        IQueryable<Employee> employees,
+        Caller caller) =>
+        caller.Role switch
+        {
+            Roles.Owner => requests,
+            Roles.SalesManager => requests.Where(r =>
+                employees.Any(e => e.Id == r.EmployeeId && e.ManagerEmployeeId == caller.EmployeeId)),
+            _ => requests.Where(r => r.EmployeeId == caller.EmployeeId),
+        };
+
+    public static IQueryable<RosterEntry> VisibleTo(
+        this IQueryable<RosterEntry> entries,
+        IQueryable<Employee> employees,
+        Caller caller) =>
+        caller.Role switch
+        {
+            Roles.Owner => entries,
+            Roles.SalesManager => entries.Where(r =>
+                employees.Any(e => e.Id == r.EmployeeId && e.ManagerEmployeeId == caller.EmployeeId)),
+            _ => entries.Where(r => r.EmployeeId == caller.EmployeeId),
+        };
 }
