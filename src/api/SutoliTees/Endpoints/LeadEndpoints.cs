@@ -20,8 +20,9 @@ public static class LeadEndpoints
             .RequireAuthorization(RoutePolicies.OwnerManagerSalesperson)
             .WithTags("Leads")
             .WithName("MoveLeadStage")
-            .WithSummary("Moves one of the caller's leads to one of the five stages. A lost lead needs a reason.")
+            .WithSummary("Moves one of the caller's leads forward to the next stage, or to lost with a reason. A closed lead never moves again.")
             .Produces<LeadResponse>(StatusCodes.Status200OK)
+            .Produces<ApiErrorResponse>(StatusCodes.Status403Forbidden)
             .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound)
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
     }
@@ -34,12 +35,13 @@ public static class LeadEndpoints
         IClock clock,
         CancellationToken cancellationToken)
     {
-        // The lookup comes before the move is checked, so a bad stage cannot reveal whether a
-        // lead exists.
+        // Order of checks (design pass 2, pass 5): caller identity, then the role check (403, the
+        // route's authorization policy), then the lookup (404), then the move (422). So a bad
+        // stage cannot reveal whether a lead exists.
         var caller = await callers.ResolveAsync(cancellationToken);
         var lead = await leads.GetVisibleForUpdateAsync(id, caller, cancellationToken);
 
-        lead.MoveTo(request?.Stage, request?.Reason, clock.UtcNow);
+        lead.MoveTo(request?.Stage, request?.Reason, request?.Amount, clock.UtcNow);
         await leads.SaveAsync(cancellationToken);
 
         return Results.Ok(LeadResponse.From(lead));

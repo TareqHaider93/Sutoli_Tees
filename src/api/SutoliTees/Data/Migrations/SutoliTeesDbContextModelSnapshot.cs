@@ -292,6 +292,10 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("amount");
+
                     b.Property<string>("Colours")
                         .IsRequired()
                         .IsUnicode(true)
@@ -315,7 +319,11 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("lost_reason");
 
-                    b.Property<Guid>("OwnerEmployeeId")
+                    b.Property<DateOnly?>("NextFollowUpDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_follow_up_date");
+
+                    b.Property<Guid?>("OwnerEmployeeId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("owner_id");
 
@@ -346,7 +354,11 @@ namespace SutoliTees.Data.Migrations
 
                     b.ToTable("leads", null, t =>
                         {
+                            t.HasCheckConstraint("ck_leads_amount", "stage <> 'won' OR amount IS NOT NULL");
+
                             t.HasCheckConstraint("ck_leads_lost_reason", "(stage = 'lost' AND lost_reason IS NOT NULL) OR (stage <> 'lost' AND lost_reason IS NULL)");
+
+                            t.HasCheckConstraint("ck_leads_quantity", "quantity >= 1");
 
                             t.HasCheckConstraint("ck_leads_stage", "stage IN ('new', 'contacted', 'quotation', 'won', 'lost')");
                         });
@@ -594,8 +606,7 @@ namespace SutoliTees.Data.Migrations
                     b.HasOne("SutoliTees.Domain.Employees.Employee", null)
                         .WithMany()
                         .HasForeignKey("OwnerEmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SutoliTees.Domain.Leads.OwnershipChange", b =>

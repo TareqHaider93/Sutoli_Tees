@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T13:55:00Z'
+last_updated: '2026-12-23T17:45:02Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -71,6 +71,7 @@ last_updated: '2026-12-23T13:55:00Z'
   `amount` on a `won` move, 422 `stage` on a backward move, `leads.amount` and `leads.next_follow_up_date`, nullable
   `owner_id`, `ck_leads_quantity`/`ck_leads_amount`, three-branch `VisibleTo`, 403 for an operator, and no history or
   notice write in `MoveTo`. `next_follow_up_date` has no ruled route that writes it — recorded as open.
+- **2026-12-23T17:45:02Z**: 002-leads-and-lifecycle pass 5 stage-complete - implement -> test. Finished the half-written migration `20261223143000_AddLeadAmountAndFollowUp` (`.cs` written by hand, Designer header/tail repaired, snapshot matches the EF model), rewrote `a_lead_that_is_not_lost_carries_no_reason` as `a_closed_lead_refuses_every_move` per ADR 0021 (GR-087), updated the stage tests to forward-only moves and added the amount/follow-up/role/constraint tests the design lists; `guard-scope --all` 327 files no drift and `--selftest` 21 cases pass; no `stage_changed_at` column exists in the design — reported as a blocker, not invented. Human runs `make test-unit`, `make test-api`, `make lint-api`.
 
 ## Notes
 

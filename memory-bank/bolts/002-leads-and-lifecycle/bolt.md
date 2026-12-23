@@ -13,7 +13,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T09:42:05Z'
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: model
     completed: '2026-12-23T09:45:19Z'
@@ -84,6 +84,9 @@ stages_completed:
   - name: adr (pass 5, ruling reconciliation)
     completed: '2026-12-23T13:55:00Z'
     artifact: none
+  - name: implement (pass 5, ruling reconciliation)
+    completed: '2026-12-23T17:45:02Z'
+    artifact: src/api/SutoliTees/
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:

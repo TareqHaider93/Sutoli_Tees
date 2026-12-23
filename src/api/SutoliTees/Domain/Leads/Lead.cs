@@ -20,8 +20,9 @@ public sealed class Lead
 
     public Guid CustomerId { get; private set; }
 
-    // The employee the lead belongs to, not the owner role.
-    public Guid OwnerEmployeeId { get; private set; }
+    // The employee the lead belongs to, not the owner role. Null for a waiting lead nobody eligible
+    // could take (GR-049, ADR 0017).
+    public Guid? OwnerEmployeeId { get; private set; }
 
     public int Quantity { get; private set; }
 
@@ -41,11 +42,17 @@ public sealed class Lead
     // The first move to contacted, never moved by a later one; requirement 4 measures from it.
     public DateTimeOffset? FirstContactedAt { get; private set; }
 
+    // Nullable while the lead is open; required before a move to won (GR-056, ADR 0019).
+    public decimal? Amount { get; private set; }
+
+    // A nullable calendar date, no default (GR-067, ADR 0020). No route writes it yet.
+    public DateOnly? NextFollowUpDate { get; private set; }
+
     public IReadOnlyList<OwnershipChange> History => _history;
 
     public static Lead Create(
         Guid customerId,
-        Guid ownerEmployeeId,
+        Guid? ownerEmployeeId,
         int? quantity,
         string? sizes,
         string? colours,
@@ -85,7 +92,13 @@ public sealed class Lead
         }
 
         var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value);
-        lead.RecordOwner(ownerEmployeeId, now);
+
+        // A waiting lead nobody eligible can take has no owner and no history row until assigned.
+        if (ownerEmployeeId is { } owner)
+        {
+            lead.RecordOwner(owner, now);
+        }
+
         return lead;
     }
 
@@ -97,7 +110,7 @@ public sealed class Lead
         }
     }
 
-    public void MoveTo(string? stage, string? reason, DateTimeOffset now)
+    public void MoveTo(string? stage, string? reason, decimal? amount, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(stage))
         {
@@ -112,23 +125,56 @@ public sealed class Lead
                 "The stage must be new, contacted, quotation, won or lost.");
         }
 
+        // GR-087 (ADR 0021): forward only, new -> contacted -> quotation -> won, and any open
+        // stage -> lost. won and lost are terminal; a closed lead never moves again.
+        if (!CanMoveTo(stage))
+        {
+            throw ApiException.Unprocessable(
+                "stage",
+                "not_allowed",
+                "A lead moves forward only and a won or lost lead never moves again.");
+        }
+
         var lost = stage == Stages.Lost;
         if (lost && string.IsNullOrWhiteSpace(reason))
         {
             throw ApiException.Unprocessable("reason", "required", "A lost lead needs a reason.");
         }
 
+        // GR-056 (ADR 0019): the amount is required before the stage becomes won; a lost lead
+        // needs none.
+        if (stage == Stages.Won && amount is null && Amount is null)
+        {
+            throw ApiException.Unprocessable("amount", "required", "A won lead needs an amount.");
+        }
+
         Stage = stage;
 
-        // Model ruling 2026-12-23: a reason sent with another stage is not stored, and leaving
-        // lost drops the old one, so only a lost lead ever shows a reason.
-        LostReason = lost ? reason : null;
+        // The only way into lost is from an open stage, whose reason is null, and lost is
+        // terminal, so there is no reason-dropping path (GR-087).
+        if (lost)
+        {
+            LostReason = reason;
+        }
+
+        if (amount is not null)
+        {
+            Amount = amount;
+        }
 
         if (stage == Stages.Contacted && FirstContactedAt is null)
         {
             FirstContactedAt = now;
         }
     }
+
+    private bool CanMoveTo(string stage) => Stage switch
+    {
+        Stages.New => stage is Stages.Contacted or Stages.Lost,
+        Stages.Contacted => stage is Stages.Quotation or Stages.Lost,
+        Stages.Quotation => stage is Stages.Won or Stages.Lost,
+        _ => false,
+    };
 
     // AC8.4: the moment is stored in UTC whatever offset it arrives in.
     private void RecordOwner(Guid ownerEmployeeId, DateTimeOffset now)

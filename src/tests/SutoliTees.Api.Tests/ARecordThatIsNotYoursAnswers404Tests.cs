@@ -88,6 +88,30 @@ public sealed class ARecordThatIsNotYoursAnswers404Tests : IAsyncLifetime
         page.Total.Should().Be(2);
     }
 
+    // GR-021 / ADR 0012 (pass 5 scope test; there is no GET /leads route, so through the list
+    // query): a sales manager sees their team's leads and not a lead outside the team; the
+    // owner sees every lead; a salesperson sees every lead of their own.
+    [Fact]
+    public async Task a_salesperson_sees_every_lead_of_their_own_and_a_manager_sees_the_team()
+    {
+        var karimsFirst = await AddLeadOwnedByAsync(_karim);
+        var karimsSecond = await AddLeadOwnedByAsync(_karim);
+        var salmas = await AddLeadOwnedByAsync(_salma);
+
+        await using var db = NewContext();
+        var leads = new LeadRepository(db);
+        var page = PageQuery.From(null, null, null);
+
+        var karimSees = await leads.ListVisibleAsync(Caller.Of(_karim), page);
+        karimSees.Items.Select(l => l.Id).Should().BeEquivalentTo([karimsFirst.Id, karimsSecond.Id]);
+
+        var managerSees = await leads.ListVisibleAsync(Caller.Of(_manager), page);
+        managerSees.Items.Select(l => l.Id).Should().BeEquivalentTo([karimsFirst.Id, karimsSecond.Id]);
+
+        var ownerSees = await leads.ListVisibleAsync(Caller.Of(_owner), page);
+        ownerSees.Items.Select(l => l.Id).Should().BeEquivalentTo([karimsFirst.Id, karimsSecond.Id, salmas.Id]);
+    }
+
     // AC4.3 (ruling: ADR 0012, team = the employees whose manager column names the manager)
     [Fact]
     public async Task a_sales_manager_asking_for_a_record_outside_their_team_gets_404()

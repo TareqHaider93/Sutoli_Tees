@@ -19,6 +19,14 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
             table.HasCheckConstraint(
                 "ck_leads_lost_reason",
                 $"(stage = '{Stages.Lost}' AND lost_reason IS NOT NULL) OR (stage <> '{Stages.Lost}' AND lost_reason IS NULL)");
+
+            // GR-046 (ADR 0017): a whole number of 1 or more, no maximum.
+            table.HasCheckConstraint("ck_leads_quantity", "quantity >= 1");
+
+            // GR-056 (ADR 0019): a won lead always carries an amount.
+            table.HasCheckConstraint(
+                "ck_leads_amount",
+                $"stage <> '{Stages.Won}' OR amount IS NOT NULL");
         });
 
         builder.HasKey(l => l.Id);
@@ -31,7 +39,7 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.OwnerEmployeeId).HasColumnName("owner_id");
         builder.HasOne<Employee>().WithMany().HasForeignKey(l => l.OwnerEmployeeId).OnDelete(DeleteBehavior.Restrict);
 
-        // No bound: GR-046 leaves open whether one exists.
+        // GR-046 (ADR 0017): a whole number of 1 or more, no maximum — the check constraint above.
         builder.Property(l => l.Quantity).HasColumnName("quantity");
 
         // nvarchar, never varchar: free text may be written in Bangla (SRS-065).
@@ -49,6 +57,12 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.LostReason).HasColumnName("lost_reason").IsUnicode();
 
         builder.Property(l => l.FirstContactedAt).HasColumnName("first_contacted_at");
+
+        // decimal(18,2), never float (GR-057 — ADR 0019). Nullable while the lead is open (GR-056).
+        builder.Property(l => l.Amount).HasColumnName("amount").HasColumnType("decimal(18,2)");
+
+        // A nullable calendar date, no default (GR-067 — ADR 0020).
+        builder.Property(l => l.NextFollowUpDate).HasColumnName("next_follow_up_date").HasColumnType("date");
 
         // Reached only through its lead: no DbSet, so nothing else writes a history row.
         builder.HasMany(l => l.History).WithOne().HasForeignKey(h => h.LeadId).OnDelete(DeleteBehavior.Restrict);
