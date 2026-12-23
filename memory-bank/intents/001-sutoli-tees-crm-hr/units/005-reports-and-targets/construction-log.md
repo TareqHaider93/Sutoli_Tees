@@ -2,7 +2,7 @@
 unit: 005-reports-and-targets
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T14:06:08Z'
 ---
 
 # Construction Log: 005-reports-and-targets
@@ -23,11 +23,11 @@ last_updated: '2026-12-22T00:00:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 005-reports-and-targets | 022, 023, 024 | planned | - |
+| 005-reports-and-targets | 022, 023, 024 | in-progress (model written, at checkpoint) | 2026-12-23 |
 
 ## Execution History
 
-No bolt has started. Construction for this unit has not begun, so there is no execution to record.
+- **2026-12-23T14:06:08Z**: 005-reports-and-targets started - Stage 1: model (bolt flipped to `in-progress`, `current_stage: model` before stage work). Model stage written: `ddd-01-domain-model.md`; stopped at the human checkpoint. No source code read, analysed or modified; no story file edited.
 
 ## Notes
 
