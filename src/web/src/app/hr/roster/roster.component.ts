@@ -1,9 +1,9 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 
-import { addDays, formatDay } from '../format';
+import { addDays, formatDay } from '../../shared/format';
 import { RosterDay, RosterWeek } from '../hr-contracts';
-import { LoadFailureComponent } from '../load-failure.component';
+import { LoadFailureComponent } from '../../shared/load-failure.component';
 import { RosterEntryFormComponent } from './roster-entry-form.component';
 
 const DAYS_IN_WEEK = 7;

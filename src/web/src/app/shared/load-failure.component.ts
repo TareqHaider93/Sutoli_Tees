@@ -9,7 +9,7 @@ import { isNotFound, readApiErrors } from './api-error';
   imports: [NotFoundComponent],
   template: `
     @if (notFound()) {
-      <app-not-found />
+      <app-not-found>This {{ missing() }} does not exist</app-not-found>
     } @else {
       <div role="alert">
         @for (problem of problems(); track $index) {
@@ -23,6 +23,7 @@ import { isNotFound, readApiErrors } from './api-error';
 })
 export class LoadFailureComponent {
   readonly error = input.required<unknown>();
+  readonly missing = input('page');
   readonly retry = output();
 
   protected readonly notFound = computed(() => isNotFound(this.error()));

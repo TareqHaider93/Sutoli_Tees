@@ -1,0 +1,78 @@
+<div class="page-head">
+  <h2>Lead report</h2>
+  <p>
+    <label for="month">Month</label>
+    <input id="month" type="month" [value]="month()" (change)="pickMonth($event)" />
+  </p>
+</div>
+
+@if (report.hasValue()) {
+  @let current = report.value();
+
+  <section class="panel" aria-labelledby="report-month">
+    <h3 id="report-month">{{ formatMonth(current.month) }}</h3>
+    <div class="tiles">
+      @for (total of totals(); track total.label) {
+        <p>
+          {{ total.label }}
+          <span class="figure">{{ total.count }}</span>
+        </p>
+      }
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Salesperson</th>
+          <th scope="col">Won</th>
+          <th scope="col">Open</th>
+          <th scope="col">Lost</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (person of current.salespeople; track $index) {
+          <tr>
+            <th scope="row">{{ person.name }}</th>
+            <td>{{ person.won }}</td>
+            <td>{{ person.open }}</td>
+            <td>{{ person.lost }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">No salespeople to report on</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+  </section>
+
+  <section class="panel" aria-labelledby="first-contact">
+    <h3 id="first-contact">How fast each lead was first contacted</h3>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Customer</th>
+          <th scope="col">First contacted after</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (contact of current.firstContacts; track contact.leadId) {
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/app/leads', contact.leadId]">{{ contact.customerName }}</a>
+            </th>
+            <td>{{ contact.speed ?? 'Not contacted yet' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="2">No leads this month</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+} @else if (report.error(); as error) {
+  <app-load-failure [error]="error" (retry)="report.reload()" />
+} @else {
+  <p role="status">Loading the report…</p>
+}

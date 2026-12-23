@@ -7,10 +7,16 @@
       id="employeeId"
       formControlName="employeeId"
       autocomplete="off"
+      list="rostered-people"
       aria-describedby="employeeId-error"
-      [attr.aria-invalid]="!!errorFor('employeeId')"
+      [attr.aria-invalid]="!!submission.errorFor('employeeId')"
     />
-    <p id="employeeId-error" class="error" role="alert">{{ errorFor('employeeId') }}</p>
+    <datalist id="rostered-people">
+      @for (person of people(); track person[0]) {
+        <option [value]="person[0]">{{ person[1] }}</option>
+      }
+    </datalist>
+    <p id="employeeId-error" class="error" role="alert">{{ submission.errorFor('employeeId') }}</p>
   </div>
 
   <div>
@@ -19,14 +25,14 @@
       id="date"
       formControlName="date"
       aria-describedby="date-error"
-      [attr.aria-invalid]="!!errorFor('date')"
+      [attr.aria-invalid]="!!submission.errorFor('date')"
     >
       <option value="">Choose a day</option>
       @for (day of week().days; track day.date) {
         <option [value]="day.date">{{ formatDay(day.date) }}</option>
       }
     </select>
-    <p id="date-error" class="error" role="alert">{{ errorFor('date') }}</p>
+    <p id="date-error" class="error" role="alert">{{ submission.errorFor('date') }}</p>
   </div>
 
   <div>
@@ -35,24 +41,24 @@
       id="shiftId"
       formControlName="shiftId"
       aria-describedby="shiftId-error"
-      [attr.aria-invalid]="!!errorFor('shiftId')"
+      [attr.aria-invalid]="!!submission.errorFor('shiftId')"
     >
       <option value="">Choose a shift</option>
       @for (shift of week().shifts; track shift.id) {
         <option [value]="shift.id">{{ shift.startsAt }}–{{ shift.endsAt }}</option>
       }
     </select>
-    <p id="shiftId-error" class="error" role="alert">{{ errorFor('shiftId') }}</p>
+    <p id="shiftId-error" class="error" role="alert">{{ submission.errorFor('shiftId') }}</p>
   </div>
 
   <div role="alert">
-    @for (error of formErrors(); track $index) {
+    @for (error of submission.errorsOutside(fields); track $index) {
       <p class="error">{{ error.message }}</p>
     }
   </div>
 
-  <button type="submit" [attr.aria-disabled]="saving()">
-    {{ saving() ? 'Adding…' : 'Add to roster' }}
+  <button type="submit" class="primary" [attr.aria-disabled]="submission.working()">
+    {{ submission.working() ? 'Adding…' : 'Add to roster' }}
   </button>
-  <p role="status">{{ saved() ? 'Added to the roster' : '' }}</p>
+  <p class="success" role="status">{{ saved() ? 'Added to the roster' : '' }}</p>
 </form>

@@ -1,4 +1,4 @@
-import { openScreen, refusal, settle } from '../testing';
+import { openScreen, refusal, settle } from '../../shared/testing';
 import { TargetComponent } from './target.component';
 
 describe('My monthly target', () => {
@@ -12,6 +12,16 @@ describe('My monthly target', () => {
     expect(screen.text()).toContain('December 2026');
     expect(screen.text()).toContain('৳5,00,000');
     expect(screen.text()).toContain('৳9,00,71,99,25,47,409.93');
+  });
+
+  it('never_says_the_target_is_reached_before_it_is', async () => {
+    const screen = openScreen(TargetComponent);
+    screen.server
+      .expectOne('/targets/me')
+      .flush({ month: '2026-12', target: '500000', wonRevenue: '499999.99' });
+    await settle(screen);
+
+    expect(screen.text()).toContain('99% of the target reached');
   });
 
   it('states_that_no_target_is_set_rather_than_showing_a_misleading_zero', async () => {

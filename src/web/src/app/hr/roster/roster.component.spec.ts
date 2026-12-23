@@ -1,5 +1,5 @@
 import { RosterWeek } from '../hr-contracts';
-import { openScreen, refusal, settle } from '../testing';
+import { openScreen, refusal, settle } from '../../shared/testing';
 import { RosterComponent } from './roster.component';
 
 const week = (entries: RosterWeek['days'][number]['entries']): RosterWeek => ({

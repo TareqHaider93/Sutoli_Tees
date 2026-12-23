@@ -1,15 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/**
- * The HR endpoints do not exist yet, so the browser answers for them. When units 003 and 005
- * land, remove `answer` and let these flows reach the real API.
- */
-async function answer(page: Page, path: string, status: number, body: unknown): Promise<void> {
-  await page.route(
-    (url) => url.pathname === path,
-    (route) => route.fulfill({ status, json: body }),
-  );
-}
+import { answer } from './answer';
 
 const ROSTER = {
   shifts: [

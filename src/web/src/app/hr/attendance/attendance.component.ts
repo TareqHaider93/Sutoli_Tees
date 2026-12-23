@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { ApiFieldError, readApiErrors } from '../api-error';
-import { formatMoment } from '../format';
+import { ApiFieldError, readApiErrors } from '../../shared/api-error';
+import { formatMoment } from '../../shared/format';
 import { AttendanceRecord } from '../hr-contracts';
 
 type AttendanceAction = 'check-in' | 'check-out';
@@ -23,6 +23,7 @@ export class AttendanceComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly record = signal<AttendanceRecord | null>(null);
+  protected readonly checkedIn = computed(() => this.record()?.checkedOutAt === null);
   protected readonly working = signal<AttendanceAction | null>(null);
   protected readonly errors = signal<ApiFieldError[]>([]);
 
