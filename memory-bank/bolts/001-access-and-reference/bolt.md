@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: adr
+current_stage: implement
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -62,6 +62,9 @@ stages_completed:
   - name: design (pass 4, story 002)
     completed: '2026-12-23T13:55:00Z'
     artifact: ddd-02-technical-design.md
+  - name: adr (pass 4, story 002)
+    completed: '2026-12-23T13:55:07Z'
+    artifact: none
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle
