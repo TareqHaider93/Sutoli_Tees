@@ -11,6 +11,7 @@ const CALENDAR_DAY = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'long',
 });
+const CALENDAR_DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'long' });
 const CALENDAR_MONTH = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
   month: 'long',
@@ -25,6 +26,10 @@ export function formatDay(date: string): string {
   return CALENDAR_DAY.format(new Date(`${date}T00:00:00Z`));
 }
 
+export function formatDate(date: string): string {
+  return CALENDAR_DATE.format(new Date(`${date}T00:00:00Z`));
+}
+
 export function formatMonth(month: string): string {
   return CALENDAR_MONTH.format(new Date(`${month}-01T00:00:00Z`));
 }
@@ -34,6 +39,21 @@ export function addDays(date: string, days: number): string {
   moved.setUTCDate(moved.getUTCDate() + days);
 
   return moved.toISOString().slice(0, 10);
+}
+
+const PAISA_DIGITS = 2;
+
+function toPaisa(amount: string): bigint {
+  const [whole, fraction = ''] = amount.split('.');
+
+  return BigInt(whole + fraction.slice(0, PAISA_DIGITS).padEnd(PAISA_DIGITS, '0'));
+}
+
+/** Whole percent as text, rounded down so 100 never shows before the target is met. */
+export function percentOf(part: string, whole: string): string | null {
+  const total = toPaisa(whole);
+
+  return total > 0n ? String((toPaisa(part) * 100n) / total) : null;
 }
 
 /**

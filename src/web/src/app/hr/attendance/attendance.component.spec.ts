@@ -1,4 +1,4 @@
-import { openScreen, refusal, settle } from '../testing';
+import { openScreen, refusal, settle } from '../../shared/testing';
 import { AttendanceComponent } from './attendance.component';
 
 describe('Check-in and check-out', () => {

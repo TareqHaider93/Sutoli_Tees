@@ -1,6 +1,8 @@
-<h2>Weekly roster</h2>
+<div class="page-head">
+  <h2>Weekly roster</h2>
+</div>
 
-<div class="week-picker">
+<div class="panel week-picker">
   <button type="button" (click)="moveWeek(-1)">Previous week</button>
   <div>
     <label for="week">Week containing</label>
@@ -12,48 +14,52 @@
 @if (roster.hasValue()) {
   @let current = roster.value();
 
-  @if (isEmpty()) {
-    <p>No one is rostered this week</p>
-  }
-
-  <table>
-    <caption class="visually-hidden">
-      Who works which day and shift
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col">Day</th>
-        @for (shift of current.shifts; track shift.id) {
-          <th scope="col">{{ shift.startsAt }}–{{ shift.endsAt }}</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (day of current.days; track day.date) {
-        <tr>
-          <th scope="row">{{ formatDay(day.date) }}</th>
-          @for (shift of current.shifts; track shift.id) {
-            <td>
-              <ul>
-                @for (entry of entriesFor(day, shift.id); track entry.employeeId) {
-                  <li>{{ entry.employeeName }}</li>
-                } @empty {
-                  <li class="muted">No one</li>
-                }
-              </ul>
-            </td>
-          }
-        </tr>
+  <div class="split">
+    <section class="panel table-scroll" aria-label="This week" tabindex="0">
+      @if (isEmpty()) {
+        <p>No one is rostered this week</p>
       }
-    </tbody>
-  </table>
 
-  <app-roster-entry-form [week]="current" (added)="roster.reload()" />
+      <table>
+        <caption class="visually-hidden">
+          Who works which day and shift
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            @for (shift of current.shifts; track shift.id) {
+              <th scope="col">{{ shift.startsAt }}–{{ shift.endsAt }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of current.days; track day.date) {
+            <tr>
+              <th scope="row">{{ formatDay(day.date) }}</th>
+              @for (shift of current.shifts; track shift.id) {
+                <td>
+                  <ul>
+                    @for (entry of entriesFor(day, shift.id); track entry.employeeId) {
+                      <li class="person">{{ entry.employeeName }}</li>
+                    } @empty {
+                      <li class="muted">No one</li>
+                    }
+                  </ul>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <app-roster-entry-form class="panel" [week]="current" (added)="roster.reload()" />
+  </div>
 } @else if (roster.error(); as error) {
   <app-load-failure [error]="error" (retry)="roster.reload()" />
 } @else {
   <p role="status">Loading the roster…</p>
-  <table aria-hidden="true">
+  <table class="panel" aria-hidden="true">
     <tbody>
       @for (day of loadingDays; track day) {
         <tr class="muted">
