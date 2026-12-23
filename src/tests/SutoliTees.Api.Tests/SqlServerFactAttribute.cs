@@ -9,11 +9,5 @@ namespace SutoliTees.Api.Tests;
 /// </summary>
 public sealed class SqlServerFactAttribute : FactAttribute
 {
-    public SqlServerFactAttribute()
-    {
-        if (!SqlServerApiFactory.IsAvailable)
-        {
-            Skip = "Needs SQL Server: set ConnectionStrings__Sutoli, or run in CI or `make test-api`.";
-        }
-    }
+    public SqlServerFactAttribute() => Skip = SqlServerDatabase.SkipReason;
 }

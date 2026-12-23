@@ -1,7 +1,5 @@
 using FluentAssertions;
-using Microsoft.EntityFrameworkCore;
 using SutoliTees.Auth;
-using SutoliTees.Data;
 using SutoliTees.Domain.Employees;
 using Xunit;
 
@@ -13,14 +11,7 @@ namespace SutoliTees.Api.Tests;
 /// </summary>
 public sealed class AnEmployeeIsStoredAsGivenTests : IAsyncLifetime
 {
-    public async Task InitializeAsync()
-    {
-        if (SqlServerApiFactory.IsAvailable)
-        {
-            await using var db = NewContext();
-            await db.Database.MigrateAsync();
-        }
-    }
+    public Task InitializeAsync() => SqlServerDatabase.MigrateIfAvailableAsync();
 
     public Task DisposeAsync() => Task.CompletedTask;
 
@@ -48,19 +39,14 @@ public sealed class AnEmployeeIsStoredAsGivenTests : IAsyncLifetime
 
     private static async Task<Employee> StoreAndReadBackAsync(Employee employee)
     {
-        await using (var writeDb = NewContext())
+        await using (var writeDb = SqlServerDatabase.NewContext())
         {
             await new EmployeeRepository(writeDb).AddAsync(employee);
         }
 
-        await using var readDb = NewContext();
+        await using var readDb = SqlServerDatabase.NewContext();
         var read = await new EmployeeRepository(readDb).FindAsync(employee.Id);
         read.Should().NotBeNull();
         return read!;
     }
-
-    private static SutoliTeesDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<SutoliTeesDbContext>()
-            .UseSqlServer(Environment.GetEnvironmentVariable("ConnectionStrings__Sutoli"))
-            .Options);
 }
