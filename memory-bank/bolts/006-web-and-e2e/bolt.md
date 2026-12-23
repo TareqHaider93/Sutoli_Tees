@@ -8,7 +8,7 @@ stories: []
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T14:07:00Z'
 completed: null
-current_stage: adr
+current_stage: implement
 stages_completed:
   - name: model
     completed: '2026-12-23T14:07:00Z'
@@ -16,6 +16,9 @@ stages_completed:
   - name: design
     completed: '2026-12-23T14:20:00Z'
     artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T14:30:00Z'
+    artifact: none
 requires_bolts:
   - 001-access-and-reference
   - 002-leads-and-lifecycle
@@ -68,8 +71,8 @@ through printing — and the browser tests, in both the `chromium` and the `phon
 
 - [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/web/ + e2e/
+- [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the browser-role source cites bolt 001's login design (agent design decision, checkpoint-reviewed, not a human ruling) → adr-{n}-{slug}.md — optional, zero or more
+- [ ] **4. implement**: Next (stage 4 of 5) → src/web/ + e2e/
 - [ ] **5. test**: Not started → ddd-03-test-report.md
 
 ## Dependencies

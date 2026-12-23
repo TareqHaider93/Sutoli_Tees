@@ -4,7 +4,7 @@ bolt: 006-web-and-e2e
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T14:20:00Z'
+updated: '2026-12-23T14:30:00Z'
 ---
 
 # Technical design — bolt 006-web-and-e2e
@@ -25,7 +25,8 @@ ADRs 0001, 0002, 0003, 0007, 0008, 0011, 0012, 0013, 0014, 0016, 0017, 0018, 001
 0022, 0023, 0024; `memory-bank/intents/001-sutoli-tees-crm-hr/inception-log.md` decision 8;
 `memory-bank/standards/coding-standards.md`; `memory-bank/standards/tech-stack.md`;
 `docs/getting-started.md` §5.3–5.4; `docs/work-distribution.md` §4–§7; bolt 004's design
-(`ddd-02-technical-design.md`).
+(`ddd-02-technical-design.md`); bolt 001's design §"API: `POST /auth/login`"
+(`memory-bank/bolts/001-access-and-reference/ddd-02-technical-design.md`).
 
 ## Purpose
 
@@ -52,9 +53,11 @@ are the reason ADR 0008 chose Angular; no extra state library is added (ADR 0008
 a 404 renders the not-found state, identical to a record that does not exist and hinting nothing
 (ADR 0003; ADR 0018 GR-015; `use-cases.md` §The six surfaces).
 
-**Stage 3 (adr) is proposed to be skipped:** every decision this design makes traces to an existing
-ADR (0008 stack, 0013 roles, 0014/0023 sign-in cookie, 0016 calendar, 0021 labels/stage/language,
-0022 test tooling). No new ADR-worthy decision was identified.
+**Stage 3 (adr) is skipped:** every decision this design makes traces to an existing ADR (0008
+stack, 0013 roles, 0014/0023 sign-in cookie, 0016 calendar, 0021 labels/stage/language, 0022 test
+tooling). No new ADR-worthy decision was identified; the one previously-open note (how the browser
+learns the role) cites bolt 001's design, an agent design decision reviewed at a checkpoint — not a
+human ruling, so no ADR is written for it.
 
 ## Layer Structure
 
@@ -71,7 +74,7 @@ src/web/src/
         api-client.service.ts     ← the one HTTP seam; the ten paths + /health + /auth/login only
         api-error.ts              ← the typed error body {"errors":[{field,code,message}]}
       session/
-        session.service.ts        ← in-memory caller state; no token, no storage (WAITING: role source)
+        session.service.ts        ← in-memory caller state; no token, no storage (role from login 200 body: bolt 001 design)
       guards/
         surface.guard.ts          ← CanActivateFn reading ADR 0013's visibility matrix
       visibility.ts               ← role-to-surface matrix as data (ADR 0013), no rule
@@ -193,14 +196,15 @@ or non-Monday → **422** naming the field, code `not_a_monday` (ADR 0016 GR-030
   is signed in, and the visibility choice the guards read. Nothing is cached between reloads except
   the cookie the browser holds.
 
-**WAITING — how the browser learns the caller's role.** The role claim sits inside the JWT, which is
-in an HttpOnly cookie no JavaScript can read (ADR 0023 GR-090), and no endpoint names "who am I"
-(`GET /targets/me` is the only self-read and answers 404 for the owner and the operator — ADR 0013).
-The sources do not state whether the `POST /auth/login` response body carries the role, and no
-`/me` route may be added (ADR 0021 GR-066). **Until a human rules where the browser's role comes
-from, the role-based route guards cannot be enabled and the design defines only the seam**:
-`SessionService.role` is the single source the guard and the visibility matrix read, and its value
-is supplied by the ruling. No claim is decoded in the browser.
+**How the browser learns the caller's role — resolved in bolt 001's design, not by a human ruling.**
+The role claim sits inside the JWT, which is in an HttpOnly cookie no JavaScript can read (ADR 0023
+GR-090), and no `/me` route may be added (ADR 0021 GR-066). Bolt 001's design (§"API: `POST
+/auth/login`", `memory-bank/bolts/001-access-and-reference/ddd-02-technical-design.md`) answers it:
+the **200 response body carries the signed-in employee's `employeeId`, `name`, `role` — no token.**
+This is an **agent design decision, reviewed at a checkpoint — not a human ruling**; it is cited as
+the design source, not claimed as a Decided value. No claim is decoded in the browser and no `/me`
+route is added. `SessionService.role` — populated from the sign-in response body — is the single
+source the guard and the visibility matrix read (the seam below stands).
 
 ## Role-Based Visibility and Guards (ADR 0013)
 
@@ -227,8 +231,9 @@ the server checks every route and scope (AC2.6, AC12.6; `instructions.md` §Buil
 - **A 403 is a role denied the route itself** (ADR 0018). **WAITING — which screen state a 403 shows
   is not stated by any source.** The design keeps one error renderer ready to show whatever wording a
   human rules; no wording is invented and no screen claims a record exists.
-- **WAITING** — the guard cannot run until the role's source is ruled (previous section). Until then
-  every route stays open and the navigable items are the union of the six surfaces.
+- **The guard reads `SessionService.role`** — populated from the `POST /auth/login` 200 body
+  (`employeeId`, `name`, `role`, no token), per bolt 001's design (an agent design decision reviewed
+  at a checkpoint, not a human ruling — previous section). No claim is decoded in the browser.
 - A navigable item is hidden for a role the matrix denies; a direct URL to a hidden surface is
   refused by the guard, never by a redirect that reveals the surface exists.
 
@@ -466,9 +471,10 @@ ADR-worthy decision — see §Architecture Pattern).
 
 - **Unnamed lead paths** — lead list read (UC6), lead read by identifier, edit an existing lead:
   no ruling, no gap row id; recorded, not invented (GR-066 closes the endpoint list).
-- **How the browser learns the caller's role** — the HttpOnly cookie is unreadable and no `/me`
-  route may be added; the sign-in response body's shape is unstated; the route guards cannot be
-  enabled until ruled (ADR 0023 GR-090; ADR 0021 GR-066).
+- **How the browser learns the caller's role** — resolved by bolt 001's design (§"API: `POST
+  /auth/login`"): the 200 response body carries `employeeId`, `name`, `role` (no token). Agent
+  design decision reviewed at a checkpoint — not a human ruling; cited, not claimed as Decided. The
+  HttpOnly cookie stays unreadable and no `/me` route is added (ADR 0023 GR-090; ADR 0021 GR-066).
 - **403 screen state** — which screen state a role-denied 403 shows is not stated (ADR 0018).
 - **GR-079 (in part)** — default sort and default filters of paged lists; page size 20/100 ruled.
 - **GR-070** — exact English label wording (real labels required; no placeholder); the one label
