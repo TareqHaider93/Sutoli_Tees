@@ -142,27 +142,26 @@ Checked on disk 2026-12-22. None of these exists in any form.
 
 ## Open items
 
-81 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
-2026-12-22**: GR-001…GR-004 (the stack and layout — ADR-0008, ADR-0009), GR-048 (the lock — ADR-0010), GR-072 (the
-`You decide` item — `srs.md` §11) and GR-082 (the tool folders — `audit.md`). The rows below are what still blocks the
-most work per answer.
+**10 of the 90 rows of `aidlc-docs/gap-register.md` are open** (3 answered in part). The 2026-12-22 rulings closed
+GR-001…GR-004, GR-048, GR-072 and GR-082; the **2026-12-23 rulings closed 70 more** and are held in
+`docs/adr/0012` … `docs/adr/0022` and in bolt 002's checkpoint. The rows below are what still blocks work.
 
 | ID | Question | What it blocks |
 |---|---|---|
-| ~~**GR-001 … GR-004**~~ | **ANSWERED 2026-12-22.** .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular, Playwright; several apps each in its own folder (`src/api`, `src/web`, `e2e`). | Unblocked: `SUBMISSION.md`'s `parts` block, the OpenAPI file at `docs/api/openapi.yaml`, EF Core migrations and seed, the Dockerfile and compose file, xUnit with the XPlat collector, `dotnet format`, `.env.example`, Identity's hashing. **ADR-0008 and ADR-0009 are now `Decided`.** |
-| **GR-027** | Storage and display zones: is the company's display zone Dhaka, and are the shift times wall-clock or UTC instants? | Every timestamp column, the deadline arithmetic, every screen that shows a time, the roster and report boundaries. ADR-0002 fixes the judging zone and leaves this open on purpose. |
-| ~~**GR-048**~~ | **ANSWERED 2026-12-22.** A `SERIALIZABLE` transaction — `docs/adr/0010-serializable-assignment-lock.md`. | Unblocked: the assignment transaction, the job's reassignment, SRS-059 and SRS-060. **The concurrency tests must run against SQL Server, not SQLite** — SQLite serialises writes, so the test would pass even with no lock. |
-| **GR-049** | The status code `POST /leads` returns when nobody eligible is checked in. | The lead-creation error path, its API test, and the story's acceptance criterion. |
-| **GR-037** | Who "the next eligible salesperson" is, and what happens when the next candidate is also unavailable. | The per-minute job, the reassignment rule, `lead_owner_history`, the manager notice, and the second half of the demo. |
-| **GR-036** | Whether the 2-working-hour clock starts at lead creation or at assignment. | The deadline calculation, what the job stores, the deadline test, and the demo's second half. |
-| **GR-053** | The in-app notice mechanism: storage, delivery, surfacing, read state, retention. | Requirements 9, 10 and 11 each end in a notice. The `notifications` table, the front-end notice surface, and three acceptance criteria. |
-| ~~**GR-072**~~ | **ANSWERED 2026-12-22.** The target counts **won leads**; the choice and its reason are at `aidlc-docs/srs.md` §11, as §Plan before code item 6 requires. | Unblocked: requirement 12, `GET /targets/me`, the target screen. **Still open behind it:** which month a lead counts in (GR-029, GR-030) and what a lead's money amount is (OQ-18). |
-| ~~**GR-082**~~ | **ANSWERED 2026-12-22.** Commit neither `_bmad/` nor `.specsmd/`; `memory-bank/` is committed. | **Leaves the §Hand in checklist item "`_bmad/` is committed" unticked** — an accepted risk, recorded in `audit.md`. |
+| **GR-089** | The path the sign-in route lives at. | The connecting commit, the front-end sign-in call. |
+| **GR-090** | How the browser holds and sends the credential. | The connecting commit; the Angular interceptor. |
+| **GR-059** | Do "confirmed orders" exist as a concept at all? | The brief's single `You decide` item; the report's word. |
+| **GR-080** | The submission deadline and the results date. | The schedule. |
+| **GR-081** | The team's name and the public repo's owner/name. | `SUBMISSION.md`. |
+| **GR-083** | Who repoints BMad's `core.output_folder`, and when? | Where BMad writes every business document. |
 | **GR-084** | Where the checker reads the business documents, and whether the Excel twins are mandatory. | Every business document's path; whether `.xlsx` twins must be produced. |
 | **GR-085** | The AI-DLC rules are absent — there is no `.aidlc/` directory. | The AI-DLC workflow itself and its approval gates. `AGENTS.md:33` forbids borrowing FleetManagement's copy. |
-| **GR-086** | The starter's own files are absent — no `.gitignore`, `.gitattributes`, `Makefile.example`, `SUBMISSION.md` or `SUBMISSION-FORMAT.md`. | The `.gitignore` that must cover `.env` and every AI tool folder, the permitted-spelling list, and the submission template. |
-| **GR-087** | Which stage transitions are legal — may a lead move backwards? | `PATCH /leads/{id}/stage`'s validation, the lead lifecycle state machine, its unit test, story 006. `prd.md:63` raises it and records that no source states it. |
+| **GR-086** | The starter's own files are absent. | The `.gitignore`, the permitted-spelling list, the submission template. |
 | **GR-088** | The seven OKR target bands in `prd.md` §8, all left `[set at the A3 HITL — sponsor owns the band]`. | The release acceptance thresholds and the UAT exit criteria. |
+
+**Answered in part:** GR-010 (the JWT bearer mechanism and the password policy are ratified; the token lifetime is
+not), GR-054 (every key is a GUID; the column design of the remaining tables is not), GR-079 (page size 20 / max 100;
+sort and filters are not).
 
 ---
 

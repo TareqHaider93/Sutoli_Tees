@@ -113,23 +113,28 @@ and `aidlc-docs/inception/application-design/sequence.md`.
 | The monthly target counts **won leads**, with its reason in the SRS | `aidlc-docs/srs.md` §11 | GR-072 |
 | Neither `_bmad/` nor `.specsmd/` is committed; `memory-bank/` is | GR-082, `aidlc-docs/audit.md` | GR-082 |
 
-### Still open, and blocking
+### Ruled by a human on 2026-12-23
 
-`aidlc-docs/gap-register.md` holds 88 rows. Seven are answered above. **Eighty-one are open.**
+| Ruling | ADR | Closes |
+|---|---|---|
+| Scope, keys, roles and the role-to-action matrix | ADR 0012, 0013, 0015 | GR-011 … GR-014, GR-016, GR-017, GR-020, GR-021, GR-023, GR-063 |
+| Sign-in is connected; the login identifier is the email address | ADR 0014 | GR-011; GR-010 in part |
+| The calendar: Dhaka display, UTC shift instants, ISO week, `week=`/`month=` | ADR 0016 | GR-027, GR-028, GR-030, GR-033 |
+| The assignment engine: open, clock, next eligible, unlimited moves, 201 waiting | ADR 0017 | GR-035 … GR-044, GR-046, GR-047, GR-049 … GR-051 |
+| Status codes, leave states, attendance and the check-in rules | ADR 0018 | GR-015, GR-018, GR-019, GR-022, GR-032, GR-034, GR-045, GR-052 |
+| Money, targets and the report | ADR 0019 | GR-029, GR-056, GR-057, GR-058, GR-060, GR-071, GR-073, GR-074 |
+| Notices, history, follow-up and the roster date | ADR 0020 | GR-053, GR-061, GR-062, GR-064, GR-067 |
+| The API surface, stage transitions and language | ADR 0021 | GR-065, GR-066, GR-068, GR-069, GR-070, GR-087 |
+| The seed, the deployment and the test tooling | ADR 0022 | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
 
-These block E04 — the project's key rule — and are not a developer's call:
+### Still open
 
-| ID | Question |
-|---|---|
-| GR-027 | Are the shift times Dhaka wall-clock or UTC instants? |
-| GR-036 | Does the 2-working-hour clock start at lead creation or at assignment? |
-| GR-037 | What is "the next eligible salesperson" when the next candidate is also unavailable? |
-| GR-038 | Does the 2-hour reassignment repeat indefinitely, or stop? |
-| GR-049 | Which status code when nobody eligible is checked in? |
-| GR-053 | The in-app notice mechanism — storage, delivery, read state, retention |
-| GR-087 | Which stage transitions are legal — may a lead move backwards? |
+`aidlc-docs/gap-register.md` holds 90 rows. **77 are answered, 3 answered in part, 10 open.**
 
-**E01, E02, E03 and the whole scaffold proceed without them. E04 cannot.**
+The ten open rows are GR-059, GR-080, GR-081, GR-083, GR-084, GR-085, GR-086, GR-088, GR-089 and GR-090. None of them
+blocks E04; GR-089 and GR-090 block the sign-in connecting commit.
+
+**E04 is unblocked.**
 
 ## Traceability
 

@@ -141,7 +141,8 @@ document that owns it; this entry exists so the whole set can be read in one pla
 | `_bmad/` and `.specsmd/`: **commit neither**; `memory-bank/` is committed | GR-082 | this entry, `AGENTS.md` §Known pitfalls |
 
 ADR-0008 and ADR-0009 moved from `Proposed` to `Decided`. ADR-0010 and ADR-0011 are new. Seven of the 88 rows in
-`aidlc-docs/gap-register.md` are now `answered`; **81 remain `open`**.
+`aidlc-docs/gap-register.md` were then `answered`; **81 were `open`**. The register has since grown to 90 rows and the
+2026-12-23 rulings closed 70 of them — see the 2026-12-23 entry below.
 
 ### Sign-in is set up but not connected — ADR-0011
 
@@ -357,17 +358,16 @@ project, so that line has no human behind it either. GR-082.
 
 ## Next human actions, in order
 
-Steps 2, 3 and 4 were **done on 2026-12-22** — see the seven-rulings entry above. What remains:
+Steps 2, 3 and 4 were **done on 2026-12-22**, and the 2026-12-23 session closed 70 more rows. What remains:
 
-1. **Answer the blocking questions for E04.** `aidlc-docs/gap-register.md` §1, in its own ranking, minus the two that
-   have been ruled: **GR-027** (the storage timezone), **GR-049** (the status code when nobody is eligible), **GR-037**
-   ("next eligible"), **GR-036** (the 2-hour clock's start point), **GR-053** (the notice mechanism). GR-038 and GR-087
-   sit behind them.
-2. **Connect sign-in.** GR-010, GR-011 and GR-012 must be answered first; then one commit wires the pipeline, the
-   sign-in endpoint, the claim-based identity and the role checks. Until then §Build item 7 is unsatisfied. See
-   `docs/adr/0011-auth-deferred.md`.
-3. **Decide the worker's shape.** GR-008 (its own container or in-process) and GR-009 (the scheduling mechanism). The
-   intended shape is an in-process `BackgroundService` on a `PeriodicTimer`, one API instance in compose.
+1. **Answer the ten open rows.** GR-089 (the sign-in route path) and GR-090 (how the browser holds the credential) block
+   the connecting commit; GR-059, GR-080, GR-081, GR-083 … GR-085, GR-086 and GR-088 are the rest. GR-010, GR-054 and
+   GR-079 are answered in part.
+2. **Connect sign-in.** ADR 0014 ends the ADR 0011 deferral; GR-089 and GR-090 must be answered first. Then one commit
+   wires the pipeline, the sign-in endpoint, the claim-based identity and the role checks. Until then §Build item 7 is
+   unsatisfied and guard rule 6 notes rather than refuses. See `docs/adr/0014-sign-in-connected.md`.
+3. **The worker's shape is decided.** GR-008 and GR-009: an in-process `BackgroundService` on a `PeriodicTimer`
+   (ADR 0022).
 4. **Check the handoff gate.** Act 2 may not start until the plan and design are approved: the story files and the QA
    checkpoints exist, every business document names its BMad agent, no `<...>` template line survives, and the blocking
    questions above have a human answer.
@@ -377,3 +377,43 @@ design are approved."
 
 **The scaffold is not business code.** Root tooling, the solution, the Docker files and the test projects carry no rule
 from the brief, so they may be written while step 4 is open. Any file that encodes a business rule may not.
+
+---
+
+## 2026-12-23 — The calendar, the assignment engine, the error codes, money, notices and the deployment
+
+A third ruling session closed **70 more rows** of `aidlc-docs/gap-register.md`. Counts after it: **77 answered,
+3 answered in part, 10 open** of 90 rows. Every ruling is held in an ADR or in bolt 002's checkpoint:
+
+| ADR | Rows |
+|---|---|
+| [0012](../docs/adr/0012-ownership-scope-owner-and-team.md) | GR-013, GR-014 |
+| [0013](../docs/adr/0013-role-to-action-matrix.md) | GR-012, GR-016, GR-017, GR-020, GR-021 |
+| [0014](../docs/adr/0014-sign-in-connected.md) | GR-011; GR-010 in part |
+| [0015](../docs/adr/0015-keys-seniority-and-customer-notes.md) | GR-023, GR-063; GR-054 in part |
+| [0016](../docs/adr/0016-time-zones-and-the-calendar.md) | GR-027, GR-028, GR-030, GR-033 |
+| [0017](../docs/adr/0017-the-assignment-engine.md) | GR-035 … GR-044, GR-046, GR-047, GR-049 … GR-051 |
+| [0018](../docs/adr/0018-status-codes-leave-and-attendance.md) | GR-015, GR-018, GR-019, GR-022, GR-032, GR-034, GR-045, GR-052 |
+| [0019](../docs/adr/0019-money-targets-and-reports.md) | GR-029, GR-056, GR-057, GR-058, GR-060, GR-071, GR-073, GR-074 |
+| [0020](../docs/adr/0020-notices-history-and-follow-up.md) | GR-053, GR-061, GR-062, GR-064, GR-067 |
+| [0021](../docs/adr/0021-the-api-surface-stage-transitions-and-language.md) | GR-065, GR-066, GR-068, GR-069, GR-070, GR-087 |
+| [0022](../docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md) | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
+
+**The eleven-table amendment.** ADR 0015 amends the brief's ten-table list to eleven by adding `customer_notes`.
+`scripts/guard-scope.mjs` rule 1 and `docs/guard-rails.md` row 1 were changed at their source to carry the amended
+list.
+
+**ADR 0014 supersedes ADR 0011.** Rule 6 of `scripts/guard-scope.mjs` was rewritten in the same pass: once
+`Program.cs` calls `UseAuthentication()` the rule refuses a business route with no `.RequireAuthorization()`, and until
+then it notes the missing check instead of refusing it — the connecting commit waits on GR-089 and GR-090. The
+self-test gained three cases to prove the new rule in both directions and that `/health` stays open.
+
+**GR-087 rewrites a committed test.** Stage transitions are forward only and `won`/`lost` are terminal, so
+`a_lead_that_is_not_lost_carries_no_reason` — which moves `lost → quotation` — is rewritten, and `Lead.MoveTo`'s
+reason-dropping path is deleted.
+
+### What the rulings did not unblock
+
+**10 rows remain open**: GR-059, GR-080, GR-081, GR-083, GR-084, GR-085, GR-086, GR-088, GR-089 and GR-090. Three more
+are answered in part — GR-010 (token lifetime), GR-054 (the column design of the remaining tables) and GR-079 (sort and
+filters).

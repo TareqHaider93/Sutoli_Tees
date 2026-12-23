@@ -66,21 +66,26 @@ recorded in `aidlc-docs/audit.md` and GR-082, not hidden.
 
 ## Open questions carried into Construction
 
-`aidlc-docs/gap-register.md` — 88 rows, 7 answered, **81 open**.
+`aidlc-docs/gap-register.md` — 90 rows, 77 answered (2026-12-22 and 2026-12-23), 3 in part, **10 open**.
 
-**Blocking unit 004 — the project's key rule — and not a developer's call:**
+The 2026-12-23 rulings closed every E04 blocker in `docs/adr/0016`, `0017` and `0018`. **Unit 004 is unblocked.**
+
+**Still open:**
 
 | ID | Question |
 |---|---|
-| GR-027 | Are the shift times Dhaka wall-clock or UTC instants? |
-| GR-036 | Does the 2-working-hour clock start at lead creation or at assignment? |
-| GR-037 | What is "the next eligible salesperson" when the next candidate is also unavailable? |
-| GR-038 | Does the 2-hour reassignment repeat indefinitely, or stop? |
-| GR-049 | Which status code when nobody eligible is checked in? |
-| GR-053 | The in-app notice mechanism — storage, delivery, read state, retention |
-| GR-087 | Which stage transitions are legal — may a lead move backwards? |
+| GR-089 | The path the sign-in route lives at |
+| GR-090 | How the browser holds and sends the credential |
+| GR-059 | Do "confirmed orders" exist as a concept at all? |
+| GR-080 | The submission deadline and the results date |
+| GR-081 | The team's name and the public repo's owner/name |
+| GR-083 | Who repoints BMad's `core.output_folder`, and when? |
+| GR-084 | Where the checker reads the BRD and its siblings |
+| GR-085 | The AI-DLC rules are absent |
+| GR-086 | The starter's own files are absent |
+| GR-088 | The OKR target bands |
 
-**Units 001, 002, 003 and 006 proceed without them. Unit 004 cannot.**
+GR-010, GR-054 and GR-079 are answered in part.
 
 ## Commands that need authorisation
 
