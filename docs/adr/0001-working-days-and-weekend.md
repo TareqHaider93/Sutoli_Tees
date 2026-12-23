@@ -38,5 +38,11 @@ counts only shift hours on working days and Friday and Saturday contribute none.
 
 ## Left open
 
-Nothing in this record is open. What remains open is everything that depends on it: the roster week boundary (which day
-a week starts on) and the report month boundary. Both are recorded in the SRS as OQ-09 and OQ-10.
+Nothing in this record is open. What remained open was everything that depended on it, and one of the two is now ruled:
+
+- **The roster week boundary** — the ISO week, Monday 00:00 to Sunday 23:59 Dhaka, so the weekend sits inside the week
+  rather than at its head. [ADR 0016](0016-time-zones-and-the-calendar.md), GR-028. The two weekend days still contribute
+  no shift hours, so the boundary does not change what counts.
+- **The report month boundary** — still open. The zone is settled by ADR 0016 (Dhaka is the only zone), but whether a
+  lead is counted in the month it was created, assigned, won, or by its deadline is not stated. GR-029, recorded in the
+  SRS as OQ-10.

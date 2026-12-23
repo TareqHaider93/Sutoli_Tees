@@ -35,16 +35,17 @@ server.
 
 ## Left open
 
-**The 404-versus-403 question is not settled by this record.** The module rules state 404 for someone else's record in
-§Every HR and CRM project item 3, and separately list 403 among the valid answers in §Build item 8. Both statements are
-in the same paper. The brief does not reconcile them, and no human ruling exists.
+**The 404-versus-403 question is closed by [ADR 0018](0018-status-codes-leave-and-attendance.md) on 2026-12-23.**
+A record outside the caller's scope answers **404**, identical to a record that does not exist. A role that may not call
+the route at all answers **403**; a caller with no credential answers **401**.
 
-Open, pending that ruling:
+`instructions.md` §Every HR and CRM project item 3 states 404 for this case, and §Build item 8's list is the set of codes
+a server may use rather than a ruling that 403 applies to it. The specific statement governs. This confirms what bolt 001
+and bolt 002 already built and tested.
 
-- Whether a record that exists but belongs to another user answers 404 or 403.
-- Whether the answer differs by route, by role, or by kind of record.
+The other two questions this record raised are also closed:
 
-Recorded in the SRS as OQ-23. This record does not choose between them.
-
-Also open: which actions each of the four roles may take (SRS OQ-25), and whether the `owner` role is subject to this
-scope or sees everything (SRS OQ-26).
+- **Which actions each of the four roles may take** — the forty-cell matrix of
+  [ADR 0013](0013-role-to-action-matrix.md).
+- **Whether the `owner` role is subject to this scope** — it is not. The owner sees every record.
+  [ADR 0012](0012-ownership-scope-owner-and-team.md).

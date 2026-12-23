@@ -33,13 +33,32 @@ decision changes.
 | [0008](0008-stack-and-database.md) | .NET 10 minimal API, EF Core, SQL Server 2022, Angular, Playwright | Decided | GR-001, GR-002, GR-003 |
 | [0009](0009-repo-layout.md) | Several apps, each in its own folder: `src/api`, `src/web`, `e2e` | Decided | GR-004 |
 | [0010](0010-serializable-assignment-lock.md) | The assignment lock is a `SERIALIZABLE` transaction | Decided | GR-048 |
-| [0011](0011-auth-deferred.md) | Sign-in is set up but not connected; every route is open | Decided | — |
+| [0011](0011-auth-deferred.md) | Sign-in is set up but not connected; every route is open | Superseded by 0014 | — |
+| [0012](0012-ownership-scope-owner-and-team.md) | The owner sees every record; a manager's team is the `manager` column | Decided | GR-013, GR-014 |
+| [0013](0013-role-to-action-matrix.md) | The forty-cell role-to-action matrix over the ten endpoints | Decided | GR-012, GR-016, GR-017, GR-020, GR-021 |
+| [0014](0014-sign-in-connected.md) | Sign-in is connected; the login identifier is the email address | Decided | GR-011, GR-010 in part |
+| [0015](0015-keys-seniority-and-customer-notes.md) | GUID keys, the seniority flag, and the eleventh table `customer_notes` | Decided | GR-023, GR-063, GR-054 in part |
+| [0016](0016-time-zones-and-the-calendar.md) | Dhaka display zone, UTC shift instants, the ISO roster week, `week=` and `month=` | Decided | GR-027, GR-028, GR-030, GR-033 |
+| [0017](0017-the-assignment-engine.md) | What "open" means, who is next, and how a lead moves | Decided | GR-035 … GR-047, GR-049 … GR-051 |
+| [0018](0018-status-codes-leave-and-attendance.md) | 404 for scope and 403 for a denied route; the four leave states; the check-in rules | Decided | GR-015, GR-018, GR-019, GR-022, GR-032, GR-034, GR-045, GR-052 |
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
-ADR-0008 … 0011 record human rulings given on 2026-12-22.
+ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0018 record human rulings given on 2026-12-23.
 
 **ADR-0004 and ADR-0010 are a pair.** 0004 decided the *requirement* — assignment runs inside a lock — and left the
 mechanism open. 0010 supplies the mechanism. Read both before writing the assignment transaction.
+
+**ADR-0011 is superseded by ADR-0014, and the guard follows.** 0011 deferred the sign-in wiring so four developers could
+build in parallel; 0014 ends the deferral. `scripts/guard-scope.mjs` rule 6 and `docs/guard-rails.md` row 6 still state
+0011's ruling and **must be changed at their source, in a commit of their own, with a `--selftest` case** — never given an
+exception or a path exclusion.
+
+**ADR-0015 and the guard's table list.** 0015 amends the brief's ten-table list to eleven by adding `customer_notes`, so
+`scripts/guard-scope.mjs` rule 1 and `docs/guard-rails.md` row 1 are wrong as of that record and must change in the same
+way.
+
+**ADR-0002, 0003, 0005 and 0006 are amended by later records, not superseded.** Each still states the rule it was
+written for; its "Left open" section now names the record that closed each question.
 
 ## The stack rationale the SRS must carry
 

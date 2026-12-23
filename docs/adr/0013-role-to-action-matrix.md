@@ -86,19 +86,20 @@ records the call may see. `allow` is a permission to call, not a permission to s
 - **`GET /roster` is narrower than it looks.** Two of the four roles see only their own entries, so the roster view
   must render a partial week for them. The front end's roster surface already asks the server for a week; the server
   decides how much of it the caller may see.
-- **A denied call has no ruled status code.** See "Left open".
+- **A denied call answers 403.** Ruled by [ADR 0018](0018-status-codes-leave-and-attendance.md); see "Left open".
 - **This matrix covers the ten endpoints the brief names.** It does not cover the sign-in route, which
   [ADR 0014](0014-sign-in-connected.md) leaves open.
 
 ## Left open
 
-- **What status code a denied call answers.** `instructions.md` §Build item 8 lists 401, 403, 404, 409 as valid and
-  names none for this case. A role that may not call a route at all is a different situation from a record outside
-  the caller's scope, which ADR 0003 answers 404 — but no source states the code for the first. **This record does
-  not choose one.** GR-015 remains the register's row for the 404-versus-403 question.
+- **What status code a denied call answers** — **closed.** A role that may not call a route at all answers **403**; a
+  record outside the caller's scope answers **404**; a caller with no credential answers **401**.
+  [ADR 0018](0018-status-codes-leave-and-attendance.md), GR-015.
 - **Whether a sales manager may move a lead's stage for a lead outside their team** — the matrix says `own team`, and
   the team is ADR 0012's `manager` column. What a manager sees for a lead with no owner is not stated.
-- **GR-018** — what leave states exist beyond `approve`, who may set each, and through which endpoint. The brief names
-  only `approve`.
+  [ADR 0017](0017-the-assignment-engine.md) now creates ownerless leads as a normal state — a lead waiting because nobody
+  is eligible — so this question is no longer hypothetical.
+- **GR-018** — **closed.** Four leave states are stored and only `approve` has a route.
+  [ADR 0018](0018-status-codes-leave-and-attendance.md).
 - **GR-021** — whether a sales manager may move a lead's stage at all, or only read it. The matrix rules `allow
   (own team)`; GR-021 asked the same question and is closed by this record.

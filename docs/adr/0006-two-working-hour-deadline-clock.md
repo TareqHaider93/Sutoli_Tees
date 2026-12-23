@@ -48,15 +48,28 @@ These are the brief's own rules and are not team choices.
 
 ## Left open
 
+- **The job has a second duty since 2026-12-23.** [ADR 0016](0016-time-zones-and-the-calendar.md) rules that the same
+  per-minute job closes attendance at shift end (`away → out`), idempotently, alongside `POST /attendance/check-out`. The
+  scheduling question below is unchanged by it.
 - **The scheduling mechanism for the per-minute job.** The brief fixes the period — every minute — and names no
   scheduler. The module rules require a worker to start under `docker compose up`. How the schedule is implemented is
   not decided here. Recorded in the SRS as OQ-27.
-- **Where the clock starts.** Requirement 11 says "a lead not moved to 'contacted' within 2 working hours" and does not
-  say whether the 2 hours run from lead creation or from assignment. Recorded in the SRS as OQ-15.
-- **What "next eligible" means when the next person is also unavailable.** The brief says the lead "goes to the next
-  eligible salesperson" and stops there. Whether the lead waits, escalates, or repeats the cycle is not stated.
-  Recorded in the SRS as OQ-21.
-- **Whether a lead already in a stage past `contacted` is out of scope of the job**, and whether `quotation`, `won` and
-  `lost` leads are exempt. The brief names only "not moved to 'contacted'". Recorded in the SRS as OQ-37.
-- **Whether the shift times are local wall-clock or UTC instants**, which the deadline arithmetic depends on. Recorded
-  in the SRS as OQ-05, and ADR 0002 leaves it open.
+- **Where the clock starts.** — **closed.** At assignment, and it restarts from zero on every reassignment. A waiting lead
+  consumes nobody's two hours. [ADR 0017](0017-the-assignment-engine.md), GR-036.
+- **What "next eligible" means when the next person is also unavailable.** — **closed.** The same ordering minus the
+  person who just lost the lead; if nobody else is eligible the lead waits with no owner and the manager is told. A lead
+  may move without limit. [ADR 0017](0017-the-assignment-engine.md), GR-037 and GR-038.
+- **Whether a lead already in a stage past `contacted` is out of scope of the job** — **still open, and it turns on
+  GR-087.** The brief's test is "not moved to 'contacted' within 2 working hours", so a lead already at `contacted` has
+  met it and is out of scope. `won` and `lost` are terminal and out of scope.
+
+  **`quotation` is the unresolved case.** Bolt 002's `Lead.MoveTo` sets `first_contacted_at` only on a move to
+  `contacted`, so a lead moved straight to `quotation` never set it. Whether such a move is legal at all is **GR-087**,
+  which asks which stage transitions are legal and is still open. If `quotation` may only be reached through
+  `contacted`, the case cannot arise. If it may be reached directly, this record must say whether the job keeps moving
+  that lead — and the brief's own wording gives no answer.
+
+  The register carries this as the remainder of GR-087. No code should assume either reading.
+- **Whether the shift times are local wall-clock or UTC instants** — **closed.** They are UTC instants; 10:00–16:00 Dhaka
+  is 04:00–10:00 UTC. [ADR 0016](0016-time-zones-and-the-calendar.md), GR-027. The worked example is unchanged, because
+  the shift definitions convert to UTC without changing which hours count.

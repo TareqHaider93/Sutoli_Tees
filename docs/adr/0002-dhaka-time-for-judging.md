@@ -36,13 +36,18 @@ UTC.
 
 ## Left open
 
-The module rules name Dhaka (UTC+6) as the zone in which dates and deadlines are **judged**, and separately say to
-**show** times in "the company's time zone". The brief does not say what the company's time zone is, and no human ruling
-exists. Whether the display zone equals Dhaka is therefore **not decided here**.
+**Closed by [ADR 0016](0016-time-zones-and-the-calendar.md) on 2026-12-23.** The display zone is Asia/Dhaka, the same
+zone as the judging zone, and a shift is stored as a UTC instant. No column is stored outside UTC.
 
-Also open, and dependent on the same ruling:
+What this record left open, and where each now sits:
 
-- Whether the shift times 10:00–16:00 and 16:00–22:00 are stored as local wall-clock definitions or as UTC instants.
-- Whether any column is stored outside UTC.
+- **The display zone** — Dhaka. ADR 0016, GR-027.
+- **Whether shift times are wall-clock definitions or UTC instants** — UTC instants; 10:00–16:00 Dhaka is 04:00–10:00
+  UTC. ADR 0016, GR-027.
+- **Whether any column is stored outside UTC** — none. ADR 0016, GR-027.
+- **The roster week boundary** — the ISO week, Monday to Sunday. ADR 0016, GR-028.
+- **The `week=` and `month=` formats and defaults** — `yyyy-MM-dd` (a Monday) and `yyyy-MM`, both defaulting to now in
+  Dhaka. ADR 0016, GR-030.
 
-Recorded in the SRS as OQ-05. This record does not answer it.
+Still open, and not answered by either record: **GR-029** — whether a lead is counted in the month it was created,
+assigned, won, or by its deadline.
