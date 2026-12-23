@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T08:57:25Z'
 ---
 
 # Construction Log: Access and Reference
@@ -23,11 +23,21 @@ last_updated: '2026-12-22T00:00:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 001-access-and-reference | 001, 002, 003, 004 | planned | - |
+| 001-access-and-reference | 001, 002, 003, 004 | in-progress | 2026-12-23 |
 
 ## Execution History
 
-No bolt has started.
+- **2026-12-23T07:22:38Z**: 001-access-and-reference started - Stage 1: model. This pass covers story 001 only; stories 003, 004 and 002 follow in that order. Option 1 was chosen: no HTTP endpoint for employees (GR-066 is open), so story 001 is proven at the service and data level.
+- **2026-12-23T07:34:49Z**: 001-access-and-reference stage-complete - model → design. GR-023 first half ruled by
+  Kashfia: seniority is a yes/no senior flag.
+- **2026-12-23T07:56:23Z**: 001-access-and-reference stage-complete - design → adr. The `employees` column design
+  was approved, and the GR-023 ruling was recorded in `aidlc-docs/gap-register.md`.
+- **2026-12-23T08:04:00Z**: 001-access-and-reference stage-complete - adr → implement. No ADRs were created: the
+  GR-023 ruling and the column design are already recorded with their reasons.
+- **2026-12-23T08:54:42Z**: 001-access-and-reference stage-complete - implement → test (story 001).
+- **2026-12-23T08:57:25Z**: 001-access-and-reference pass 1 complete (story 001): all five stages done. The bolt
+  stays in-progress, and pass 2 (story 003) restarts at model. bolt-complete.cjs is not run until
+  all four stories are done.
 
 ## Notes
 

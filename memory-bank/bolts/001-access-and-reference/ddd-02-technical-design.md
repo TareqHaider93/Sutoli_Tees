@@ -4,92 +4,166 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-23T07:34:49Z'
 ---
 
 # Technical design — bolt 001-access-and-reference
 
-**Planned, not written.** Nothing has been built. Each section states what the design stage will
-produce and which open id blocks it. No endpoint shape, column type, status code or table beyond
-the sources is asserted here.
+**Pass 1 of 4: story 001 only.** This designs the employee record from `ddd-01-domain-model.md`.
+Stories 003, 004 and 002 are designed in later passes. Their sections are kept at the end,
+unchanged in intent.
 
-## Purpose
+**Stack** (ADR 0008): .NET 10 minimal API, EF Core 10.0.16, SQL Server 2022.
+**Sign-in** (ADR 0011): set up but not connected.
 
-Turn the model into a design that can be implemented: which paths exist, how the scope filter is
-applied so a query cannot escape it, how the 404 rule is enforced, and how the typed error contract
-is produced. The stack is fixed by ADR 0008 — .NET 10 minimal API, EF Core 10, SQL Server 2022 in
-Docker — and ADR 0011 leaves sign-in set up but not connected.
+## Architecture Pattern
 
-## Endpoints
+Domain-driven layout, one folder per domain area (`coding-standards.md` §File Organization).
+- Rules live in `Domain/`.
+- Persistence configuration lives in `Data/`.
+- Endpoints map routes only.
 
-The brief's ten key endpoints, mapped to the bolt that owns each. **This bolt owns none of the ten.**
-`architecture.md` §Endpoints this architecture carries fixes the ten paths and adds none, and no
-path among them serves employees or customers — whether the design adds any is SRS OQ-35 / GR-066.
+**Pass 1 adds no endpoint** (option 1; GR-066 open). So there is no presentation layer in this pass,
+and nothing registers in `Program.cs`, which is Tareq's. The repository is reached directly by the
+tests and, later, by the stories that read employees.
 
-| Endpoint | Owning bolt |
-|---|---|
-| `POST /leads` | 002-leads-and-lifecycle |
-| `PATCH /leads/{id}/stage` | 002-leads-and-lifecycle |
-| `POST /leave-requests` | 003-shifts-roster-leave-attendance |
-| `POST /leave-requests/{id}/approve` | 003-shifts-roster-leave-attendance |
-| `POST /attendance/check-in` | 003-shifts-roster-leave-attendance |
-| `POST /attendance/check-out` | 003-shifts-roster-leave-attendance |
-| `GET /roster?week=` | 003-shifts-roster-leave-attendance |
-| `POST /roster-entries` | 003-shifts-roster-leave-attendance |
-| `GET /targets/me` | 005-reports-and-targets |
-| `GET /reports/leads?month=` | 005-reports-and-targets |
+## Layer Structure
 
-No version prefix on any of them. The design stage will say what this bolt adds instead, if
-anything, and will state the answer as a question for a human rather than pick a path.
+| Layer | Pass 1 content | Path | Owner |
+|---|---|---|---|
+| Presentation | none | — | — |
+| Application | none | — | — |
+| Domain | `Employee` (aggregate root, built only through a factory that enforces the role rule), `EmployeeRepository` | `src/api/SutoliTees/Domain/Employees/` | Kashfia |
+| Infrastructure | `EmployeeConfiguration` (table `employees`), `DbSet<Employee> Employees`, one migration | `Data/Configurations/EmployeeConfiguration.cs`; `Data/SutoliTeesDbContext.cs`; `Data/Migrations/` | Kashfia (custodian of the DbContext) |
 
-## Data Access
+**Reused, not changed:**
+- **The four roles:** `Roles.All` in `Auth/`.
+- **The typed error contract:** in `Common/` (Tareq's).
 
-The stage will design the reads and writes against `employees` and `customers` with the scope filter
-in the data-access layer, so no query can be written outside it. Column types, keys, indexes and
-constraints are GR-054. The migration is EF Core 10 against SQL Server 2022 — ADR 0008 — and the
-seed must produce the four roles, 5 salespeople of whom 2 are senior, and 6 operators.
+If `Common/` has no way to express "this field is invalid" for a domain refusal, that is raised to
+Tareq through `aidlc-docs/aidlc-state.md`. `Common/` is not edited.
 
-Blocked on: GR-014 (what defines a team, so a manager's scope can be drawn), GR-013 (whether the
-owner sees every record).
+## API Design
+
+**None in pass 1.** The brief's ten endpoints include no employee route, and GR-066 is open. The
+OpenAPI document is unchanged by this pass.
+
+**Consequence for AC1.3 and AC1.4.** Each says "the server answers 422 naming the role field". With
+no route, pass 1 proves the refusal as far as the domain can:
+- The refusal names the `role` field.
+- It is expressed in the error contract's terms, which the shared handler maps to 422 (SRS-089).
+- No record is stored.
+
+The HTTP status itself is asserted when an employee route exists. That needs a ruling on GR-066,
+so these two criteria are recorded as **partly proven** in the test report.
+
+## Domain rules
+
+`Employee.Create(name, role, isSenior, loginIdentifier)` returns either an employee or a refusal.
+It never returns a half-built object.
+
+| Input | Rule | Refusal |
+|---|---|---|
+| `role` absent or blank | AC1.3, SRS-089 | field `role`, code `required` |
+| `role` not exactly one of `Roles.All` | AC1.4, SRS-031–034 | field `role`. The code word comes from the error contract's existing vocabulary in `Common/`. **None is invented here** |
+| `name` | Stored as given, Unicode, never normalised (AC1.6) | no rule beyond what the stories state |
+| `isSenior` | A yes/no value, required (ruling 2026-12-23) | — |
+| `loginIdentifier` | Stored as given. **No format check** (GR-011) | — |
+
+- **Role comparison is exact, ordinal and case-sensitive.** `Sales Manager` is refused, because the
+  brief spells it `sales manager`.
+- **Missing values for name, flag and login.** A missing name, flag or login is a binding concern
+  once a route exists. In pass 1 the factory's parameter types make "missing" unrepresentable for the
+  flag. For name and login, no criterion states a rule, so none is added.
+
+## Data Model
+
+The `employees` table, one of the brief's ten. This is the table owner's proposed column design for
+this one table. GR-054 (column design for all ten tables) stays open for the other nine.
+**Confirm or change it at this checkpoint.**
+
+| Column | Type | Null | Why |
+|---|---|---|---|
+| `id` | `int`, identity, primary key | no | Every later table (leads, roster entries, leave, attendance, targets) references an employee. A small integer key is the SQL Server default and needs no generator |
+| `name` | `nvarchar(max)` | no | **`nvarchar`, not `varchar`, is what makes AC1.6 true on SQL Server.** `varchar` would turn Bangla into `?`. No length is stated anywhere, so none is imposed |
+| `role` | `nvarchar(13)` with a `CHECK` constraint limiting it to the four values | no | 13 is the length of the longest role, `sales manager`. The check is a second guard behind the domain rule, so a row with a fifth role can't exist even via SQL |
+| `is_senior` | `bit` | no | Ruling 2026-12-23: a yes/no flag |
+| `login` | `nvarchar(256)` | no | The login *identifier*. 256 matches ASP.NET Core Identity's user-name length, the scheme ADR 0011 rules, so story 002 can link to it without a resize. **No unique index:** whether two employees may share a login is open, carried to story 002 |
+
+- **Naming:** column and table names follow the convention the existing DbContext already uses; that
+  is confirmed at implement. The table name `employees` is fixed by the brief.
+- **Not added:** no `created_at` and no audit column, because no source asks for one. No team column
+  (GR-014). No target column; that's unit 005.
+- **Migration:** one migration, `AddEmployees`, committed with the model change (`data-stack.md`
+  §Migrations).
+- **Seed:** none in pass 1. Which two salespeople are senior is GR-024, and the login identifiers
+  are GR-011. The seed stays empty rather than invented.
 
 ## Transactions
 
-The stage will state the transaction boundary for each write. This bolt holds no lock — the
-`SERIALIZABLE` assignment transaction is bolt 004's (ADR 0010) — so the design must say plainly that
-each write here is a single ordinary transaction, and must not introduce a second implementation of
-anything bolt 004 owns.
+One ordinary transaction per write (a single `SaveChanges`). Nothing here takes a lock. The
+`SERIALIZABLE` assignment transaction is bolt 004's (ADR 0010).
 
-## The Clock
+## Security Design
 
-Timestamps are stored in UTC and judged in `Asia/Dhaka` — ADR 0002. This bolt does no working-day
-arithmetic, so the injected clock matters only in that no code may call `DateTime.UtcNow` directly.
-Blocked on: GR-027 (whether the display zone is Dhaka, and whether shift times are wall-clock or
-UTC instants).
+| Concern | Approach |
+|---|---|
+| Authentication | None. ADR 0011 keeps sign-in disconnected, and the guard refuses wiring it |
+| Authorisation | No role check on storing an employee. Who may create one is GR-012, story 002 |
+| Personal data | An employee's name and login identifier are never logged (SRS-096, `coding-standards.md` §Logging). Pass 1 writes no log line |
+| Password | Not stored in pass 1. The hashing and the credential are story 002 (SRS OQ-06) |
 
-## Error Contract
+## NFR Implementation
 
-The typed body every later bolt and the Angular front end consume: `{"errors":[{field,code,message}]}`.
-The stage will say how a 422 names the bad field, and how the 404 for a record outside scope is
-produced so its body cannot differ from the 404 for a record that does not exist. A caller who is
-not signed in answers 401 — but **not yet**: ADR 0011 keeps every route open until the connecting
-commit lands.
+| Requirement | Approach |
+|---|---|
+| Bangla round-trip (SRS-065, AC1.6) | `nvarchar`, and no trimming, casing or normalisation in code |
+| Validation on the server (SRS-088) | The factory is the only way to make an `Employee` |
+| Paging (SRS-092, AC1.5) | `Blocked: SRS OQ-30` / GR-079. Not built |
+| Time (ADR 0002) | No time attribute in pass 1, so the clock is not used |
 
-Blocked on: GR-012 (which actions each role may take), GR-079 (the page size for a list that can
-grow).
+## Tests (pass 1)
 
-## Open Questions Blocking This Stage
+Five tests, one per buildable criterion, named after it (`coding-standards.md` §Testing):
 
-- **GR-012 / SRS OQ-25** — which actions each of the four roles may take is not enumerated anywhere,
-  so the route checks cannot be written.
-- **GR-013 / SRS OQ-26** — whether the owner sees every record or is scoped like everyone else.
-- **GR-014 / BRD OQ-27** — what defines a manager's team; the manager-scoped boundary cannot be drawn.
-- **GR-015 / SRS OQ-23** — whether an out-of-scope record answers 404 or 403; ADR 0003 decides 404
-  and the register still records the question.
-- **GR-023 / SRS OQ-28** — what makes a salesperson senior; `employees.seniority`'s values are not
-  enumerated.
-- **GR-054** — every column type, key, index, nullability and constraint.
-- **GR-066 / SRS OQ-35** — whether the design adds endpoints for employees and customers at all.
-- **GR-079 / SRS OQ-30** — the page size, its default and its maximum for the employee list.
-- **SRS OQ-06** — the authentication mechanism and the shape of the session or token, and the
-  hashing algorithm and password policy.
-- **BRD OQ-37** — what a customer's history contains.
+| AC | Test | Project, fixture | Why there |
+|---|---|---|---|
+| AC1.3 | `an_employee_with_no_role_is_refused_naming_the_role_field` | `SutoliTees.Tests` (no database) | A domain rule |
+| AC1.4 | `an_employee_with_a_role_outside_the_four_is_refused_naming_the_role_field` | `SutoliTees.Tests` | A domain rule; includes the near-misses `manager` and `Sales Manager` |
+| AC1.1 | `a_stored_employee_carries_its_role_seniority_and_login` | `SutoliTees.Api.Tests`, **SQL Server** fixture | Persistence against the real column types |
+| AC1.2 | `an_employee_is_read_back_exactly_as_stored` | `SutoliTees.Api.Tests`, **SQL Server** fixture | Same |
+| AC1.6 | `a_bangla_name_is_read_back_unchanged` | `SutoliTees.Api.Tests`, **SQL Server** fixture | **SQLite stores all text as Unicode, so this test passes on SQLite even with a `varchar` column. Only SQL Server can make it fail.** That's the same trap the data stack warns about for the lock |
+
+- "No employee record is stored" (AC1.3, AC1.4) follows from the factory never producing an
+  employee. No database test is needed for it.
+- **Locally**, the three SQL Server tests are **skipped**, because Docker isn't available. **They
+  run in CI**, on the PR's `api` job, against SQL Server 2022.
+
+## Integration points
+
+- **Unit 002:** a lead's owner references `employees.id`.
+- **Unit 003:** roster, leave and attendance reference `employees.id`.
+- **Unit 004:** the 100-piece gate reads `is_senior`.
+- **Unit 005:** a target sits on the employee.
+
+All are later. Pass 1 exposes `EmployeeRepository.FindAsync` for them and nothing else.
+
+## Open questions (pass 1)
+
+- **GR-066:** whether an employee endpoint exists. It decides whether AC1.3 and AC1.4 can be proven
+  as HTTP 422.
+- **GR-011:** the login identifier's format.
+- **GR-023, second half:** whether seniority means anything for operators.
+- **GR-024:** which two salespeople are senior (seed).
+- **GR-079:** paging (AC1.5).
+- **GR-054:** confirmed for `employees` only, if you approve the table above.
+
+## Later passes
+
+- **Pass 2, story 003:** the `customers` table (`name`, `nvarchar`), the customer repository, and
+  the history read (GR-063).
+- **Pass 3, story 004:** the scope filter in the data-access layer, and one shared not-found answer
+  so a missing record and an out-of-scope record produce identical bodies (ADR 0003; GR-013,
+  GR-014, GR-015).
+- **Pass 4, story 002:** the credential, sign-in and the 401 and route checks, in ADR 0011's
+  connecting commit (GR-010, GR-011, GR-012).
