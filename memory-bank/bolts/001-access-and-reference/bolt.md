@@ -29,6 +29,21 @@ stages_completed:
   - name: test
     completed: '2026-12-23T08:57:25Z'
     artifact: ddd-03-test-report.md
+  - name: model (pass 2, story 003)
+    completed: '2026-12-23T09:11:49Z'
+    artifact: ddd-01-domain-model.md
+  - name: design (pass 2, story 003)
+    completed: '2026-12-23T09:19:28Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr (pass 2, story 003)
+    completed: '2026-12-23T09:24:24Z'
+    artifact: none
+  - name: implement (pass 2, story 003)
+    completed: '2026-12-23T09:27:04Z'
+    artifact: src/api/SutoliTees/
+  - name: test (pass 2, story 003)
+    completed: '2026-12-23T09:28:05Z'
+    artifact: ddd-03-test-report.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle

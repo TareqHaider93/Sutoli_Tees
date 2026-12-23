@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T08:57:25Z'
+last_updated: '2026-12-23T09:28:05Z'
 ---
 
 # Construction Log: Access and Reference
@@ -38,6 +38,16 @@ last_updated: '2026-12-23T08:57:25Z'
 - **2026-12-23T08:57:25Z**: 001-access-and-reference pass 1 complete (story 001): all five stages done. The bolt
   stays in-progress, and pass 2 (story 003) restarts at model. bolt-complete.cjs is not run until
   all four stories are done.
+- **2026-12-23T09:09:34Z**: 001-access-and-reference pass 2 started (story 003) - Stage 1: model.
+- **2026-12-23T09:11:49Z**: 001-access-and-reference pass 2 stage-complete - model → design. Ruled by Kashfia: a
+  customer's name is required (422 naming `name`).
+- **2026-12-23T09:19:28Z**: 001-access-and-reference pass 2 stage-complete - design → adr. `customers` with name
+  only was approved. A contact field was considered and left to a ruling on GR-063.
+- **2026-12-23T09:24:24Z**: 001-access-and-reference pass 2 stage-complete - adr → implement. No ADR-worthy decisions.
+- **2026-12-23T09:27:04Z**: 001-access-and-reference pass 2 stage-complete - implement → test (story 003).
+- **2026-12-23T09:28:05Z**: 001-access-and-reference pass 2 complete (story 003): all five stages done. AC3.3 lands
+  with bolt 002, and AC3.2 is blocked on GR-063. Next is pass 3 (story 004), which needs rulings on
+  GR-013, GR-014 and GR-015.
 
 ## Notes
 

@@ -4,7 +4,7 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T07:22:38Z'
+updated: '2026-12-23T09:10:00Z'
 ---
 
 # Domain model — bolt 001-access-and-reference
@@ -132,10 +132,93 @@ For later passes:
 **Blocked on:** GR-011 (login identifier format), GR-079 (paging),
 GR-054 (column design), GR-066 (no employee endpoint).
 
+## Pass 2: story 003, the customer and its history
+
+**Sources:** brief requirement 1 ("Customers, with their history"). In `aidlc-docs/srs.md`: SRS-001,
+SRS-036 and SRS-065. `erd.md` (`customers` has `name` only; one customer, many leads). ADR 0003,
+ADR 0011. Story `003-a-salesperson-reads-a-customers-history`.
+
+### Entities
+
+**Customer (aggregate root)**
+
+| Attribute | Source | Rule | Open |
+|---|---|---|---|
+| `name` | erd.md; SRS-065 | Bangla and English both accepted. Returned exactly as saved (AC3.4) | Whether a customer needs anything beyond a name: GR-063, second half |
+| identity | — | Its own identity, separate from the name. Two customers may share a name: no source makes names unique | Key design: GR-054 |
+
+Nothing else is added: no contact details, phone, address, owner or notes.
+
+### Value Objects
+
+- **CustomerName**: opaque Unicode text, never normalised or transliterated. This is the same rule as
+  the employee's name (AC3.4, SRS-065). It's one rule in two places, so the design should share it,
+  not copy it.
+
+### Aggregates
+
+- **Customer**: root `Customer`, member `CustomerName`.
+  - **Invariant:** what is stored is what is returned (AC3.1, AC3.4).
+  - **Invariant (ruling, Kashfia, 2026-12-23):** a customer always has a name. A missing or blank
+    name is refused with 422 naming `name`, and nothing is stored. No criterion states this; it was
+    ruled at the pass 2 model checkpoint.
+
+### The history: a read model, not part of the customer
+
+A customer's history isn't stored on the customer. It's **read from the leads that name the
+customer** (erd.md: one customer, many leads). So:
+- The `Customer` aggregate holds no list of leads. A lead points at its customer; the customer
+  doesn't own its leads. Leads are unit 002's aggregate.
+- **CustomerHistory**: a read model of a customer plus **every** lead that names it, not only the
+  most recent one (AC3.3). What each history entry shows is `Blocked: BRD OQ-37` / GR-063 (AC3.2).
+
+**Consequence:** AC3.3 can't be built or tested until the `leads` table exists. That's bolt 002,
+also yours. So AC3.3's code and test land with bolt 002. AC3.2 is blocked anyway.
+
+### Domain Events and Services
+
+None. Creating a customer raises no event (requirements 9–11 notify about leads, not customers).
+Who may create a customer is GR-012. AC3.1's "the owner is signed in" is a precondition, not a
+rule enforced here, as in pass 1.
+
+### Repository Interfaces
+
+- **CustomerRepository**
+  - **Add(customer)**: stores a customer.
+  - **Find(identity)**: returns the customer, or *none*.
+- **CustomerHistoryReader** (bolt 002): **Read(customer identity)** returns the customer and all
+  its leads. Scoped by pass 3's rule.
+
+### Scope: a question for pass 3
+
+ADR 0003 lists customers among the "records that belong to a person". But `erd.md` gives
+`customers` **no link to any employee**, and the unit brief calls a customer reference data "held
+once and read by many leads". A customer has no owner of its own, so "a person within scope"
+(AC3.2) can only mean scope derived from the customer's leads, or no scope at all. Neither is
+stated. This doesn't block pass 2 (AC3.1, AC3.4), and it's carried to pass 3 (story 004) as a
+question for a human. It's not decided here.
+
+### Ubiquitous Language
+
+| Term | Meaning | Not |
+|---|---|---|
+| **Customer** | A company that orders 100–500 tees. It never signs in or touches the system | Not a user, and not an employee |
+| **Customer history** | Every lead that names the customer, read alongside the customer | Not a stored list. Not yet defined beyond leads: GR-063 |
+
+### Story Coverage (pass 2)
+
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC3.1 a customer is stored and read back | Customer, CustomerRepository | Modelled |
+| AC3.2 history shown alongside the customer | CustomerHistory | 🚫 `Blocked: BRD OQ-37` / GR-063 |
+| AC3.3 every lead appears, not only the latest | CustomerHistory | Modelled. Built and tested in **bolt 002**, when `leads` exists |
+| AC3.4 a Bangla or English name returns exactly as saved | CustomerName, Invariant | Modelled |
+
+**Blocked on:** GR-063 (history contents, extra fields), GR-066 (no customer endpoint), GR-054
+(column design), GR-012 (who may create a customer). Customer scope goes to pass 3.
+
 ## Later passes
 
-- **Pass 2, story 003**: the `Customer` entity (`name`), and the history read model. What the
-  history holds is GR-063.
 - **Pass 3, story 004**: the scope domain service, the shared not-found answer, and the team
   question (GR-013, GR-014, GR-015).
 - **Pass 4, story 002**: credentials and sign-in, when the connecting commit of ADR 0011 lands.

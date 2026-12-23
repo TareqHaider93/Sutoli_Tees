@@ -4,7 +4,7 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T07:34:49Z'
+updated: '2026-12-23T09:20:00Z'
 ---
 
 # Technical design — bolt 001-access-and-reference
@@ -84,7 +84,7 @@ this one table. GR-054 (column design for all ten tables) stays open for the oth
 
 | Column | Type | Null | Why |
 |---|---|---|---|
-| `id` | `int`, identity, primary key | no | Every later table (leads, roster entries, leave, attendance, targets) references an employee. A small integer key is the SQL Server default and needs no generator |
+| `id` | `uniqueidentifier` (`Guid`), primary key | no | Every later table references an employee. **Changed from `int` at the implement checkpoint (approved 2026-12-23):** `ApplicationUser.EmployeeId` is already a `Guid`, and the key must match it. EF Core generates the value |
 | `name` | `nvarchar(max)` | no | **`nvarchar`, not `varchar`, is what makes AC1.6 true on SQL Server.** `varchar` would turn Bangla into `?`. No length is stated anywhere, so none is imposed |
 | `role` | `nvarchar(13)` with a `CHECK` constraint limiting it to the four values | no | 13 is the length of the longest role, `sales manager`. The check is a second guard behind the domain rule, so a row with a fifth role can't exist even via SQL |
 | `is_senior` | `bit` | no | Ruling 2026-12-23: a yes/no flag |
@@ -158,10 +158,87 @@ All are later. Pass 1 exposes `EmployeeRepository.FindAsync` for them and nothin
 - **GR-079:** paging (AC1.5).
 - **GR-054:** confirmed for `employees` only, if you approve the table above.
 
+## Pass 2: story 003, the customer
+
+Designs the pass 2 section of `ddd-01-domain-model.md`. Like pass 1, it adds **no endpoint**
+(GR-066 is open), registers nothing in `Program.cs`, and leaves the OpenAPI document unchanged.
+
+### Layer Structure
+
+| Layer | Pass 2 content | Path | Owner |
+|---|---|---|---|
+| Domain | `Customer`, built only through `Customer.Create`; `CustomerRepository` | `src/api/SutoliTees/Domain/Customers/` | Kashfia |
+| Infrastructure | `CustomerConfiguration` (table `customers`), `DbSet<Customer> Customers`, one migration | `Data/Configurations/CustomerConfiguration.cs`; `Data/SutoliTeesDbContext.cs`; `Data/Migrations/` | Kashfia |
+
+### Domain rules
+
+`Customer.Create(name)` returns a customer or refuses it.
+
+| Input | Rule | Refusal |
+|---|---|---|
+| `name` missing, empty or whitespace only | Ruling, Kashfia, 2026-12-23 | 422, field `name`, code `required`. This is the same code `Employee.Create` uses for a missing role |
+| `name` present | Stored exactly as given: no trimming, casing or normalisation (AC3.4, SRS-065) | — |
+
+**The shared Bangla rule.** For both names, it comes down to two things: an `nvarchar` column, and
+code that never alters the text. In code that's one `IsUnicode()` call per column. A shared helper
+would be more code than the copy it replaces, so none is added. The rule is stated once, in a
+comment on each column.
+
+### Data Model
+
+The `customers` table, one of the brief's ten.
+
+| Column | Type | Null | Why |
+|---|---|---|---|
+| `id` | `uniqueidentifier` (`Guid`), primary key | no | Same key type as `employees`, so every key in the schema is one kind. Unit 002's `leads` will reference it |
+| `name` | `nvarchar(max)` | no | `nvarchar` for Bangla (AC3.4). No length is stated anywhere. **No unique index:** two customers may share a name |
+
+- **Not added:** no contact, phone, address or notes columns (GR-063 second half), no owner column
+  (scope goes to pass 3), and no timestamps.
+- **Migration:** one migration, `AddCustomers`, which creates only `customers`. The Identity tables
+  already exist from pass 1. EF's generated `#pragma warning disable 612, 618` lines are removed, as
+  in pass 1, and the build must still pass with warnings as errors.
+- **Seed:** none. No source names a customer.
+
+### Repository
+
+`CustomerRepository`, with `AddAsync(customer)` and `FindAsync(id)`. `FindAsync` doesn't track,
+so a read-back comes from the database, not EF's cache.
+
+It's the same shape as `EmployeeRepository` today. They're kept as two classes, not one generic
+repository, because they diverge from pass 3: scope applies differently to employees and
+customers, and bolt 002 adds the customer's history read.
+
+### Transactions, security, NFRs
+
+Same as pass 1:
+- **Transactions:** one ordinary `SaveChanges` per write, no lock.
+- **Auth:** none. No role check (GR-012).
+- **Logging:** pass 2 writes no log line. A customer's name counts as personal data
+  (`coding-standards.md` §Logging), so it would never be logged.
+
+### Tests (pass 2)
+
+| AC | Test | Project, fixture | Why there |
+|---|---|---|---|
+| Ruling 2026-12-23 | `a_customer_with_no_name_is_refused_naming_the_name_field` (null, empty, blank) | `SutoliTees.Tests` | A domain rule |
+| AC3.1 | `a_stored_customer_is_read_back` | `SutoliTees.Api.Tests`, **SQL Server** | Persistence through the real migration |
+| AC3.4 | `a_customer_name_is_read_back_exactly_as_saved` (one Bangla name, one English name) | `SutoliTees.Api.Tests`, **SQL Server** | Only SQL Server can catch a `varchar` column |
+
+That's three tests. AC3.3's test lands with bolt 002, and AC3.2 stays blocked (GR-063). As in pass
+1, the SQL Server tests are **skipped locally** and **run in CI**.
+
+### Open questions (pass 2)
+
+- **GR-063:** what history contains (AC3.2), and whether a customer needs more than a name.
+- **GR-066:** no customer endpoint.
+- **GR-012:** who may create a customer.
+- **GR-054:** confirmed for `customers` only, if you approve the table above.
+- **Customer scope:** goes to pass 3 (see the model).
+
 ## Later passes
 
-- **Pass 2, story 003:** the `customers` table (`name`, `nvarchar`), the customer repository, and
-  the history read (GR-063).
+- **Bolt 002:** `CustomerHistoryReader` and AC3.3's test, once `leads` exists.
 - **Pass 3, story 004:** the scope filter in the data-access layer, and one shared not-found answer
   so a missing record and an out-of-scope record produce identical bodies (ADR 0003; GR-013,
   GR-014, GR-015).
