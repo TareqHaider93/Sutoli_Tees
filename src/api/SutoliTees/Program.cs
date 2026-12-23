@@ -182,7 +182,7 @@ app.MapLeadEndpoints();
 // shape of the API, not about its data.
 if (writeOpenApiDocument)
 {
-    await OpenApiWriter.WriteAsync(app);
+    await SutoliTees.OpenApiWriter.WriteAsync(app);
     return;
 }
 
