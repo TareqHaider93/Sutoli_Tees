@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SutoliTees.Domain.Employees;
 
 namespace SutoliTees.Data;
 
@@ -10,16 +11,14 @@ namespace SutoliTees.Data;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>No table is declared here yet.</b> The brief's tech specs name ten tables —
-/// <c>customers</c>, <c>leads</c>, <c>lead_owner_history</c>, <c>employees</c>, <c>shifts</c>,
-/// <c>roster_entries</c>, <c>leave_requests</c>, <c>attendance</c>, <c>targets</c>,
-/// <c>notifications</c> — but no column, key, index, constraint or type is stated anywhere,
-/// and <c>aidlc-docs/inception/application-design/erd.md</c> records that it draws none.
+/// <b>Only the tables whose column design has been approved are declared here.</b> The brief's
+/// tech specs name ten tables, but state no column, key, index, constraint or type — GR-054.
+/// <c>employees</c> carries the design approved in bolt 001
+/// (<c>memory-bank/bolts/001-access-and-reference/ddd-02-technical-design.md</c>).
 /// </para>
 /// <para>
-/// Writing a <c>DbSet&lt;T&gt;</c> requires choosing a column type, and a column type is a
-/// value no source supplies. Each table is added by the developer who owns its epic, with the
-/// open questions answered first. See <c>docs/work-distribution.md</c> for who owns which.
+/// Each further table is added by the developer who owns its epic, with its open questions
+/// answered first. See <c>docs/work-distribution.md</c> for who owns which.
 /// </para>
 /// <para>
 /// <b>There is deliberately no global query filter.</b> The sibling project scopes every row
@@ -33,6 +32,8 @@ namespace SutoliTees.Data;
 public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
 {
+    public DbSet<Employee> Employees => Set<Employee>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
