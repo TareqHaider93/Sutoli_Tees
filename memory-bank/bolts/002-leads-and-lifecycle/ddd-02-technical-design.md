@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:15:09Z'
+updated: '2026-12-23T10:24:12Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
@@ -307,6 +307,101 @@ and the HTTP tests prove the endpoint.
 ### Open after pass 2
 
 GR-021, GR-035, GR-071, GR-087, plus the OpenAPI document (Tareq's).
+
+## Pass 3: story 008, the ownership history
+
+Follows the approved model (`ddd-01-domain-model.md` pass 3). **No endpoint.**
+
+### Files
+
+| File | Change |
+|---|---|
+| `Domain/Leads/OwnershipChange.cs` | New. One row: `Sequence`, `LeadId`, `OwnerEmployeeId`, `ChangedAt`. Its constructor is internal, so only `Lead` makes one |
+| `Domain/Leads/Lead.cs` | A private `_history` list exposed as `History`. `Create` gains `now` and records the first row. New `AssignTo(newOwner, now)` |
+| `Domain/Leads/LeadRepository.cs` | New `GetHistoryAsync(id, caller)` |
+| `Data/Configurations/LeadConfiguration.cs` | The `History` navigation, mapped to `lead_owner_history` |
+| `Data/Migrations/<stamp>_AddLeadOwnerHistory.cs` | The migration |
+
+**No `DbSet` for the history.** It is reached only through its lead, so nothing can write a row
+except `Lead` (model: the lead is the aggregate root).
+
+### Table `lead_owner_history`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | `int` identity | no | primary key. **Also the order the rows were written** |
+| `lead_id` | `uniqueidentifier` | no | FK → `leads.id`, no cascade delete |
+| `owner_id` | `uniqueidentifier` | no | FK → `employees.id`, no cascade. The new owner |
+| `changed_at` | `datetimeoffset` | no | always offset zero: UTC (AC8.4) |
+
+- **Index:** `ix_lead_owner_history_lead_id` on (`lead_id`, `id`). It serves the one read.
+- The fourth of the ten tables in use.
+
+### Order: by `id`, the order written
+
+**History reads back ordered by `id`, not by `changed_at`.**
+- Rows are only ever added, and each is written when its change happens. Bolt 004 writes them
+  inside its `SERIALIZABLE` transaction (ADR 0010), so two changes to one lead can't interleave. The
+  order written is the order the changes happened (AC8.3).
+- `changed_at` comes from a clock, and two app instances could disagree by a few milliseconds. The
+  write order can't disagree with itself.
+- **A practical reason too:** EF Core can't sort by a `DateTimeOffset` on SQLite. Sorting by
+  `changed_at` would make the order test SQL Server only, so it couldn't run on this machine.
+
+### Behaviour
+
+- **`Lead.Create(customerId, owner, quantity, sizes, colours, deadline, now)`:** validates as
+  before, then records the first row (AC8.1).
+- **`Lead.AssignTo(newOwner, now)`:**
+  - the same owner → nothing happens;
+  - otherwise it sets `OwnerEmployeeId` and appends a row with `now.ToUniversalTime()` (AC8.4).
+  - The owner itself isn't validated here. Bolt 004 chooses it, and the foreign key refuses an
+    unknown employee.
+- **`GetHistoryAsync(id, caller)`:** one query, `VisibleTo(caller)` → this lead → its history rows
+  by `id`.
+  - **No rows means `NoSuchLead()`**, the same 404. A visible lead always has at least one row
+    (invariant 1), so "no rows" can only mean missing or out of scope.
+- **Saving:** a tracked lead's new rows are inserted by the same `SaveChanges` that changes the
+  owner, so the two always commit together.
+
+### Changes to code already committed
+
+- **Every `Lead.Create` call gains a `now`:** in the pass 1 and pass 2 tests. A mechanical change
+  only.
+- **Leads stored before this migration have no history row.** None exist outside tests, since
+  nothing has been deployed. So the migration doesn't backfill, and invariant 1 holds from here on.
+
+### Tests (fewest that prove the rules)
+
+**Unit, `SutoliTees.Tests`, `EveryOwnershipChangeIsKeptInHistoryTests`:**
+
+| Rule | Test |
+|---|---|
+| AC8.1 | `a_new_lead_records_its_first_owner_and_the_moment` |
+| AC8.2 | `a_move_to_another_salesperson_adds_a_row_and_keeps_the_first` |
+| AC8.4 | `the_moment_of_a_change_is_stored_in_utc`: a Dhaka-offset time goes in, offset zero comes out |
+| Model ruling: same owner | `assigning_a_lead_to_its_current_owner_adds_no_row` |
+
+**Repository, `SutoliTees.Api.Tests` on SQLite, `ReadingALeadsHistoryTests`:**
+
+| Rule | Test |
+|---|---|
+| AC8.3 | `a_leads_history_reads_back_in_the_order_the_changes_happened`: three owners, stored and read back |
+| Story 008 edge case: outside scope → 404 | `someone_outside_scope_reading_a_leads_history_gets_404`: the previous owner asks |
+
+That's six test methods. The second repository test also proves model point 3: a previous owner
+loses sight of the lead.
+
+### Changes made at implement (pass 3)
+
+1. **The history table has its own configuration file,** `Data/Configurations/OwnershipChangeConfiguration.cs`,
+   one file per entity as the scaffold keeps them. `LeadConfiguration` maps only the navigation.
+2. **EF added `IX_lead_owner_history_owner_id`,** as it does for every foreign key. Kept.
+
+### Open after pass 3
+
+GR-049 (a lead with no owner), GR-061 (from or to, and the reason: AC8.5), GR-062, GR-066 (no history
+endpoint).
 
 ## The plan for later passes
 

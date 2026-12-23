@@ -83,6 +83,34 @@ no reason, so it still passed with the rule broken. It was rewritten before this
 | AC4.1 | `another_salesperson_moving_a_lead_gets_404` | pass |
 | AC4.2 | `a_missing_lead_and_another_salespersons_lead_answer_with_the_same_body`: status and body bytes | pass |
 
+## Pass 3 run (2026-12-23): story 008
+
+The ownership history, at domain and repository level (no endpoint, GR-066). Run on a machine with
+no SQL Server.
+
+| Measure | Value |
+|---|---|
+| Tests written | 6 methods: 4 unit, 2 repository |
+| Unit, `SutoliTees.Tests` | **54 / 54 pass** (50 before, 4 new) |
+| API, `SutoliTees.Api.Tests` | **13 pass** (2 new), 5 skipped (SQL Server, none new), **2 fail**: B4, the scaffold's docs tests |
+| Coverage, new code | `Lead` 98.8% of lines from the unit tests. `GetHistoryAsync` and `OwnershipChangeConfiguration`: every line run by the repository tests |
+| Changed, not new | Six earlier test files: each `Lead.Create` call gains a time argument |
+
+### Mutation checks (pass 3)
+
+| Rule deleted | Test that failed |
+|---|---|
+| Assigning to the current owner adds no row | `assigning_a_lead_to_its_current_owner_adds_no_row` |
+| The moment is converted to UTC | `the_moment_of_a_change_is_stored_in_utc` |
+| A move adds a row | `a_move_to_another_salesperson_adds_a_row_and_keeps_the_first` |
+| History reads oldest first | `a_leads_history_reads_back_in_the_order_the_changes_happened` |
+| The history read is scoped | `someone_outside_scope_reading_a_leads_history_gets_404` |
+
+### Not tested
+
+- **The owner change and its row committing together.** That's one `SaveChanges`; bolt 004's lock
+  tests prove the transaction on SQL Server (ADR 0010).
+
 ## The criteria, and the test that proves each
 
 Every acceptance criterion of this bolt's five stories. The Test column stays `—` until the test
@@ -105,10 +133,10 @@ exists and is named after the criterion it proves.
 | AC7.2 | A lead moved to `lost` with no reason answers 422 naming the reason field, and the stage is unchanged | `a_move_to_lost_without_a_reason_is_refused_and_the_lead_is_unchanged` (unit, pass) |
 | AC7.3 | A lead in stage `lost` returns its reason when read | `a_lead_moved_to_lost_answers_with_its_reason` (HTTP, pass) |
 | AC7.4 | A move to a stage other than `lost` with no reason succeeds | `a_move_to_another_stage_needs_no_reason` (unit, pass) |
-| AC8.1 | An assignment writes a `lead_owner_history` row naming the lead, the new owner and the moment of the change | — |
-| AC8.2 | A move from one salesperson to another writes a further history row, so the lead keeps every owner it has had | — |
-| AC8.3 | A lead that changed owner more than once returns its history rows in the order the changes happened | — |
-| AC8.4 | An ownership-change moment is stored in UTC | — |
+| AC8.1 | An assignment writes a `lead_owner_history` row naming the lead, the new owner and the moment of the change | `a_new_lead_records_its_first_owner_and_the_moment` (unit, pass) |
+| AC8.2 | A move from one salesperson to another writes a further history row, so the lead keeps every owner it has had | `a_move_to_another_salesperson_adds_a_row_and_keeps_the_first` (unit, pass) |
+| AC8.3 | A lead that changed owner more than once returns its history rows in the order the changes happened | `a_leads_history_reads_back_in_the_order_the_changes_happened` (repository, SQLite, pass) |
+| AC8.4 | An ownership-change moment is stored in UTC | `the_moment_of_a_change_is_stored_in_utc` (unit, pass) |
 | AC8.5 | An ownership-change row carries the reason for the change — `Blocked: SRS OQ-38` | — |
 | AC9.1 | A customer name written in Bangla round-trips unchanged | — |
 | AC9.2 | A lead's lost reason written in Bangla round-trips unchanged | — |

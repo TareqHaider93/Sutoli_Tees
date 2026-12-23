@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:59:41Z'
+updated: '2026-12-23T10:19:35Z'
 ---
 
 # Domain model — bolt 002-leads-and-lifecycle
@@ -215,13 +215,95 @@ Built in this pass so that no commit lets a lead become `lost` without a reason.
 
 **Blocked on:** GR-021, GR-035, GR-071, GR-087. None of them blocks a criterion of story 006 or 007.
 
-## Later passes (stories 008–009)
+## Pass 3: story 008, the ownership history
+
+**Sources:** SRS-038 (`lead_owner_history` holds who owned a lead and when it changed), SRS-097
+(key changes are kept in a history, `instructions.md` §Build item 11), the ERD's
+`lead_owner_history.changed_at`, "stored in UTC, shown in Dhaka time", and its "one lead, many
+ownership rows". ADR 0002, ADR 0003, ADR 0004, ADR 0010.
+
+**No endpoint, as in pass 1.** The brief names no path that changes an owner or reads the history
+(GR-066). Owners change through bolt 004's assignment (`POST /leads`) and the per-minute job (story
+021). **This bolt writes the row; bolt 004 decides who the owner is.** The mechanism is built at
+domain and repository level, as `LeadRepository.AddAsync` was in pass 1, so bolt 004 calls it
+rather than writing a second one.
+
+### Entity: Ownership change (one row of `lead_owner_history`)
+
+| Attribute | Meaning | Source |
+|---|---|---|
+| Lead | The lead whose owner changed | ERD: one lead, many rows |
+| **New owner** | The employee the lead went to | AC8.1 "naming … the new owner" |
+| Changed at | The moment of the change, **in UTC** | AC8.4; ERD; ADR 0002 |
+| Order | Breaks a tie between two changes in the same instant | AC8.3 |
+
+**Only the new owner is recorded.** AC8.1 names the lead, the new owner and the moment. The previous
+owner is the new owner of the row before, so "from" can always be read without storing it. **Whether
+to record from, to or both is GR-061 and stays open.** This is the smallest reading that meets AC8.1
+and AC8.2. A "from" column can be added if GR-061 is ruled that way.
+
+**Not recorded:** the reason (AC8.5, `Blocked: SRS OQ-38` / GR-061), and who made the change (no
+source names it for this table, and the job has no person).
+
+### Lead is the aggregate root
+
+- **The lead owns its history.** Nothing writes a history row except the lead, so the owner and the
+  history can't disagree.
+- **`Lead.Create(…, owner, now)`** records the first row: the first assignment (AC8.1). `Create`
+  gains a `now`.
+- **`Lead.AssignTo(newOwner, now)`** sets the record owner and appends a row (AC8.2).
+- **Assigning to the current owner is not a change:** no row, nothing moves.
+- Both are written by the same `SaveChanges`, so they sit inside whatever transaction the caller
+  opens. For assignment that's bolt 004's `SERIALIZABLE` transaction (ADR 0004, ADR 0010).
+
+### Invariants
+
+1. Every lead has at least one history row, and the last one names its current owner.
+2. Rows are only ever added, never changed or removed: "keeps every owner it has had" (AC8.2).
+3. `changed_at` is stored in UTC whatever offset the time arrives in (AC8.4).
+4. History reads back in the order the changes happened: by `changed_at`, then by the order written
+   (AC8.3).
+
+### Reading the history (AC8.3)
+
+- **GetHistory(lead, caller):** the rows in order, **if the caller can see the lead**, otherwise the
+  same 404 as every other lead lookup. "A person within scope" is the lead's scope (ADR 0003).
+- **So a previous owner can't read the history of a lead taken from them.** That follows from bolt
+  001 pass 3's ruling that scope reads the current owner.
+
+### Open, and how this model treats each
+
+| Question | Model, until ruled | Gap |
+|---|---|---|
+| From, to, or both | **To only**; from is the previous row | GR-061 |
+| A reason on each row | Not stored. AC8.5 stays blocked | GR-061 / SRS OQ-38 |
+| A lead with **no owner yet** (nobody eligible, AGENTS.md "the lead waits") | Not modelled. Pass 1 made the owner required; bolt 004 changes that when it builds the waiting lead | GR-049, bolt 004 |
+| Which other changes keep a history, and for how long | Only ownership, kept for ever | GR-062 |
+
+### Ubiquitous Language
+
+| Term | Meaning | Not |
+|---|---|---|
+| **Ownership change** | A lead going to a different employee | Not a stage move (story 006) |
+| **Assign** | Give a lead to an employee, recording the change | Not the assignment *decision* (eligibility, fewest open): that's bolt 004 |
+| **History** | A lead's ownership changes, oldest first | Not an audit of every field. GR-062 |
+
+### Story Coverage (pass 3)
+
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC8.1 assignment writes a row (lead, new owner, moment) | `Create`, invariant 1 | Build |
+| AC8.2 a move writes a further row | `AssignTo`, invariant 2 | Build |
+| AC8.3 rows read back in order, within scope | GetHistory, invariant 4 | Build at repository level. No endpoint (GR-066) |
+| AC8.4 the moment is stored in UTC | invariant 3 | Build |
+| AC8.5 the reason is present | — | 🚫 `Blocked: SRS OQ-38` / GR-061 |
+
+**Blocked on:** GR-049, GR-061, GR-062, GR-066.
+
+## Later passes (story 009)
 
 These carry forward from the plan:
 
-- **Story 008:** every ownership change appends a `lead_owner_history` row, `changed_at` in UTC, read
-  back in order. Bolt 004 chooses the next owner; this bolt writes the row. Its columns are ERD open
-  question 15 / SRS OQ-38.
 - **Story 009:** a Bangla name round-trips through saving, searching and printing (MR-4).
 - **`POST /leads`:** when bolt 004's assignment exists. GR-016 (who may create a lead) still open.
 

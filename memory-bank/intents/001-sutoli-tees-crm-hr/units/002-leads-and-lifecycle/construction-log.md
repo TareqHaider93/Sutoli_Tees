@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T10:16:47Z'
+last_updated: '2026-12-23T10:25:55Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -46,6 +46,12 @@ last_updated: '2026-12-23T10:16:47Z'
   `PATCH /leads/{id}/stage`. Scaffold `SqliteApiFactory` fixed; OpenAPI document left to Tareq.
 - **2026-12-23T10:16:47Z**: 002-leads-and-lifecycle pass 2 test stage complete (stories 006, 007). Unit 50/50; API
   5 new pass on SQLite. Bolt stays in progress: stories 008 and 009 remain.
+- **2026-12-23T10:19:03Z**: 002-leads-and-lifecycle pass 3 started (story 008) - Stage 1: model.
+- **2026-12-23T10:20:34Z**: 002-leads-and-lifecycle pass 3 stage-complete - model -> design.
+- **2026-12-23T10:21:33Z**: 002-leads-and-lifecycle pass 3 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:24:12Z**: 002-leads-and-lifecycle pass 3 stage-complete - implement -> test.
+- **2026-12-23T10:25:55Z**: 002-leads-and-lifecycle pass 3 test stage complete (story 008). Unit 54/54; API 2 new
+  pass on SQLite. AC8.5 blocked (SRS OQ-38). Bolt stays in progress: story 009 remains.
 
 ## Notes
 
