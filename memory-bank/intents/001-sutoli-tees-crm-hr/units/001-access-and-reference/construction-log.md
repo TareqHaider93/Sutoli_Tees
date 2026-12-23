@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T09:52:01Z'
 ---
 
 # Construction Log: Access and Reference
@@ -23,11 +23,38 @@ last_updated: '2026-12-22T00:00:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 001-access-and-reference | 001, 002, 003, 004 | planned | - |
+| 001-access-and-reference | 001, 002, 003, 004 | in-progress | 2026-12-23 |
 
 ## Execution History
 
-No bolt has started.
+- **2026-12-23T07:22:38Z**: 001-access-and-reference started - Stage 1: model. This pass covers story 001 only; stories 003, 004 and 002 follow in that order. Option 1 was chosen: no HTTP endpoint for employees (GR-066 is open), so story 001 is proven at the service and data level.
+- **2026-12-23T07:34:49Z**: 001-access-and-reference stage-complete - model → design. GR-023 first half ruled by
+  Kashfia: seniority is a yes/no senior flag.
+- **2026-12-23T07:56:23Z**: 001-access-and-reference stage-complete - design → adr. The `employees` column design
+  was approved, and the GR-023 ruling was recorded in `aidlc-docs/gap-register.md`.
+- **2026-12-23T08:04:00Z**: 001-access-and-reference stage-complete - adr → implement. No ADRs were created: the
+  GR-023 ruling and the column design are already recorded with their reasons.
+- **2026-12-23T08:54:42Z**: 001-access-and-reference stage-complete - implement → test (story 001).
+- **2026-12-23T08:57:25Z**: 001-access-and-reference pass 1 complete (story 001): all five stages done. The bolt
+  stays in-progress, and pass 2 (story 003) restarts at model. bolt-complete.cjs is not run until
+  all four stories are done.
+- **2026-12-23T09:09:34Z**: 001-access-and-reference pass 2 started (story 003) - Stage 1: model.
+- **2026-12-23T09:11:49Z**: 001-access-and-reference pass 2 stage-complete - model → design. Ruled by Kashfia: a
+  customer's name is required (422 naming `name`).
+- **2026-12-23T09:19:28Z**: 001-access-and-reference pass 2 stage-complete - design → adr. `customers` with name
+  only was approved. A contact field was considered and left to a ruling on GR-063.
+- **2026-12-23T09:24:24Z**: 001-access-and-reference pass 2 stage-complete - adr → implement. No ADR-worthy decisions.
+- **2026-12-23T09:27:04Z**: 001-access-and-reference pass 2 stage-complete - implement → test (story 003).
+- **2026-12-23T09:28:05Z**: 001-access-and-reference pass 2 complete (story 003): all five stages done. AC3.3 lands
+  with bolt 002, and AC3.2 is blocked on GR-063. Next is pass 3 (story 004), which needs rulings on
+  GR-013, GR-014 and GR-015.
+- **2026-12-23T09:30:52Z**: 001-access-and-reference pass 3 started (story 004) - Stage 1: model. Planned to stop
+  after design: every criterion needs leads (bolt 002) or a ruling (GR-013, GR-014).
+- **2026-12-23T09:33:28Z**: 001-access-and-reference pass 3 stage-complete (story 004) - model -> design
+- **2026-12-23T09:34:52Z**: 001-access-and-reference pass 3 paused after design (story 004), as planned.
+  Implement and test move to bolt 002 with `LeadRepository`; AC4.3 and AC4.5 wait on GR-014 and GR-013.
+- **2026-12-23T09:42:05Z**: story 004 implementation moved into bolt 002 pass 1, with story 005 (Kashfia, 2026-12-23).
+- **2026-12-23T09:52:01Z**: story 004 AC4.1, AC4.2, AC4.4 built and tested in bolt 002 pass 1. AC4.3 and AC4.5 still blocked.
 
 ## Notes
 

@@ -170,3 +170,33 @@ Recorded because each was found by reading the config, not by running it.
   reading `status-integrity.cjs`, so the first run should report no inconsistencies.
 - **No gap-register row was closed by this work.** Seven were closed by the human rulings in
   Phase 0; **81 remain open**, and six of them block unit 004.
+
+## 2026-12-23T07:23:43.242Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-sutoli-tees-crm-hr\units\001-access-and-reference\unit-brief.md | stories-defined | in-progress | Unit has 1 bolts (0/1 complete) |
+
+---
+
+## 2026-12-23T07:23:54.043Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-sutoli-tees-crm-hr\requirements.md | units-defined | construction | Intent has 6 units (0/6 complete) |
+
+---
+
+## 2026-12-23T09:42:08.806Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| memory-bank\intents\001-sutoli-tees-crm-hr\units\002-leads-and-lifecycle\unit-brief.md | stories-defined | in-progress | Unit has 1 bolts (0/1 complete) |
+
+---

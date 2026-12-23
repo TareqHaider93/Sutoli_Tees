@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 phase: inception
-status: stories-defined
+status: in-progress
 created: '2026-12-22T00:00:00Z'
 updated: '2026-12-22T00:00:00Z'
 ---

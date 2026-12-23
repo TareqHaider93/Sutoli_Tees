@@ -32,13 +32,22 @@ Three data-model questions blocked the first migration:
 
 ## Decision
 
-### Every table's primary key is a GUID
+### Every table's primary key is a GUID — except `lead_owner_history`
 
 **Each of the tables carries a GUID primary key, and every foreign key is a GUID.** An identifier therefore carries no
 ordering and no row count, so a record's id does not leak how many records exist.
 
 Rejected: a surrogate `int` identity, which is compact and sequential but leaks row counts in every URL and every
 response body.
+
+**Amended on 2026-12-23: `lead_owner_history` is the one exception, and its primary key is an `int` sequence.** A history
+row is append-only, is never addressed by a URL, and is read only through its lead, so nothing exposes the value and the
+row-count argument does not reach it. Its order *is* the key: the sequence is what makes "history reads oldest first"
+true without a second column. Bolt 002 had already built and tested it that way
+(`memory-bank/bolts/002-leads-and-lifecycle/ddd-02-technical-design.md`), and rewriting a tested table to satisfy a
+rule that does not apply to it costs a migration and four passing tests for nothing.
+
+Every foreign key stays a GUID, including `lead_owner_history.lead_id` and `lead_owner_history.owner_id`.
 
 ### Seniority is a boolean on `employees`, meaningful only for salespeople
 
@@ -75,9 +84,13 @@ an exception.
 ## Consequences
 
 - **A GUID key means a non-sequential insert pattern on SQL Server.** Indexes are larger and page splits are more
-  frequent than with an `int` identity. That is the cost of the ruling and is accepted.
+  frequent than with an `int` identity. That is the cost of the ruling and is accepted. `lead_owner_history` does not
+  pay it: it keeps a sequential key, so its inserts stay append-only at the end of the index.
 - **Every foreign key is a GUID**, including `employees.manager` from
   [ADR 0012](0012-ownership-scope-owner-and-team.md) and the three foreign keys on `customer_notes`.
+- **Bolt 002's `leads`, `employees`, `customers` and `lead_owner_history` already satisfy this record** and need no
+  change. `leads.id`, `employees.id`, `customers.id` and every foreign key are GUIDs; `lead_owner_history` is the ruled
+  exception.
 - **The 100-piece gate reads one boolean and one role value.** No seniority level table, no enum to keep in step.
 - **The seed must set `isSenior` on exactly 2 of the 5 salespeople** — which two is GR-024, still open.
 - **The table count is now eleven.** Every document that says "ten tables" or "no eleventh table" is wrong as of this
@@ -90,7 +103,9 @@ an exception.
 
 - **GR-054 is not closed.** This record rules the **key shape** for every table and the **columns of one table**
   (`customer_notes`). **The columns, indexes, nullability and constraints of the other ten tables are still undecided**,
-  and every migration still needs them. `SutoliTeesDbContext` may still not declare a `DbSet` for any of them.
+  and every migration still needs them — except where a bolt checkpoint has since ruled a table's own design.
+  `employees` and `customers` carry the design approved in bolt 001 and `leads` the design approved in bolt 002, each
+  recorded in that bolt's `ddd-02-technical-design.md`; a `DbSet` for any of the remaining seven is still not allowed.
 - **The column *types* of `customer_notes` beyond the key.** The five columns are named with their meaning and their
   nullability; the SQL type of `body`, and of the three foreign keys beyond "a GUID", is not ruled.
 - **GR-024** — which 2 of the 5 salespeople are senior.
