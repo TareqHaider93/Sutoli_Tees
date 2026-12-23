@@ -64,10 +64,18 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         // A nullable calendar date, no default (GR-067 — ADR 0020).
         builder.Property(l => l.NextFollowUpDate).HasColumnName("next_follow_up_date").HasColumnType("date");
 
+        // The two moment columns (ADR 0025): UTC instants set in code, never a database default.
+        builder.Property(l => l.CreatedAt).HasColumnName("created_at");
+        builder.Property(l => l.StageChangedAt).HasColumnName("stage_changed_at");
+
         // Reached only through its lead: no DbSet, so nothing else writes a history row.
         builder.HasMany(l => l.History).WithOne().HasForeignKey(h => h.LeadId).OnDelete(DeleteBehavior.Restrict);
 
         // Serves the scope filter and the list order in one index.
         builder.HasIndex(l => new { l.OwnerEmployeeId, l.Deadline, l.Id }).HasDatabaseName("ix_leads_owner_id_deadline");
+
+        // ADR 0017 Consequences, ADR 0025: the rank's open-lead count and the GR-039 tie-break.
+        builder.HasIndex(l => new { l.OwnerEmployeeId, l.Stage }).HasDatabaseName("ix_leads_owner_id_stage");
+        builder.HasIndex(l => new { l.OwnerEmployeeId, l.CreatedAt }).HasDatabaseName("ix_leads_owner_id_created_at");
     }
 }

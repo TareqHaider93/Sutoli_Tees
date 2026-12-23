@@ -302,6 +302,10 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("colours");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
@@ -345,12 +349,22 @@ namespace SutoliTees.Data.Migrations
                         .HasDefaultValue("new")
                         .HasColumnName("stage");
 
+                    b.Property<DateTimeOffset>("StageChangedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("stage_changed_at");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("OwnerEmployeeId", "CreatedAt")
+                        .HasDatabaseName("ix_leads_owner_id_created_at");
+
                     b.HasIndex("OwnerEmployeeId", "Deadline", "Id")
                         .HasDatabaseName("ix_leads_owner_id_deadline");
+
+                    b.HasIndex("OwnerEmployeeId", "Stage")
+                        .HasDatabaseName("ix_leads_owner_id_stage");
 
                     b.ToTable("leads", null, t =>
                         {

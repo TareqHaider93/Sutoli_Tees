@@ -6,7 +6,7 @@ public sealed class Lead
 {
     private readonly List<OwnershipChange> _history = [];
 
-    private Lead(Guid customerId, int quantity, string sizes, string colours, DateOnly deadline)
+    private Lead(Guid customerId, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset now)
     {
         CustomerId = customerId;
         Quantity = quantity;
@@ -14,9 +14,17 @@ public sealed class Lead
         Colours = colours;
         Deadline = deadline;
         Stage = Stages.New;
+        CreatedAt = now.ToUniversalTime();
+        StageChangedAt = CreatedAt;
     }
 
     public Guid Id { get; private set; }
+
+    // When the lead arrived; the GR-039 tie-break reads it (ADR 0017, ADR 0025).
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    // When the stage last changed; GR-029 attributes the lead to this Dhaka month (ADR 0019, ADR 0025).
+    public DateTimeOffset StageChangedAt { get; private set; }
 
     public Guid CustomerId { get; private set; }
 
@@ -70,6 +78,11 @@ public sealed class Lead
         {
             missing.Add(Required("quantity", "A quantity is required."));
         }
+        else if (quantity < 1)
+        {
+            // GR-046 (ADR 0017): a whole number of 1 or more, no maximum; ADR 0025 names the code.
+            missing.Add(new ApiErrorField("quantity", "out_of_range", "A quantity must be 1 or more."));
+        }
 
         if (string.IsNullOrWhiteSpace(sizes))
         {
@@ -91,7 +104,7 @@ public sealed class Lead
             throw new ApiException(StatusCodes.Status422UnprocessableEntity, missing);
         }
 
-        var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value);
+        var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value, now);
 
         // A waiting lead nobody eligible can take has no owner and no history row until assigned.
         if (ownerEmployeeId is { } owner)
@@ -149,6 +162,7 @@ public sealed class Lead
         }
 
         Stage = stage;
+        StageChangedAt = now.ToUniversalTime();
 
         // The only way into lost is from an open stage, whose reason is null, and lost is
         // terminal, so there is no reason-dropping path (GR-087).
