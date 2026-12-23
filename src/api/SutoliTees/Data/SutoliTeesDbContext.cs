@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Employees;
 
 namespace SutoliTees.Data;
@@ -13,7 +14,7 @@ namespace SutoliTees.Data;
 /// <para>
 /// <b>Only the tables whose column design has been approved are declared here.</b> The brief's
 /// tech specs name ten tables, but state no column, key, index, constraint or type — GR-054.
-/// <c>employees</c> carries the design approved in bolt 001
+/// <c>employees</c> and <c>customers</c> carry the designs approved in bolt 001
 /// (<c>memory-bank/bolts/001-access-and-reference/ddd-02-technical-design.md</c>).
 /// </para>
 /// <para>
@@ -32,6 +33,8 @@ namespace SutoliTees.Data;
 public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
 {
+    public DbSet<Customer> Customers => Set<Customer>();
+
     public DbSet<Employee> Employees => Set<Employee>();
 
     protected override void OnModelCreating(ModelBuilder builder)
