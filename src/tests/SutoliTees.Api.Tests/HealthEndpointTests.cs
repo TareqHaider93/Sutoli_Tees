@@ -43,14 +43,14 @@ public sealed class HealthEndpointTests(SqliteApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task every_route_answers_without_a_token_while_sign_in_is_deferred()
+    public async Task a_business_route_with_no_cookie_answers_401_and_health_stays_open()
     {
-        // docs/adr/0011-auth-deferred.md: sign-in is set up but not connected, so every route is
-        // open. This test is the guard that the deferral is still what the code says it is — it
-        // is deleted or inverted by the commit that connects auth.
-        var response = await _client.GetAsync("/health");
+        // ADR 0014, ADR 0023: sign-in is connected. /health is infrastructure and stays open; a
+        // business route with no credential answers 401 (AC2.3).
+        var health = await _client.GetAsync("/health");
+        health.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-        response.StatusCode.Should().NotBe(HttpStatusCode.Forbidden);
+        var roster = await _client.GetAsync("/roster");
+        roster.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

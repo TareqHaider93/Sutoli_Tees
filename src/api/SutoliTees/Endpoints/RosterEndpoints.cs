@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
-using SutoliTees.Auth;
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Domain.Access;
@@ -25,7 +24,7 @@ public static class RosterEndpoints
     public static void MapRosterEndpoints(this WebApplication app)
     {
         app.MapGet("/roster", GetWeekAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.AllRoles)
             .WithTags("Roster")
             .WithName("GetRosterWeek")
             .WithSummary("The roster for one ISO week (Monday–Sunday, Dhaka), narrowed to the caller's scope.")
@@ -34,7 +33,7 @@ public static class RosterEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
         app.MapPost("/roster-entries", AddEntryAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.OwnerManager)
             .WithTags("Roster")
             .WithName("AddRosterEntry")
             .WithSummary("Adds a roster entry, refusing approved leave and a second shift on the same day.")
@@ -45,19 +44,17 @@ public static class RosterEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
     }
 
-    // ADR 0011: the caller is named by an explicit header until sign-in connects.
     private static async Task<IResult> GetWeekAsync(
         [FromQuery] string? week,
         [FromQuery] int? page,
         [FromQuery] int? size,
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         RosterEntryRepository entries,
         IClock clock,
         CompanyTimeZone zone,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
         // One "now" for the whole request (ADR 0016 GR-030): the default week and any date judgement
         // read the same instant.
@@ -75,7 +72,6 @@ public static class RosterEndpoints
 
     private static async Task<IResult> AddEntryAsync(
         CreateRosterEntry? request,
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         EmployeeRepository employees,
         ShiftRepository shifts,
@@ -83,10 +79,10 @@ public static class RosterEndpoints
         RosterRefusalCheck refusals,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
-        // ADR 0013: owner allow; sales manager allow; salesperson and operator deny → 403.
-        RoleGate.EnsureAllowed(caller, Roles.Owner, Roles.SalesManager);
+        // ADR 0013: owner allow; sales manager allow; salesperson and operator deny → 403, which
+        // the route's policy already answered before this endpoint ran.
 
         var targetEmployeeId = ParseGuid(request?.EmployeeId, "employeeId");
         var shiftId = ParseGuid(request?.ShiftId, "shiftId");
@@ -142,8 +138,6 @@ public static class RosterEndpoints
 
         return day;
     }
-
-    private static ApiException NoSuchCaller() => ApiException.NotFound("employeeId", "not_found", "No such employee.");
 
     private static ApiException NoSuchEmployee() => ApiException.NotFound("employeeId", "not_found", "No such employee.");
 }

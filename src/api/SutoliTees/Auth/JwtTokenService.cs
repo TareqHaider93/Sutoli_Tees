@@ -9,9 +9,8 @@ namespace SutoliTees.Auth;
 /// Issues a signed bearer token carrying the employee id and the role.
 /// </summary>
 /// <remarks>
-/// **Not called by any route today.** Sign-in is set up but not connected — see
-/// <c>docs/adr/0011-auth-deferred.md</c>. The connecting commit adds the sign-in endpoint that
-/// calls this, and the pipeline calls that authenticate and authorize.
+/// Called by <c>POST /auth/login</c> (ADR 0014, ADR 0023); the token rides in the HttpOnly
+/// cookie. The lifetime is the committed default, still PENDING GR-010.
 /// </remarks>
 public sealed class JwtTokenService
 {

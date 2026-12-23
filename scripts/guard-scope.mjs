@@ -317,6 +317,9 @@ function ruleClocks(file, line, text) {
 // Program.cs calls `app.UseAuthentication()` the rule notes a missing check rather than refusing
 // it — a guard that blocks the build over a question no human has answered is a guard the team
 // stops trusting.
+//
+// ADR 0023: `/auth/login` is infrastructure like `/health` — the sign-in route cannot carry a
+// check, because it is how a caller gets a credential. Both are open; every other route is not.
 
 function authConnected() {
   try {
@@ -332,7 +335,8 @@ function ruleAuthConnected(file, linesOrLine, connected = authConnected()) {
   const lines = Array.isArray(linesOrLine) ? linesOrLine : [linesOrLine];
   const routes = lines
     .map((line) => ({ line, route: ROUTE_VERBS.exec(line.text) }))
-    .filter((r) => r.route && r.route[2] !== '/health' && !isComment(r.line.text));
+    .filter((r) => r.route && r.route[2] !== '/health' && r.route[2] !== '/auth/login'
+      && !isComment(r.line.text));
   if (routes.length === 0) return;
 
   const checks = lines.filter((l) => !isComment(l.text) && /\.RequireAuthorization\(/.test(l.text)).length;
@@ -557,6 +561,12 @@ function selftest() {
     broken.push('auth refused /health — infrastructure is not a business route');
   }
   violations.length = 0;
+  ruleAuthConnected('src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    [{ n: 1, text: 'app.MapPost("/auth/login", () => Results.Ok());' }], true);
+  if (violations.length > 0) {
+    broken.push('auth refused /auth/login — the sign-in route is infrastructure (ADR 0023)');
+  }
+  violations.length = 0;
 
   if (broken.length > 0) {
     console.error(`\n\x1b[31mguard-scope --selftest: ${broken.length} rule(s) are broken\x1b[0m\n`);
@@ -564,9 +574,9 @@ function selftest() {
     console.error('\nA rule that does not fire is a rule the team stops trusting.\n');
     process.exit(1);
   }
-  const total = SELF_TEST.length + GATE.length + 3;
+  const total = SELF_TEST.length + GATE.length + 4;
   console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${total} cases — ${SELF_TEST.length} rule cases, `
-    + `${GATE.length} file-gate cases and 3 auth cases — every rule refuses drift and accepts the legal line.`);
+    + `${GATE.length} file-gate cases and 4 auth cases — every rule refuses drift and accepts the legal line.`);
   process.exit(0);
 }
 

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Domain.Access;
@@ -20,7 +19,7 @@ public static class AttendanceEndpoints
     public static void MapAttendanceEndpoints(this WebApplication app)
     {
         app.MapPost("/attendance/check-in", CheckInAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.AllRoles)
             .WithTags("Attendance")
             .WithName("CheckIn")
             .WithSummary("Checks the caller in. Requires a roster entry for a running shift.")
@@ -30,7 +29,7 @@ public static class AttendanceEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
         app.MapPost("/attendance/check-out", CheckOutAsync)
-            .RequireAuthorization()
+            .RequireAuthorization(RoutePolicies.AllRoles)
             .WithTags("Attendance")
             .WithName("CheckOut")
             .WithSummary("Checks the caller out, writing the check-out moment and state `out` on the same record.")
@@ -38,9 +37,7 @@ public static class AttendanceEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound);
     }
 
-    // ADR 0011: the caller is named by an explicit header until sign-in connects.
     private static async Task<IResult> CheckInAsync(
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         AttendanceRepository attendance,
         RosterEntryRepository roster,
@@ -48,7 +45,7 @@ public static class AttendanceEndpoints
         CompanyTimeZone zone,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
         var now = clock.UtcNow;
 
@@ -77,13 +74,12 @@ public static class AttendanceEndpoints
     }
 
     private static async Task<IResult> CheckOutAsync(
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         AttendanceRepository attendance,
         IClock clock,
         CancellationToken cancellationToken)
     {
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw NoSuchCaller();
+        var caller = await callers.ResolveAsync(cancellationToken);
 
         // PENDING (design waiting item 6): what check-out answers when the caller has no open record
         // is not ruled. A 404 is the not-found answer used elsewhere.
@@ -95,6 +91,4 @@ public static class AttendanceEndpoints
 
         return Results.Ok(AttendanceResponse.From(record));
     }
-
-    private static ApiException NoSuchCaller() => ApiException.NotFound("employeeId", "not_found", "No such employee.");
 }

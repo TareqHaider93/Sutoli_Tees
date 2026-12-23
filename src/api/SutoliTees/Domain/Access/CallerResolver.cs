@@ -1,26 +1,29 @@
+using SutoliTees.Auth;
 using SutoliTees.Common;
 using SutoliTees.Domain.Employees;
 
 namespace SutoliTees.Domain.Access;
 
 /// <summary>
-/// Turns the caller's explicit employee id into a <see cref="Caller"/>. ADR 0011: until sign-in
-/// connects, the id is taken as given; the token's employee_id claim replaces it, and only this
-/// class changes.
+/// Builds the <see cref="Caller"/> from the signed-in principal: the token's <c>employee_id</c>
+/// claim names the employee, and the stored record supplies the role (ADR 0014, ADR 0023).
 /// </summary>
-public sealed class CallerResolver(EmployeeRepository employees)
+public sealed class CallerResolver(EmployeeRepository employees, IHttpContextAccessor http)
 {
-    public const string Header = "X-Employee-Id";
-
-    /// <returns>The caller, or null when no employee has that id.</returns>
-    public async Task<Caller?> ResolveAsync(string? employeeId, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Resolves the caller. No <c>employee_id</c> claim, or one naming no stored employee, is no
+    /// valid credential: 401 (ADR 0018, design pass 4). The authorization middleware has already
+    /// answered 401 for a route with no credential before the endpoint runs.
+    /// </summary>
+    public async Task<Caller> ResolveAsync(CancellationToken cancellationToken = default)
     {
-        if (!Guid.TryParse(employeeId, out var id))
+        var raw = http.HttpContext?.User.FindFirst(TokenClaims.EmployeeId)?.Value;
+        if (!Guid.TryParse(raw, out var id))
         {
-            throw ApiException.Unprocessable(Header, "required", "Name the calling employee in the X-Employee-Id header.");
+            throw ApiException.Unauthorized();
         }
 
         var employee = await employees.FindAsync(id, cancellationToken);
-        return employee is null ? null : Caller.Of(employee);
+        return employee is null ? throw ApiException.Unauthorized() : Caller.Of(employee);
     }
 }

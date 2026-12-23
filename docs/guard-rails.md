@@ -48,7 +48,7 @@ question, it says so — the guard's job is to keep a question open, not to answ
 | 3 | **Four roles, spelled as the brief spells them** | `project-2-sutoli-tees.md:44` — `owner, sales manager, salesperson, operator` | `"administrator"`, `"admin"`, `"supervisor"`, `"staff"`, `"viewer"`, `"editor"`, `"sales"`, and `"manager"` — the brief says **sales manager**. It guards the vocabulary only: what each role may *do* is **ADR 0013**. A `HasColumnName("manager")` maps **ADR 0012**'s self-referencing `manager` column and is not a role, so that line is allowed |
 | 4 | **Five lead stages** | `aidlc-docs/srs.md:60` — `new, contacted, quotation, won, lost` | a sixth stage or a synonym. The legal transitions are **ADR 0021**: forward only, `won` and `lost` terminal (GR-087) |
 | 5 | **Dhaka time, UTC stored** | `AGENTS.md`; ADR 0002 | `DateTime.Now`, `DateTimeOffset.Now`, and any zone but `Asia/Dhaka` in the API. The clock is the injected `IClock` in `Common/Clock.cs`, so a test can move time |
-| 6 | **Sign-in is connected — every business route is checked** | ADR 0014, which supersedes ADR 0011; `instructions.md` §Build item 7 | a business route mapped with no `.RequireAuthorization()`. Only `/health` is open. While `Program.cs` does not yet call `UseAuthentication()` the rule notes a missing check instead of refusing it — GR-089 and GR-090 are ruled by ADR 0023, so the connecting commit is unblocked |
+| 6 | **Sign-in is connected — every business route is checked** | ADR 0014, which supersedes ADR 0011; `instructions.md` §Build item 7; ADR 0023 | a business route mapped with no `.RequireAuthorization()`. Only `/health` and `/auth/login` are open — the sign-in route is infrastructure like `/health` (ADR 0023). While `Program.cs` does not yet call `UseAuthentication()` the rule notes a missing check instead of refusing it — GR-089 and GR-090 are ruled by ADR 0023, so the connecting commit is unblocked |
 | 7 | **Never switch a rule off** | `instructions.md` §Code and Git item 4 | `#pragma warning disable`, `<NoWarn>`, `[SuppressMessage]`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `sonar.issue.ignore`, `sonar.exclusions`, a `.editorconfig` severity downgrade — each **only in the file type its tool reads**, so this document's own table of names is not a violation |
 | 8 | **A gap row closes only with a ruling and a date** | `AGENTS.md` — *"Never invent a threshold, status code, role, enum or time value the brief does not supply"* | a new `GR-nnn` row that no section of the register defines, and an `answered` row with no `YYYY-MM-DD` |
 
@@ -84,8 +84,8 @@ gets disabled. So:
 ## 4. Why there is a self-test
 
 A rule that has quietly stopped firing is worse than no rule: it teaches the team that drift is safe, and the drift
-arrives anyway. `--selftest` feeds 19 cases to the rules — 14 drift-beside-the-legal-line pairs, 2 that prove
-rule 7's file gate in both directions, and 3 that prove rule 6 after ADR 0014 — and fails if a rule either
+arrives anyway. `--selftest` feeds 21 cases to the rules — 15 drift-beside-the-legal-line pairs, 2 that prove
+rule 7's file gate in both directions, and 4 that prove rule 6 after ADR 0014 — and fails if a rule either
 misses the drift or refuses the legal one.
 
 It has already earned its place. The first run reported **five real defects** in the guard itself:

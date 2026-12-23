@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc;
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Domain.Access;
@@ -18,6 +17,7 @@ public static class LeadEndpoints
     public static void MapLeadEndpoints(this WebApplication app)
     {
         app.MapPatch("/leads/{id:guid}/stage", MoveStageAsync)
+            .RequireAuthorization(RoutePolicies.OwnerManagerSalesperson)
             .WithTags("Leads")
             .WithName("MoveLeadStage")
             .WithSummary("Moves one of the caller's leads to one of the five stages. A lost lead needs a reason.")
@@ -26,12 +26,9 @@ public static class LeadEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
     }
 
-    // ADR 0011: the caller is named by an explicit header until sign-in connects, then by the
-    // token's employee_id claim. It is trusted as given until then.
     private static async Task<IResult> MoveStageAsync(
         Guid id,
         MoveStageRequest? request,
-        [FromHeader(Name = CallerResolver.Header)] string? employeeId,
         CallerResolver callers,
         LeadRepository leads,
         IClock clock,
@@ -39,7 +36,7 @@ public static class LeadEndpoints
     {
         // The lookup comes before the move is checked, so a bad stage cannot reveal whether a
         // lead exists.
-        var caller = await callers.ResolveAsync(employeeId, cancellationToken) ?? throw LeadRepository.NoSuchLead();
+        var caller = await callers.ResolveAsync(cancellationToken);
         var lead = await leads.GetVisibleForUpdateAsync(id, caller, cancellationToken);
 
         lead.MoveTo(request?.Stage, request?.Reason, clock.UtcNow);
