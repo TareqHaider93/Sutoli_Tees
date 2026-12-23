@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using SutoliTees.Data;
 
 namespace SutoliTees.Api.Tests;
@@ -26,6 +28,12 @@ public sealed class SqliteApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"sutoli-tests-{Guid.NewGuid():N}";
 
+    // A shared in-memory SQLite database is dropped when its last connection closes, and the
+    // application opens and closes one per query. This one stays open for the factory's life.
+    private SqliteConnection? _keepAlive;
+
+    private string ConnectionString => $"DataSource=file:{_databaseName}?mode=memory&cache=shared";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -44,7 +52,28 @@ public sealed class SqliteApiFactory : WebApplicationFactory<Program>
             // the tests see the same rows. The name is unique per factory, so two fixtures
             // never see each other's data.
             services.AddDbContext<SutoliTeesDbContext>(options =>
-                options.UseSqlite($"DataSource=file:{_databaseName}?mode=memory&cache=shared"));
+                options.UseSqlite(ConnectionString));
         });
+    }
+
+    // The Testing environment applies no migration, so the schema is created from the model.
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        _keepAlive = new SqliteConnection(ConnectionString);
+        _keepAlive.Open();
+
+        var host = base.CreateHost(builder);
+        using var scope = host.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<SutoliTeesDbContext>().Database.EnsureCreated();
+        return host;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            _keepAlive?.Dispose();
+        }
     }
 }

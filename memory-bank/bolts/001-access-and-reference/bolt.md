@@ -3,17 +3,53 @@ id: 001-access-and-reference
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 001-employee-records-with-role-seniority-and-login
   - 002-every-role-signs-in-and-every-route-is-checked
   - 003-a-salesperson-reads-a-customers-history
   - 004-a-record-that-is-not-yours-answers-404
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: design
+stages_completed:
+  - name: model
+    completed: '2026-12-23T07:34:49Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T07:56:23Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T08:04:00Z'
+    artifact: none
+  - name: implement
+    completed: '2026-12-23T08:54:42Z'
+    artifact: src/api/SutoliTees/
+  - name: test
+    completed: '2026-12-23T08:57:25Z'
+    artifact: ddd-03-test-report.md
+  - name: model (pass 2, story 003)
+    completed: '2026-12-23T09:11:49Z'
+    artifact: ddd-01-domain-model.md
+  - name: design (pass 2, story 003)
+    completed: '2026-12-23T09:19:28Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr (pass 2, story 003)
+    completed: '2026-12-23T09:24:24Z'
+    artifact: none
+  - name: implement (pass 2, story 003)
+    completed: '2026-12-23T09:27:04Z'
+    artifact: src/api/SutoliTees/
+  - name: test (pass 2, story 003)
+    completed: '2026-12-23T09:28:05Z'
+    artifact: ddd-03-test-report.md
+  - name: model (pass 3, story 004)
+    completed: '2026-12-23T09:33:28Z'
+    artifact: ddd-01-domain-model.md
+  - name: design (pass 3, story 004)
+    completed: '2026-12-23T09:34:52Z'
+    artifact: ddd-02-technical-design.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle
@@ -62,11 +98,11 @@ seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **1. model**: Complete (pass 1, story 001) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (pass 1, story 001) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (pass 1) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
+- [x] **4. implement**: Complete (pass 1, story 001) → src/api/
+- [x] **5. test**: Complete (pass 1, story 001). Passes 2-4 (stories 003, 004, 002) restart at model → ddd-03-test-report.md
 
 ## Dependencies
 
