@@ -300,6 +300,15 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("deadline");
 
+                    b.Property<DateTimeOffset?>("FirstContactedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("first_contacted_at");
+
+                    b.Property<string>("LostReason")
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("lost_reason");
+
                     b.Property<Guid>("OwnerEmployeeId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("owner_id");
@@ -314,6 +323,14 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("sizes");
 
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)")
+                        .HasDefaultValue("new")
+                        .HasColumnName("stage");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
@@ -321,7 +338,12 @@ namespace SutoliTees.Data.Migrations
                     b.HasIndex("OwnerEmployeeId", "Deadline", "Id")
                         .HasDatabaseName("ix_leads_owner_id_deadline");
 
-                    b.ToTable("leads", (string)null);
+                    b.ToTable("leads", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_leads_lost_reason", "(stage = 'lost' AND lost_reason IS NOT NULL) OR (stage <> 'lost' AND lost_reason IS NULL)");
+
+                            t.HasCheckConstraint("ck_leads_stage", "stage IN ('new', 'contacted', 'quotation', 'won', 'lost')");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

@@ -13,13 +13,14 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <remarks>
-    /// A missing lead and another person's lead are the same empty result, and this is the one
-    /// place that turns it into the 404, so the two answers cannot differ (ADR 0003).
-    /// </remarks>
-    public async Task<Lead> GetVisibleAsync(Guid id, Caller caller, CancellationToken cancellationToken = default) =>
-        await db.Leads.AsNoTracking().VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id, cancellationToken)
-        ?? throw ApiException.NotFound("id", "not_found", "No such lead.");
+    public Task<Lead> GetVisibleAsync(Guid id, Caller caller, CancellationToken cancellationToken = default) =>
+        SingleVisibleAsync(db.Leads.AsNoTracking(), id, caller, cancellationToken);
+
+    /// <summary>The same lookup, tracked, so a change to the lead is written by <see cref="SaveAsync"/>.</summary>
+    public Task<Lead> GetVisibleForUpdateAsync(Guid id, Caller caller, CancellationToken cancellationToken = default) =>
+        SingleVisibleAsync(db.Leads, id, caller, cancellationToken);
+
+    public Task SaveAsync(CancellationToken cancellationToken = default) => db.SaveChangesAsync(cancellationToken);
 
     public async Task<PageResult<Lead>> ListVisibleAsync(
         Caller caller,
@@ -38,4 +39,17 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
 
         return new PageResult<Lead>(items, page.Page, page.Size, await visible.CountAsync(cancellationToken));
     }
+
+    /// <summary>
+    /// The one answer for a lead that is missing, belongs to someone else, or is asked for by
+    /// nobody we know, so the three cannot be told apart (ADR 0003).
+    /// </summary>
+    public static ApiException NoSuchLead() => ApiException.NotFound("id", "not_found", "No such lead.");
+
+    private static async Task<Lead> SingleVisibleAsync(
+        IQueryable<Lead> leads,
+        Guid id,
+        Caller caller,
+        CancellationToken cancellationToken) =>
+        await leads.VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id, cancellationToken) ?? throw NoSuchLead();
 }

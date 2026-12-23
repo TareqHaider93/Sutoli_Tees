@@ -10,7 +10,16 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
 {
     public void Configure(EntityTypeBuilder<Lead> builder)
     {
-        builder.ToTable("leads");
+        var stageValues = string.Join(", ", Stages.All.Select(stage => $"'{stage}'"));
+        builder.ToTable("leads", table =>
+        {
+            table.HasCheckConstraint("ck_leads_stage", $"stage IN ({stageValues})");
+
+            // A lost lead has a reason and no other lead has one (SRS-004, model ruling 2026-12-23).
+            table.HasCheckConstraint(
+                "ck_leads_lost_reason",
+                $"(stage = '{Stages.Lost}' AND lost_reason IS NOT NULL) OR (stage <> '{Stages.Lost}' AND lost_reason IS NULL)");
+        });
 
         builder.HasKey(l => l.Id);
         builder.Property(l => l.Id).HasColumnName("id");
@@ -30,6 +39,16 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.Colours).HasColumnName("colours").IsRequired().IsUnicode();
 
         builder.Property(l => l.Deadline).HasColumnName("deadline").HasColumnType("date");
+
+        // The default only fills rows stored before this column existed.
+        builder.Property(l => l.Stage)
+            .HasColumnName("stage")
+            .HasMaxLength(Stages.All.Max(stage => stage.Length))
+            .HasDefaultValue(Stages.New);
+
+        builder.Property(l => l.LostReason).HasColumnName("lost_reason").IsUnicode();
+
+        builder.Property(l => l.FirstContactedAt).HasColumnName("first_contacted_at");
 
         // Serves the scope filter and the list order in one index.
         builder.HasIndex(l => new { l.OwnerEmployeeId, l.Deadline, l.Id }).HasDatabaseName("ix_leads_owner_id_deadline");

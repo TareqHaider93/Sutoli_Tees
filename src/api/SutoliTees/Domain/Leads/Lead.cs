@@ -12,6 +12,7 @@ public sealed class Lead
         Sizes = sizes;
         Colours = colours;
         Deadline = deadline;
+        Stage = Stages.New;
     }
 
     public Guid Id { get; private set; }
@@ -30,6 +31,14 @@ public sealed class Lead
 
     // A calendar date judged in Asia/Dhaka, by the GR-031 ruling (2026-12-23).
     public DateOnly Deadline { get; private set; }
+
+    public string Stage { get; private set; }
+
+    // Held only while the lead is lost (SRS-004).
+    public string? LostReason { get; private set; }
+
+    // The first move to contacted, never moved by a later one; requirement 4 measures from it.
+    public DateTimeOffset? FirstContactedAt { get; private set; }
 
     public static Lead Create(
         Guid customerId,
@@ -72,6 +81,39 @@ public sealed class Lead
         }
 
         return new Lead(customerId, ownerEmployeeId, quantity!.Value, sizes!, colours!, deadline!.Value);
+    }
+
+    public void MoveTo(string? stage, string? reason, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(stage))
+        {
+            throw ApiException.Unprocessable("stage", "required", "A stage is required.");
+        }
+
+        if (!Stages.All.Contains(stage, StringComparer.Ordinal))
+        {
+            throw ApiException.Unprocessable(
+                "stage",
+                "out_of_range",
+                "The stage must be new, contacted, quotation, won or lost.");
+        }
+
+        var lost = stage == Stages.Lost;
+        if (lost && string.IsNullOrWhiteSpace(reason))
+        {
+            throw ApiException.Unprocessable("reason", "required", "A lost lead needs a reason.");
+        }
+
+        Stage = stage;
+
+        // Model ruling 2026-12-23: a reason sent with another stage is not stored, and leaving
+        // lost drops the old one, so only a lost lead ever shows a reason.
+        LostReason = lost ? reason : null;
+
+        if (stage == Stages.Contacted && FirstContactedAt is null)
+        {
+            FirstContactedAt = now;
+        }
     }
 
     private static ApiErrorField Required(string field, string message) => new(field, "required", message);
