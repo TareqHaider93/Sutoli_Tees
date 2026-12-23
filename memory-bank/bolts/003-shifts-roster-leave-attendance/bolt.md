@@ -3,7 +3,7 @@ id: 003-shifts-roster-leave-attendance
 unit: 003-shifts-roster-leave-attendance
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 010-an-employee-requests-leave-and-it-is-approved
   - 011-leave-is-counted-in-working-days
@@ -11,9 +11,9 @@ stories:
   - 013-the-roster-refuses-a-person-on-approved-leave
   - 014-the-roster-refuses-two-shifts-at-the-same-time
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T13:43:27Z'
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 requires_bolts:
   - 001-access-and-reference
