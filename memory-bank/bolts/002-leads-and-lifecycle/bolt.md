@@ -13,7 +13,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T09:42:05Z'
 completed: null
-current_stage: design
+current_stage: implement
 stages_completed:
   - name: model
     completed: '2026-12-23T09:45:19Z'
@@ -78,6 +78,12 @@ stages_completed:
   - name: model (pass 5, ruling reconciliation)
     completed: '2026-12-23T13:43:19Z'
     artifact: ddd-01-domain-model.md
+  - name: design (pass 5, ruling reconciliation)
+    completed: '2026-12-23T13:55:00Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr (pass 5, ruling reconciliation)
+    completed: '2026-12-23T13:55:00Z'
+    artifact: none
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:

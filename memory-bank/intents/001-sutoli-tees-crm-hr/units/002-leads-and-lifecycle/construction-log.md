@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T10:37:47Z'
+last_updated: '2026-12-23T13:55:00Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -66,6 +66,11 @@ last_updated: '2026-12-23T10:37:47Z'
   printing is the browser's print). Superseded design statements recorded: GR-087 forward-only stages (ADR 0021),
   GR-056 `leads.amount` nullable open / required before `won` (ADR 0019), GR-021 manager may move a stage (ADR 0013),
   GR-013/GR-014 scope (ADR 0012). Bolt moved to `current_stage: design`; stops at the human checkpoint.
+- **2026-12-23T13:55:00Z**: 002-leads-and-lifecycle pass 5 stage-complete - design -> adr (skipped, no ADR needed)
+  -> implement. Design updated in place to the rulings: forward-only `MoveTo` with terminal `won`/`lost`, 422
+  `amount` on a `won` move, 422 `stage` on a backward move, `leads.amount` and `leads.next_follow_up_date`, nullable
+  `owner_id`, `ck_leads_quantity`/`ck_leads_amount`, three-branch `VisibleTo`, 403 for an operator, and no history or
+  notice write in `MoveTo`. `next_follow_up_date` has no ruled route that writes it — recorded as open.
 
 ## Notes
 
