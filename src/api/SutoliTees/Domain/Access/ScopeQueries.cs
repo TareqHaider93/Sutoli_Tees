@@ -1,3 +1,4 @@
+using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Leads;
 
 namespace SutoliTees.Domain.Access;
@@ -12,4 +13,12 @@ public static class ScopeQueries
     // team) are ruled: a missing ruling hides records rather than exposing them.
     public static IQueryable<Lead> VisibleTo(this IQueryable<Lead> leads, Caller caller) =>
         leads.Where(l => l.OwnerEmployeeId == caller.EmployeeId);
+
+    // Customers have no owner of their own: a person sees a customer through the leads they can
+    // see (ruling 2026-12-23), so widening the lead rule widens this one with it.
+    public static IQueryable<Customer> VisibleTo(this IQueryable<Customer> customers, IQueryable<Lead> leads, Caller caller)
+    {
+        var visibleLeads = leads.VisibleTo(caller);
+        return customers.Where(c => visibleLeads.Any(l => l.CustomerId == c.Id));
+    }
 }
