@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T10:37:47Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -23,11 +23,43 @@ last_updated: '2026-12-22T00:00:00Z'
 
 | Bolt ID | Stories | Status | Changed |
 |---|---|---|---|
-| 002-leads-and-lifecycle | 005, 006, 007, 008, 009 | planned | - |
+| 002-leads-and-lifecycle | 005, 006, 007, 008, 009 | in-progress | - |
 
 ## Execution History
 
-No bolt has started.
+- **2026-12-23T09:42:05Z**: 002-leads-and-lifecycle started - Stage 1: model. Pass 1 is story 005, with story 004's scope and
+  404 rule (bolt 001) built into `LeadRepository`. **Accepted exception (Kashfia, 2026-12-23):** bolt 002
+  requires bolt 001, which is not complete (story 002 waits on ADR 0011, story 004 on rulings). Built
+  at domain and repository level, no endpoint: `POST /leads` needs bolt 004's assignment.
+- **2026-12-23T09:45:19Z**: 002-leads-and-lifecycle stage-complete - model -> design
+- **2026-12-23T09:46:48Z**: 002-leads-and-lifecycle stage-complete - design -> adr (skipped, no ADR needed) -> implement.
+  Rulings recorded: GR-031, GR-055 answered; GR-079 page size answered, sort still open.
+- **2026-12-23T09:50:54Z**: 002-leads-and-lifecycle stage-complete - implement -> test. Reused the scaffold's
+  `PageQuery` (clamps out-of-range values) by ruling, instead of a new refusing type.
+- **2026-12-23T09:52:01Z**: 002-leads-and-lifecycle pass 1 test stage complete (story 005 and story 004). Unit 39/39;
+  API 3 new pass on SQLite, 1 SQL Server test skipped locally. Bolt stays in progress: stories 006-009 remain.
+- **2026-12-23T09:56:55Z**: 002-leads-and-lifecycle pass 2 started (story 006) - Stage 1: model.
+- **2026-12-23T09:59:41Z**: 002-leads-and-lifecycle pass 2 stage-complete - model -> design. Story 007 added to the
+  pass at the model checkpoint (Kashfia), so no commit allows a lost lead without a reason.
+- **2026-12-23T10:00:49Z**: 002-leads-and-lifecycle pass 2 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:15:09Z**: 002-leads-and-lifecycle pass 2 stage-complete - implement -> test. First endpoint,
+  `PATCH /leads/{id}/stage`. Scaffold `SqliteApiFactory` fixed; OpenAPI document left to Tareq.
+- **2026-12-23T10:16:47Z**: 002-leads-and-lifecycle pass 2 test stage complete (stories 006, 007). Unit 50/50; API
+  5 new pass on SQLite. Bolt stays in progress: stories 008 and 009 remain.
+- **2026-12-23T10:19:03Z**: 002-leads-and-lifecycle pass 3 started (story 008) - Stage 1: model.
+- **2026-12-23T10:20:34Z**: 002-leads-and-lifecycle pass 3 stage-complete - model -> design.
+- **2026-12-23T10:21:33Z**: 002-leads-and-lifecycle pass 3 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:24:12Z**: 002-leads-and-lifecycle pass 3 stage-complete - implement -> test.
+- **2026-12-23T10:25:55Z**: 002-leads-and-lifecycle pass 3 test stage complete (story 008). Unit 54/54; API 2 new
+  pass on SQLite. AC8.5 blocked (SRS OQ-38). Bolt stays in progress: story 009 remains.
+- **2026-12-23T10:28:25Z**: 002-leads-and-lifecycle pass 4 started (story 009) - Stage 1: model.
+- **2026-12-23T10:30:24Z**: 002-leads-and-lifecycle pass 4 stage-complete - model -> design. Rulings (Kashfia): a
+  person sees a customer through the leads they own; English search ignores case.
+- **2026-12-23T10:33:09Z**: 002-leads-and-lifecycle pass 4 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:36:12Z**: 002-leads-and-lifecycle pass 4 stage-complete - implement -> test. Collation migration
+  written by hand (Latin1_General_100_CI_AS on customers.name), unverified until CI.
+- **2026-12-23T10:37:47Z**: 002-leads-and-lifecycle pass 4 test stage complete (story 009). 2 new pass on SQLite;
+  3 SQL Server tests skipped locally. AC9.5 blocked (SRS OQ-29). All five stories have had a pass.
 
 ## Notes
 
