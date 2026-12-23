@@ -1,0 +1,42 @@
+<div class="page-head">
+  <h2>Check-in and check-out</h2>
+</div>
+
+<section class="panel" aria-label="Today">
+  <div class="state" role="status">
+    @if (record(); as current) {
+      <p>Checked in: {{ formatMoment(current.checkedInAt) }}</p>
+      @if (current.checkedOutAt) {
+        <p>Checked out: {{ formatMoment(current.checkedOutAt) }}</p>
+      }
+    } @else if (!errors().length) {
+      <p class="muted">Not checked in</p>
+    }
+  </div>
+
+  <div role="alert">
+    @for (error of errors(); track $index) {
+      <p class="error">{{ error.message }}</p>
+    }
+  </div>
+
+  <!-- aria-disabled, not disabled: a disabled button would drop the keyboard focus. -->
+  <div class="actions">
+    <button
+      type="button"
+      [class.primary]="!checkedIn()"
+      [attr.aria-disabled]="!!working()"
+      (click)="send('check-in')"
+    >
+      {{ working() === 'check-in' ? 'Checking in…' : 'Check in' }}
+    </button>
+    <button
+      type="button"
+      [class.primary]="checkedIn()"
+      [attr.aria-disabled]="!!working()"
+      (click)="send('check-out')"
+    >
+      {{ working() === 'check-out' ? 'Checking out…' : 'Check out' }}
+    </button>
+  </div>
+</section>

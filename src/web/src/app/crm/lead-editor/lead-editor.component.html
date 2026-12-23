@@ -1,0 +1,47 @@
+<p><a routerLink="/app/leads">Back to all leads</a></p>
+
+<div class="page-head">
+  <h2>Create a lead</h2>
+</div>
+
+<form class="panel" [formGroup]="form" (ngSubmit)="save()">
+  @for (field of inputs; track field.name) {
+    <div>
+      <label [for]="field.name">{{ field.label }}</label>
+      @if (field.name === 'quantity') {
+        <input
+          id="quantity"
+          type="number"
+          inputmode="numeric"
+          formControlName="quantity"
+          aria-describedby="quantity-error"
+          [attr.aria-invalid]="!!submission.errorFor('quantity')"
+        />
+      } @else {
+        <input
+          [id]="field.name"
+          [type]="field.type"
+          [formControlName]="field.name"
+          [attr.aria-describedby]="field.name + '-hint ' + field.name + '-error'"
+          [attr.aria-invalid]="!!submission.errorFor(field.name)"
+        />
+      }
+      @if (field.hint) {
+        <p class="muted" [id]="field.name + '-hint'">{{ field.hint }}</p>
+      }
+      <p [id]="field.name + '-error'" class="error" role="alert">
+        {{ submission.errorFor(field.name) }}
+      </p>
+    </div>
+  }
+
+  <div role="alert">
+    @for (error of submission.errorsOutside(fields); track $index) {
+      <p class="error">{{ error.message }}</p>
+    }
+  </div>
+
+  <button type="submit" class="primary" [attr.aria-disabled]="submission.working()">
+    {{ submission.working() ? 'Saving…' : 'Save the lead' }}
+  </button>
+</form>

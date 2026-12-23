@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
  * connecting commit is a deliberate change, and this test is where it becomes visible.
  */
 test.describe('stack smoke', () => {
-  test('the front end is served on the same origin as the API', async ({ page, request }) => {
+  test('the front end is served on the same origin as the API', async ({ page }) => {
     const response = await page.goto('/');
 
     expect(response?.status()).toBe(200);

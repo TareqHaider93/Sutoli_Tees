@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
  */
 @Component({
   selector: 'app-not-found',
-  template: '<h2>This page does not exist</h2>',
+  template: '<h2><ng-content>This page does not exist</ng-content></h2>',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotFoundComponent {}
