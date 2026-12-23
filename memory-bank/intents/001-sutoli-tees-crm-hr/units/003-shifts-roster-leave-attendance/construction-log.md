@@ -2,7 +2,7 @@
 unit: 003-shifts-roster-leave-attendance
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T13:51:16Z'
 ---
 
 # Construction Log: 003-shifts-roster-leave-attendance
@@ -27,7 +27,8 @@ last_updated: '2026-12-22T00:00:00Z'
 
 ## Execution History
 
-No bolt has started. Construction for this unit has not begun, so there is no execution to record.
+- **2026-12-23T13:43:27Z**: 003-shifts-roster-leave-attendance started — Stage 1: model.
+- **2026-12-23T13:51:16Z**: 003-shifts-roster-leave-attendance stage-complete — model → design → adr (skipped, no ADR-worthy decision) → implement. Design records the six routes, four tables (GR-054 remainder proposed for confirmation), validation codes, scope checks, working-day calendar, IClock Dhaka/UTC handling, error contract and sequences; the model's waiting-on-ruling values stay waiting (16:00 shift boundary, manager's roster write outside their team, refused/cancelled leave routes), plus four design-stage questions raised for confirmation. Human checkpoint reached; stopped.
 
 ## Notes
 
