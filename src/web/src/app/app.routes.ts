@@ -38,7 +38,7 @@ export const routes: Routes = [
   {
     path: 'app/target',
     title: 'My monthly target | Sutoli Tees',
-    loadComponent: () => import('./hr/target/target.component').then((m) => m.TargetComponent),
+    loadComponent: () => import('./hr/monthly-target/target.component').then((m) => m.TargetComponent),
   },
   {
     path: '**',
