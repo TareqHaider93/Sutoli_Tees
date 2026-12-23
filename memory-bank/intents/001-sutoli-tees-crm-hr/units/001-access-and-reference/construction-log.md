@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T13:55:07Z'
+last_updated: '2026-12-23T20:42:53Z'
 ---
 
 # Construction Log: Access and Reference
@@ -72,3 +72,4 @@ last_updated: '2026-12-23T13:55:07Z'
 - **The scope boundary is ruled by ADR 0012** — the owner sees every record; a manager's team is
   the `manager` column; out-of-scope records answer 404 (ADR 0018).
 - **2026-12-23T14:20:21Z**: 001-access-and-reference pass 4 stage-complete (story 002) - implement → test. Connecting commit (ADR 0014, ADR 0023): `POST /auth/login` sets the JWT in an HttpOnly SameSite=Strict cookie (`sutoli_tees_auth`), JWT bearer handler reads the cookie, `UseAuthentication`/`UseAuthorization` wired, every business route carries its ADR 0013 policy (`RoutePolicies.cs`; `/health` and `/auth/login` open), `X-Employee-Id` retired (CallerResolver reads the `employee_id` claim), 401/403/404 per ADR 0018; tests log in via `/auth/login` and carry the cookie. Guard: rule 6 admits `/auth/login` (own commit), `--all` 321 files no drift, `--selftest` 21 cases. GR-010 remainder (token lifetime default 60 min, lockout duration, hashing algorithm) PENDING; HUMAN checkpoint.
+- **2026-12-23T20:42:53Z**: 001-access-and-reference pass 4 stage-complete (story 002) - test → model. Six tests written, one per criterion AC2.1–AC2.6 (`SigningInAndRouteChecksTests.cs`, SQLite, client with `HandleCookies = false`); `SqliteApiFactory.cs` now points the JWT lifetime check at the fixture clock (`LifetimeValidator` via `PostConfigure<JwtBearerOptions>`, IdentityModel's `TimeProvider` being internal) — not compiled or run by the agent. GR-010 remainder (token lifetime, lockout duration, hashing algorithm) and the locked-account / re-login answers stay waiting-on-ruling and are not asserted. HUMAN checkpoint; the suite is run by the human.
