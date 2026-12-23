@@ -3,7 +3,7 @@ id: 004-lead-assignment
 unit: 004-lead-assignment
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 015-a-new-lead-goes-only-to-an-eligible-salesperson
   - 016-a-lead-of-100-pieces-or-more-goes-only-to-a-senior-salesperson
@@ -13,9 +13,9 @@ stories:
   - 020-the-two-working-hour-clock-counts-shift-hours-on-working-days
   - 021-the-per-minute-job-moves-a-lead-past-its-deadline
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T13:58:00Z'
 completed: null
-current_stage: null
+current_stage: model
 stages_completed: []
 requires_bolts:
   - 002-leads-and-lifecycle

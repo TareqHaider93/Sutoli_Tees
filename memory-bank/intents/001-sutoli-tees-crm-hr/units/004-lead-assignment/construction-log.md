@@ -2,7 +2,7 @@
 unit: 004-lead-assignment
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T13:58:00Z'
 ---
 
 # Construction Log: lead-assignment
@@ -27,7 +27,7 @@ last_updated: '2026-12-22T00:00:00Z'
 
 ## Execution History
 
-No bolt has started. Construction for this unit has not begun, so there is no execution to record.
+- **2026-12-23T13:58:00Z**: 004-lead-assignment started - Stage 1: model (bolt flipped to `in-progress`, `current_stage: model` before stage work). Model stage written: `ddd-01-domain-model.md`; stopped at the human checkpoint. No source code read, analysed or modified; no story file edited.
 
 ## Notes
 
