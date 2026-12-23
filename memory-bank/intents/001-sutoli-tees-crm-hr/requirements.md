@@ -126,13 +126,14 @@ and `aidlc-docs/inception/application-design/sequence.md`.
 | Notices, history, follow-up and the roster date | ADR 0020 | GR-053, GR-061, GR-062, GR-064, GR-067 |
 | The API surface, stage transitions and language | ADR 0021 | GR-065, GR-066, GR-068, GR-069, GR-070, GR-087 |
 | The seed, the deployment and the test tooling | ADR 0022 | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
+| The sign-in route and the credential | ADR 0023 | GR-089, GR-090 |
+| Deliverable paths, orders and the starter files | ADR 0024 | GR-059, GR-081, GR-083 … GR-086 |
 
 ### Still open
 
-`aidlc-docs/gap-register.md` holds 90 rows. **77 are answered, 3 answered in part, 10 open.**
-
-The ten open rows are GR-059, GR-080, GR-081, GR-083, GR-084, GR-085, GR-086, GR-088, GR-089 and GR-090. None of them
-blocks E04; GR-089 and GR-090 block the sign-in connecting commit.
+`aidlc-docs/gap-register.md` holds 90 rows. **85 are answered, 3 answered in part, 2 open** — GR-080 (the deadline)
+and GR-088 (the OKR bands), neither of which blocks code. GR-089 and GR-090 are ruled by ADR 0023, so the sign-in
+connecting commit is unblocked.
 
 **E04 is unblocked.**
 

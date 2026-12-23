@@ -112,21 +112,13 @@ crash.
 
 ## 4. What is not settled — do not guess
 
-The full list is `aidlc-docs/gap-register.md`. The 2026-12-22 and 2026-12-23 rulings closed 77 of the 90 rows; these
-ten are still open:
+The full list is `aidlc-docs/gap-register.md`. The 2026-12-22 and 2026-12-23 rulings closed 85 of the 90 rows; these
+two are still open, and neither blocks code:
 
 | ID | Question | Why guessing is expensive |
 |---|---|---|
-| **GR-089** | The path the sign-in route lives at | The connecting commit and the Angular sign-in call both need it |
-| **GR-090** | How the browser holds and sends the credential | The interceptor and the front-end auth service |
-| **GR-059** | Do "confirmed orders" exist as a concept at all? | The brief's single `You decide` item; the report's word |
-| **GR-080** | The submission deadline and the results date | The schedule |
-| **GR-081** | The team's name and the public repo's owner/name | `SUBMISSION.md` |
-| **GR-083** | Who repoints BMad's `core.output_folder`, and when? | Where BMad writes |
-| **GR-084** | Where the checker reads the BRD and its siblings | The hand-in layout |
-| **GR-085** | The AI-DLC rules are absent | The framework's own rule set |
-| **GR-086** | The starter's own files are absent | `.gitignore`, the starter layout |
-| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria |
+| **GR-080** | The submission deadline and the results date | The schedule — left open by ruling |
+| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria — left open by ruling |
 
 GR-010, GR-054 and GR-079 are answered in part; the remainder of each stays open.
 

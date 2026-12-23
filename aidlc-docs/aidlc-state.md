@@ -142,26 +142,21 @@ Checked on disk 2026-12-22. None of these exists in any form.
 
 ## Open items
 
-**10 of the 90 rows of `aidlc-docs/gap-register.md` are open** (3 answered in part). The 2026-12-22 rulings closed
-GR-001…GR-004, GR-048, GR-072 and GR-082; the **2026-12-23 rulings closed 70 more** and are held in
-`docs/adr/0012` … `docs/adr/0022` and in bolt 002's checkpoint. The rows below are what still blocks work.
+**2 of the 90 rows of `aidlc-docs/gap-register.md` are open** (3 answered in part). The 2026-12-22 rulings closed
+GR-001…GR-004, GR-048, GR-072 and GR-082; the **2026-12-23 rulings closed 78 more** and are held in
+`docs/adr/0012` … `docs/adr/0024` and in bolt 002's checkpoint. The two open rows block no code.
 
 | ID | Question | What it blocks |
 |---|---|---|
-| **GR-089** | The path the sign-in route lives at. | The connecting commit, the front-end sign-in call. |
-| **GR-090** | How the browser holds and sends the credential. | The connecting commit; the Angular interceptor. |
-| **GR-059** | Do "confirmed orders" exist as a concept at all? | The brief's single `You decide` item; the report's word. |
-| **GR-080** | The submission deadline and the results date. | The schedule. |
-| **GR-081** | The team's name and the public repo's owner/name. | `SUBMISSION.md`. |
-| **GR-083** | Who repoints BMad's `core.output_folder`, and when? | Where BMad writes every business document. |
-| **GR-084** | Where the checker reads the business documents, and whether the Excel twins are mandatory. | Every business document's path; whether `.xlsx` twins must be produced. |
-| **GR-085** | The AI-DLC rules are absent — there is no `.aidlc/` directory. | The AI-DLC workflow itself and its approval gates. `AGENTS.md:33` forbids borrowing FleetManagement's copy. |
-| **GR-086** | The starter's own files are absent. | The `.gitignore`, the permitted-spelling list, the submission template. |
-| **GR-088** | The seven OKR target bands in `prd.md` §8, all left `[set at the A3 HITL — sponsor owns the band]`. | The release acceptance thresholds and the UAT exit criteria. |
+| **GR-080** | The submission deadline and the results date. | The schedule only — left open by ruling. |
+| **GR-088** | The seven OKR target bands in `prd.md` §8, all left `[set at the A3 HITL — sponsor owns the band]`. | The release acceptance thresholds and the UAT exit criteria — left open by ruling. |
 
 **Answered in part:** GR-010 (the JWT bearer mechanism and the password policy are ratified; the token lifetime is
 not), GR-054 (every key is a GUID; the column design of the remaining tables is not), GR-079 (page size 20 / max 100;
 sort and filters are not).
+
+**Construction may start.** GR-089 and GR-090 are ruled — `POST /auth/login` with an HttpOnly cookie
+(`docs/adr/0023-sign-in-route-and-cookie.md`) — and the connecting commit is unblocked.
 
 ---
 

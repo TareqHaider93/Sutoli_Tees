@@ -66,24 +66,17 @@ recorded in `aidlc-docs/audit.md` and GR-082, not hidden.
 
 ## Open questions carried into Construction
 
-`aidlc-docs/gap-register.md` — 90 rows, 77 answered (2026-12-22 and 2026-12-23), 3 in part, **10 open**.
+`aidlc-docs/gap-register.md` — 90 rows, 85 answered (2026-12-22 and 2026-12-23), 3 in part, **2 open** (GR-080, GR-088).
 
-The 2026-12-23 rulings closed every E04 blocker in `docs/adr/0016`, `0017` and `0018`. **Unit 004 is unblocked.**
+The 2026-12-23 rulings closed every E04 blocker in `docs/adr/0016`, `0017` and `0018`, and then the sign-in route and
+credential in `docs/adr/0023`. **Unit 004 is unblocked; the connecting commit is unblocked.**
 
 **Still open:**
 
 | ID | Question |
 |---|---|
-| GR-089 | The path the sign-in route lives at |
-| GR-090 | How the browser holds and sends the credential |
-| GR-059 | Do "confirmed orders" exist as a concept at all? |
-| GR-080 | The submission deadline and the results date |
-| GR-081 | The team's name and the public repo's owner/name |
-| GR-083 | Who repoints BMad's `core.output_folder`, and when? |
-| GR-084 | Where the checker reads the BRD and its siblings |
-| GR-085 | The AI-DLC rules are absent |
-| GR-086 | The starter's own files are absent |
-| GR-088 | The OKR target bands |
+| GR-080 | The submission deadline and the results date — left open by ruling |
+| GR-088 | The OKR target bands — left open by ruling |
 
 GR-010, GR-054 and GR-079 are answered in part.
 

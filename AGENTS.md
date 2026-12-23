@@ -99,8 +99,8 @@ The rules, their sources, the open questions they protect and the procedure for 
 `docs/guard-rails.md`. `--selftest` proves each rule still fires; it runs first in CI, because a rule that has quietly
 stopped working is worse than no rule.
 
-**No agent closes a gap row.** 10 of 90 are open; the guard keeps them open. The rulings of 2026-12-23 are
-held in `docs/adr/0012` … `0022`.
+**No agent closes a gap row.** 2 of 90 are open (GR-080, GR-088); the guard keeps them open. The rulings of 2026-12-23 are
+held in `docs/adr/0012` … `0024`.
 
 ## graphify
 

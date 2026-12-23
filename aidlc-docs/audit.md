@@ -414,6 +414,23 @@ reason-dropping path is deleted.
 
 ### What the rulings did not unblock
 
-**10 rows remain open**: GR-059, GR-080, GR-081, GR-083, GR-084, GR-085, GR-086, GR-088, GR-089 and GR-090. Three more
-are answered in part — GR-010 (token lifetime), GR-054 (the column design of the remaining tables) and GR-079 (sort and
-filters).
+**10 rows remained open at this point**: GR-059, GR-080, GR-081, GR-083, GR-084, GR-085, GR-086, GR-088, GR-089 and
+GR-090; the second pass below closed eight of them. Three more are answered in part — GR-010 (token lifetime), GR-054
+(the column design of the remaining tables) and GR-079 (sort and filters).
+
+---
+
+## 2026-12-23 (second pass) — The sign-in route, the credential and the deliverable paths
+
+A fourth ruling session closed **8 more rows**: 85 answered, 3 in part, **2 open** of 90.
+
+| ADR | Rows |
+|---|---|
+| [0023](../docs/adr/0023-sign-in-route-and-cookie.md) | GR-089 (the sign-in route is `POST /auth/login`), GR-090 (the JWT rides in an HttpOnly, SameSite=Strict cookie) |
+| [0024](../docs/adr/0024-deliverables-and-paths.md) | GR-059 (no confirmed orders), GR-081 (`SUBMISSION.md` names `TareqHaider93/Sutoli_Tees`), GR-083 (BMad's `output_folder` ratified), GR-084 (flat `.md`, no `.xlsx` twins), GR-085 (proceed without `.aidlc/`), GR-086 (`SUBMISSION.md` written; the rest recorded) |
+
+**Guard rule 2 gains `/auth/login` → `POST`** at its source, with a self-test case (19 cases now). `SUBMISSION.md` is
+written at the root.
+
+**The two remaining rows block no code:** GR-080 (the submission deadline and the results date) and GR-088 (the OKR
+target bands) — both left open by ruling. Construction may start; the sign-in connecting commit is unblocked.
