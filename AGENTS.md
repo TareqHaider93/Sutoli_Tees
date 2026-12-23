@@ -99,4 +99,6 @@ The rules, their sources, the open questions they protect and the procedure for 
 `docs/guard-rails.md`. `--selftest` proves each rule still fires; it runs first in CI, because a rule that has quietly
 stopped working is worse than no rule.
 
-**No agent closes a gap row.** 81 of 88 are open; the guard keeps them open.
+**No agent closes a gap row.** 48 of 88 are open; the guard keeps them open. Forty are `answered` — seven by human
+rulings on 2026-12-22 and thirty-three by Rakibul on 2026-12-23 — each carrying its ruling date and the document that
+holds it.

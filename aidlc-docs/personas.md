@@ -163,10 +163,10 @@ No human has answered anything on this project, so the Answer column is blank. D
 
 | ID | Question | Persona | Answer |
 |---|---|---|---|
-| OQ-45 | Names, email addresses, ages, photos, tenure, devices and locations: none are given for any role. The brief states headcount only — 5 sales staff (2 senior), 6 print operators — and no names at all. | all | |
-| OQ-46 | Which of the two shifts (10:00–16:00, 16:00–22:00) each of the 6 operators works, and on which days. The brief gives the shift times and the headcount, not the assignment. | operator | |
-| OQ-47 | Which 2 of the 5 salespeople are senior. The brief gives the count, not the people. | salesperson | |
-| OQ-48 | Each salesperson's monthly target figure. Requirement 12 says each salesperson has one on their employee record; the brief gives no amount at all. | salesperson | |
+| OQ-45 | Names, email addresses, ages, photos, tenure, devices and locations: none are given for any role. The brief states headcount only — 5 sales staff (2 senior), 6 print operators — and no names at all. | all | **Answered 2026-12-23, ruling by Rakibul.** No personal data is seeded. Role-labelled placeholders — `Salesperson 1` … `Salesperson 5`, `Operator 1` … `Operator 6`, `Sales Manager`, `Owner` — with addresses of the form `salesperson1@example.com`. No age, photograph, tenure, device or location. Closes GR-025. |
+| OQ-46 | Which of the two shifts (10:00–16:00, 16:00–22:00) each of the 6 operators works, and on which days. The brief gives the shift times and the headcount, not the assignment. | operator | **Answered 2026-12-23, ruling by Rakibul.** Three operators on 10:00–16:00 and three on 16:00–22:00, all six working Sunday to Thursday. Closes GR-026. |
+| OQ-47 | Which 2 of the 5 salespeople are senior. The brief gives the count, not the people. | salesperson | **Answered 2026-12-23, ruling by Rakibul.** The seed generates five salespeople and marks the first two senior: `Salesperson 1` and `Salesperson 2`. Closes GR-024. |
+| OQ-48 | Each salesperson's monthly target figure. Requirement 12 says each salesperson has one on their employee record; the brief gives no amount at all. | salesperson | **Answered 2026-12-23, ruling by Rakibul.** One figure for all five: **BDT 150,000.00** per month, held as `150000.00` in `decimal(18,2)` and rendered `৳150,000.00 BDT`. Closes GR-073. |
 | OQ-49 | How many owners and how many sales managers there are. The brief names the roles and gives counts only for sales staff and operators. | owner, sales manager | |
 | OQ-50 | Whether the login identifier is an email address, a username or something else. Requirement 5 says employees have a "login"; §Build item 7 requires sign-in for every role. | all | |
 | OQ-51 | Which language each persona works in. MR-4 requires Bangla and English to work from saving to printing; it does not say who uses which, or whether the interface itself is bilingual. | all | |

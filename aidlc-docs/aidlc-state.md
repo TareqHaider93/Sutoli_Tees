@@ -3,7 +3,8 @@
 Last updated: 2026-12-22
 
 **Seven human rulings were given on 2026-12-22** and are recorded in the documents that own them. `aidlc-docs/a2-answers.md` is still absent and no agent may create it; the rulings live in `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11, `brd.md` §6 and `prd.md` §7.
-**81 of the 88 questions in `aidlc-docs/gap-register.md` are still unanswered.**
+**Thirty-three more were ruled by Rakibul on 2026-12-23** for E03 and E05, each recorded in its own `Status` cell in `aidlc-docs/gap-register.md` with the date and the document that carries it.
+**48 of the 88 questions in `aidlc-docs/gap-register.md` are still unanswered.**
 
 ---
 
@@ -14,7 +15,7 @@ Last updated: 2026-12-22
 | 1 — BMad | A1 Bootstrap | ✅ done — `_bmad/` installed, `AGENTS.md` written, `core.output_folder` points at `aidlc-docs/` |
 | 1 — BMad | A2 Analysis | ✅ done — the brief and `instructions.md` ingested into `aidlc-docs/notes/` |
 | 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 11 ADRs and 5 design diagrams. The Excel twins and the manual QA files are missing. |
-| 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 88 questions. **Seven were answered by human rulings on 2026-12-22** (GR-001…004, GR-048, GR-072, GR-082); 81 remain `open` |
+| 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 88 questions. **Seven were answered by human rulings on 2026-12-22** (GR-001…004, GR-048, GR-072, GR-082) and **thirty-three by Rakibul on 2026-12-23** (GR-012, GR-013, GR-015, GR-017, GR-018, GR-020, GR-023…030, GR-033…035, GR-040, GR-044, GR-045, GR-050…052, GR-054, GR-056…058, GR-060, GR-064, GR-071, GR-073, GR-078, GR-079); 48 remain `open` |
 | — | Handoff gate | ⬜ not checked — Act 2 may not start. **The stack, the layout, the lock and the `You decide` item are now ruled, and the third required diagram now exists**; the E04 blockers (GR-027, GR-036, GR-037, GR-049, GR-053) are not |
 | 2 — Construction | B1 Inception | ✅ scaffold written 2026-12-22 — `src/api`, `src/tests`, `src/web`, `e2e`, `Dockerfile`, `docker-compose.yml`, `Makefile`, `.env.example`, the lint gate and CI. **It carries no business rule and no `DbSet`, so it could be written while the handoff gate was open.** Nothing has been built, installed, run or committed. |
 | 2 — Construction | B2 Construction | ⬜ not started — no business code may be written before the plan and design are approved |
@@ -142,21 +143,22 @@ Checked on disk 2026-12-22. None of these exists in any form.
 
 ## Open items
 
-81 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
+48 of the 88 rows of `aidlc-docs/gap-register.md` are open. **Seven were answered by human rulings on
 2026-12-22**: GR-001…GR-004 (the stack and layout — ADR-0008, ADR-0009), GR-048 (the lock — ADR-0010), GR-072 (the
-`You decide` item — `srs.md` §11) and GR-082 (the tool folders — `audit.md`). The rows below are what still blocks the
-most work per answer.
+`You decide` item — `srs.md` §11) and GR-082 (the tool folders — `audit.md`). **Thirty-three more were answered by
+Rakibul on 2026-12-23** for E03 and E05; each is recorded in its own `Status` cell with the ruling date and the
+document that carries it. The rows below are what still blocks the most work per answer.
 
 | ID | Question | What it blocks |
 |---|---|---|
 | ~~**GR-001 … GR-004**~~ | **ANSWERED 2026-12-22.** .NET 10 minimal API, EF Core, SQL Server 2022 in Docker, Angular, Playwright; several apps each in its own folder (`src/api`, `src/web`, `e2e`). | Unblocked: `SUBMISSION.md`'s `parts` block, the OpenAPI file at `docs/api/openapi.yaml`, EF Core migrations and seed, the Dockerfile and compose file, xUnit with the XPlat collector, `dotnet format`, `.env.example`, Identity's hashing. **ADR-0008 and ADR-0009 are now `Decided`.** |
-| **GR-027** | Storage and display zones: is the company's display zone Dhaka, and are the shift times wall-clock or UTC instants? | Every timestamp column, the deadline arithmetic, every screen that shows a time, the roster and report boundaries. ADR-0002 fixes the judging zone and leaves this open on purpose. |
+| ~~**GR-027**~~ | **ANSWERED 2026-12-23 by Rakibul.** Display zone `Asia/Dhaka`; every instant stored UTC; the two shift times are local wall-clock definitions, not UTC instants. | Unblocked: every timestamp column, the deadline arithmetic, the roster and report boundaries. `srs.md` OQ-05, `brd.md` OQ-8. |
 | ~~**GR-048**~~ | **ANSWERED 2026-12-22.** A `SERIALIZABLE` transaction — `docs/adr/0010-serializable-assignment-lock.md`. | Unblocked: the assignment transaction, the job's reassignment, SRS-059 and SRS-060. **The concurrency tests must run against SQL Server, not SQLite** — SQLite serialises writes, so the test would pass even with no lock. |
 | **GR-049** | The status code `POST /leads` returns when nobody eligible is checked in. | The lead-creation error path, its API test, and the story's acceptance criterion. |
 | **GR-037** | Who "the next eligible salesperson" is, and what happens when the next candidate is also unavailable. | The per-minute job, the reassignment rule, `lead_owner_history`, the manager notice, and the second half of the demo. |
 | **GR-036** | Whether the 2-working-hour clock starts at lead creation or at assignment. | The deadline calculation, what the job stores, the deadline test, and the demo's second half. |
 | **GR-053** | The in-app notice mechanism: storage, delivery, surfacing, read state, retention. | Requirements 9, 10 and 11 each end in a notice. The `notifications` table, the front-end notice surface, and three acceptance criteria. |
-| ~~**GR-072**~~ | **ANSWERED 2026-12-22.** The target counts **won leads**; the choice and its reason are at `aidlc-docs/srs.md` §11, as §Plan before code item 6 requires. | Unblocked: requirement 12, `GET /targets/me`, the target screen. **Still open behind it:** which month a lead counts in (GR-029, GR-030) and what a lead's money amount is (OQ-18). |
+| ~~**GR-072**~~ | **ANSWERED 2026-12-22.** The target counts **won leads**; the choice and its reason are at `aidlc-docs/srs.md` §11, as §Plan before code item 6 requires. | Unblocked: requirement 12, `GET /targets/me`, the target screen. **Both questions behind it are now closed too:** the month boundary (GR-029, GR-030 — Dhaka, the month the lead was won) and the lead's money amount (GR-056 — on the lead, required before `won`). |
 | ~~**GR-082**~~ | **ANSWERED 2026-12-22.** Commit neither `_bmad/` nor `.specsmd/`; `memory-bank/` is committed. | **Leaves the §Hand in checklist item "`_bmad/` is committed" unticked** — an accepted risk, recorded in `audit.md`. |
 | **GR-084** | Where the checker reads the business documents, and whether the Excel twins are mandatory. | Every business document's path; whether `.xlsx` twins must be produced. |
 | **GR-085** | The AI-DLC rules are absent — there is no `.aidlc/` directory. | The AI-DLC workflow itself and its approval gates. `AGENTS.md:33` forbids borrowing FleetManagement's copy. |
@@ -246,3 +248,43 @@ critical path and is not negotiable: the brief's demo needs stories 010, 012, 01
 
 **`common/` has one owner — Tareq.** Shared infrastructure drifts with two owners. Anyone needing a change there writes
 it in this file and asks; they do not edit it.
+
+---
+
+## 2026-12-23 — Rakibul's E03/E05 rulings, and what they ask of others
+
+Rakibul ruled thirty-three rows on 2026-12-23. Each is recorded in its own `Status` cell in
+`aidlc-docs/gap-register.md` with the date and the document that carries it. **Eight of them change another
+developer's slice.** They are announced here, not applied to anyone's files.
+
+### Announced to Tareq and Kashfia — read before you build against these
+
+| ID | Ruling | Whose slice it changes |
+|---|---|---|
+| GR-012 | The role-to-action matrix: `owner` every action; `sales manager` team records, leave approve and refuse, roster writes, reports; `salesperson` own leads, attendance and target; `operator` own attendance and the roster | Everyone — every route's authorization check |
+| GR-013 | The `owner` role is unscoped and sees every record; the per-user and per-manager-team scope applies to the other three roles | Kashfia (E01 scope filter), Tareq, Rakibul |
+| GR-015 | `404` for a record that exists but belongs to another user. **ADR-0003 stands unchanged** — no new ADR was needed | Kashfia (story 004), every out-of-scope error path |
+| GR-018 | Four leave states; `POST /leave-requests/{id}/refuse` (manager, owner) and `POST /leave-requests/{id}/cancel` (requester, while `pending`) join the existing `approve`. **Not yet buildable — see the request below** | Rakibul (E03), Minhaz (leave surfaces) |
+| GR-035 | Open means `new`, `contacted`, `quotation`; `won` and `lost` are closed. The same three stages count for the fewest-open ranking, the one-owner invariant and the report's open count | **Tareq (E04 ranking and invariant)**, Kashfia (story 006), Rakibul (story 022) |
+| GR-040 | Approving leave reassigns that person's open leads immediately, through the one assignment path and its `SERIALIZABLE` lock. **Blocked: GR-037, GR-053** | Tareq (E04), Rakibul (E03 approval path) |
+| GR-050 | Two check-ins racing for one waiting lead: the `SERIALIZABLE` assignment transaction decides, and the loser gets no lead and no error | Tareq (E04), Rakibul (check-in handler) |
+| GR-051 | Waiting leads are given out oldest first, and retried only on the **next** check-in | Tareq (E04), Rakibul (check-in handler) |
+
+GR-056 and GR-071 also cross into Kashfia's `leads` table: a money amount now sits on the lead and is **required before
+the stage may move into `won`**, and `first_contacted_at` is read as the moment the stage first moved into `contacted`.
+
+### Request to Tareq — the scope guard must allow two more routes
+
+**Asked by Rakibul, 2026-12-23.** `scripts/guard-scope.mjs` rule 2 allows only `POST /leave-requests` and
+`POST /leave-requests/{id}/approve`, and it has no skip flag, so the two routes GR-018 rules would be refused at commit
+time as "a change to the brief, and the brief is read-only".
+
+**What is asked:** add `POST /leave-requests/{id}/refuse` and `POST /leave-requests/{id}/cancel` to `ALLOWED_ROUTES`.
+`AGENTS.md` requires that change to be made **in a commit of its own**, never as an exception and never with a skip flag.
+
+**What it costs:** the endpoint count rises from the brief's ten to twelve. That is a change to the brief's tech-spec
+table, which is read-only, so it needs a dated human ruling before the guard is edited. This request is not that ruling —
+it is the ask.
+
+**Until it lands:** `refused` and `cancelled` are states the data model may carry, but nothing can write them through
+the API.

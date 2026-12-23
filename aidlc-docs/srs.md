@@ -68,7 +68,7 @@ Source: brief req 4. Verification: integration.
 
 **SRS-006** The same report gives, per lead, how fast it was first contacted.
 Source: brief req 4. Verification: unit.
-Open: the unit and the start point of "how fast" are undefined — see OQ-33.
+Ruled 2026-12-23 by Rakibul: from creation to the first move into `contacted`, in working hours — see OQ-33.
 
 ---
 
@@ -100,8 +100,7 @@ Source: brief req 8. Verification: integration.
 
 **SRS-015** The roster refuses a person placed in two shifts at the same time. The refusal is a rejection, not a warning.
 Source: brief req 8. Verification: integration.
-Open: the two shifts do not overlap in the brief's times, so the exact meaning of "two shifts at the same time" is
-undefined — see OQ-19.
+Ruled 2026-12-23 by Rakibul: the refusal means the same person in both shifts on the same calendar date — see OQ-19.
 
 ---
 
@@ -133,7 +132,7 @@ Open: the notice mechanism is unchosen — see OQ-07. Whether "the sales manager
 
 **SRS-023** A waiting lead is given out at the next check-in.
 Source: brief req 10. Verification: integration.
-Open: what happens when two check-ins race for one waiting lead — see OQ-22.
+Ruled 2026-12-23 by Rakibul: the one `SERIALIZABLE` assignment transaction decides, and the loser gets no lead and no error — see OQ-22.
 
 **SRS-024** A salesperson who has checked out counts as away, even if their shift has not ended.
 Source: brief req 10. Verification: unit.
@@ -157,8 +156,7 @@ Source: brief req 12. Verification: integration.
 
 **SRS-030** A salesperson can see their won revenue against their target at any time.
 Source: brief req 12. Verification: integration.
-Open: where a lead's money amount is recorded — brief req 2 lists quantity, sizes, colours and deadline, and no amount;
-see OQ-18. Whether the target counts won leads or confirmed orders — see §11.
+Ruled 2026-12-23 by Rakibul: a lead's money amount sits on the lead itself and is required before the lead may move into `won` — see OQ-18. Whether the target counts won leads or confirmed orders — see §11.
 
 ---
 
@@ -183,7 +181,7 @@ Source: brief, tech specs. Verification: integration.
 
 **SRS-035** Each role is allowed only its own actions, and every route is checked on the server.
 Source: `instructions.md` §Build item 7. Verification: integration.
-Open: which actions each role may take is not enumerated in the brief — see OQ-25 and OQ-26.
+Ruled 2026-12-23 by Rakibul: `owner` — every action. `sales manager` — their team's records, leave approval and refusal, roster writes, reports. `salesperson` — their own leads, attendance and target. `operator` — their own attendance and the roster — see OQ-25 and OQ-26.
 
 ### 7.2 Main tables (10)
 
@@ -213,13 +211,12 @@ Source: brief, tech specs. Verification: static.
 
 **SRS-044** Table `targets` holds the monthly targets of SRS-029.
 Source: brief, tech specs. Verification: static.
-Note: brief req 12 says the target sits on the employee record, while the tech-spec table names a `targets` table. Both
-are stated; how they reconcile is open — see OQ-20.
+Ruled 2026-12-23 by Rakibul: the `targets` table is the single store, one row per employee per month, and no target column is added to `employees` — see OQ-20.
 
 **SRS-045** Table `notifications` holds the in-app notices of SRS-020 and SRS-022.
 Source: brief, tech specs. Verification: static.
 
-No column, key or index is named in this SRS. Column design is open — see OQ-34.
+No column, key or index is named in this SRS. The eight conventions that bind all ten tables were ruled on 2026-12-23 by Rakibul; each bolt writes out its own tables against them at its model-stage checkpoint — see OQ-34.
 
 ### 7.3 Key endpoints
 
@@ -246,7 +243,7 @@ Source: brief, tech specs. Verification: integration.
 
 **SRS-052** `GET /roster?week=` returns the roster for a week.
 Source: brief, tech specs. Verification: integration.
-Open: the value format and the default of `week=` — see OQ-16.
+Ruled 2026-12-23 by Rakibul: `week=YYYY-MM-DD`, any date inside the Sunday–Thursday week it names, defaulting to the current Dhaka week — see OQ-16.
 
 **SRS-053** `POST /roster-entries` adds a roster entry, subject to SRS-014 and SRS-015.
 Source: brief, tech specs. Verification: integration.
@@ -256,7 +253,7 @@ Source: brief, tech specs; brief req 12. Verification: integration.
 
 **SRS-055** `GET /reports/leads?month=` returns the report of SRS-005 and SRS-006 for a month.
 Source: brief, tech specs. Verification: integration.
-Open: the value format and the default of `month=` — see OQ-16.
+Ruled 2026-12-23 by Rakibul: `month=YYYY-MM`, defaulting to the current Dhaka month — see OQ-16.
 
 Open: the brief's table lists no endpoint for customers, employees or notifications. Whether more endpoints are needed
 is a design decision — see OQ-35.
@@ -300,7 +297,7 @@ Source: `instructions.md` §Every HR and CRM project item 3. Verification: integ
 
 **SRS-064** A request for anyone else's record is answered 404.
 Source: `instructions.md` §Every HR and CRM project item 3. Verification: integration. ADR 0003.
-Open: 404 is stated here, while §Build item 8 also lists 403 among the valid codes — see OQ-23.
+Ruled 2026-12-23 by Rakibul: `404`, and ADR-0003 stands unchanged — see OQ-23.
 
 **SRS-065** Names, letters and searches work in Bangla as well as English, from saving to printing.
 Source: `instructions.md` §Every HR and CRM project item 4. Verification: manual.
@@ -321,7 +318,7 @@ Source: `instructions.md` §Every HR and CRM project item 6. Verification: integ
 
 **SRS-070** Money is in taka (BDT) and is shown with its sign.
 Source: `instructions.md` §Every HR and CRM project item 7. Verification: manual. ADR 0007.
-Open: the numeric type and the rounding rule — see OQ-24.
+Ruled 2026-12-23 by Rakibul: `decimal(18,2)`, rounding half away from zero once at the final figure — see OQ-24.
 
 ---
 
@@ -377,7 +374,7 @@ Source: `instructions.md` §Build item 4. Verification: static.
 
 **SRS-080** Invented seed data is loaded so the app can be tried at once.
 Source: `instructions.md` §Build item 4. Verification: integration.
-Open: the seed volumes — see OQ-11.
+Ruled 2026-12-23 by Rakibul: 11 employees, 6 customers, 12 leads, one week of roster, 4 leave requests, two weeks of attendance, and the brief's demo replayed — see OQ-11.
 
 **SRS-081** The whole system starts with one command: `docker compose up`.
 Source: `instructions.md` §Build item 5. Verification: manual.
@@ -417,7 +414,7 @@ Source: `instructions.md` §Build item 8. Verification: integration.
 
 **SRS-092** Lists that can grow are paged.
 Source: `instructions.md` §Build item 9. Verification: integration.
-Open: the page size and its default — see OQ-30.
+Ruled 2026-12-23 by Rakibul: every list paged, default 20, maximum 100, newest first — see OQ-30.
 
 **SRS-093** Lists can be sorted or filtered as the brief asks.
 Source: `instructions.md` §Build item 9. Verification: integration.
@@ -427,7 +424,7 @@ Source: `instructions.md` §Build item 10. Verification: static. ADR 0002.
 
 **SRS-095** Times are shown in the company's time zone.
 Source: `instructions.md` §Build item 10. Verification: manual. ADR 0002.
-Open: whether "the company's time zone" is Dhaka — see OQ-05.
+Ruled 2026-12-23 by Rakibul: the company's time zone is `Asia/Dhaka` — see OQ-05.
 
 **SRS-096** Logs never hold passwords, tokens or personal data.
 Source: `instructions.md` §Build item 11. Verification: static.
@@ -519,12 +516,14 @@ SRS-030 can now be implemented, and `GET /targets/me` (SRS-054) has a defined me
 
 ### What this choice does not settle
 
-Two questions survive it, and both are still open:
+Two questions survived this choice. Both have since been ruled on 2026-12-23 by Rakibul:
 
-- **Which month a lead is counted in** — the month it was won, or the month of its deadline. This is **GR-029** /
-  **GR-030**, the report and target month boundary. The choice above settles *what* is counted, not *when*.
-- **What a lead's money amount is.** Brief requirement 2 lists quantity, sizes, colours and deadline and no amount.
-  This is **OQ-18**, and it is unanswered. `GET /targets/me` cannot return a number until it is.
+- **Which month a lead is counted in** — `Asia/Dhaka` decides the month, and a lead counts in the month it was **won**,
+  the month its stage moved to `won`. **GR-029** and **GR-030** are closed; `month=YYYY-MM`, defaulting to the current
+  Dhaka month.
+- **What a lead's money amount is** — a money amount sits on the lead (`leads.value`), optional in `new` and `contacted`
+  and required before the lead may move into `won`. **OQ-18** / **GR-056** is closed, and `GET /targets/me` can now
+  return a number: the sum of the amounts of that salesperson's leads in `won` for the month.
 
 ---
 
@@ -541,39 +540,39 @@ question that covers it, or in `aidlc-docs/a2-answers.md` once that file exists.
 | OQ-02 | Which database, and why? Source: `instructions.md` §Build item 3. | **SQL Server 2022 in Docker.** The reason §Build item 3 demands is written under SRS-078 in §9 of this SRS. `docs/adr/0008-stack-and-database.md`. Closes GR-003. |
 | OQ-03 | Which permitted web front end? Permitted names: react (nextjs), vue (nuxt), angular, static (html). Source: `instructions.md` §Hand in. | **Angular.** `docs/adr/0008-stack-and-database.md`. Closes GR-002. |
 | OQ-04 | One app at the repo root, or several apps each in its own folder? Source: `instructions.md` §Before you start item 3, §Hand in. ADR 0009. | **Several apps, each in its own folder** — `src/api` (dotnet), `src/web` (angular), `e2e` (playwright). `docs/adr/0009-repo-layout.md`. Closes GR-004. |
-| OQ-05 | Storage and display zones. §Build item 10 fixes UTC storage and display in "the company's time zone"; §Every HR and CRM project item 2 fixes Dhaka (UTC+6) for judging dates and deadlines. Open: (a) is the company's display zone Dhaka? (b) are the shift times 10:00–16:00 and 16:00–22:00 stored as local wall-clock times or as UTC instants? (c) is any column stored outside UTC? | |
+| OQ-05 | Storage and display zones. §Build item 10 fixes UTC storage and display in "the company's time zone"; §Every HR and CRM project item 2 fixes Dhaka (UTC+6) for judging dates and deadlines. Open: (a) is the company's display zone Dhaka? (b) are the shift times 10:00–16:00 and 16:00–22:00 stored as local wall-clock times or as UTC instants? (c) is any column stored outside UTC? | **Answered 2026-12-23, ruling by Rakibul.** (a) Yes — the company's display zone is `Asia/Dhaka`. (b) The two shift times are local wall-clock definitions, not UTC instants. (c) No column is stored outside UTC. Closes GR-027. |
 | OQ-06 | Authentication: the mechanism, the session or token shape, the hashing algorithm, the password policy, and the lockout rule. §Build item 7 fixes only "sign-in for every role, passwords hashed, server-side route checks". | |
 | OQ-07 | The in-app notification mechanism: how a notice is stored, delivered and read, and whether it is polled or pushed. The brief says "in-app notice" and names a `notifications` table, nothing more. | |
 | OQ-08 | The definition of "next follow-up date": what it means, who sets it, whether it is required on every open lead, and what happens when it passes. Source: `instructions.md` §Every HR and CRM project item 6. | |
-| OQ-09 | The roster week boundary: which day a roster week starts on, and how `week=` maps onto it. | |
-| OQ-10 | The report and target month boundary: which zone decides the month, and whether a lead is counted in the month it was won or the month of its deadline. | |
-| OQ-11 | The seed data volumes: how many users per role, customers, leads, roster entries, leave requests and attendance records. §Build item 4 asks for invented seed data and gives no volume. | |
-| OQ-12 | A duplicate submission — for example a second check-in, or a second identical roster entry — is answered 409 or 422? §Build item 8 lists both as valid and does not say which applies to a duplicate. | |
+| OQ-09 | The roster week boundary: which day a roster week starts on, and how `week=` maps onto it. | **Answered 2026-12-23, ruling by Rakibul.** The roster week is the working week only: Sunday 00:00 to Thursday 23:59 Dhaka. Friday and Saturday are the weekend and fall outside every roster week. `week=` names the week by any date inside it. Closes GR-028. |
+| OQ-10 | The report and target month boundary: which zone decides the month, and whether a lead is counted in the month it was won or the month of its deadline. | **Answered 2026-12-23, ruling by Rakibul.** `Asia/Dhaka` decides the month, and a lead counts in the month it was **won** — the month its stage moved to `won`. This keeps the report and the target agreeing with §11's ruling that the target counts won leads. Closes GR-029. |
+| OQ-11 | The seed data volumes: how many users per role, customers, leads, roster entries, leave requests and attendance records. §Build item 4 asks for invented seed data and gives no volume. | **Answered 2026-12-23, ruling by Rakibul.** 11 employees, 6 customers, 12 leads, one week of roster entries, 4 leave requests, two weeks of attendance. The seed must replay the brief's demo: one senior salesperson on approved leave, the other senior checked in, a 300-piece lead waiting, and a lead already past its 2-working-hour deadline. Closes GR-078. |
+| OQ-12 | A duplicate submission — for example a second check-in, or a second identical roster entry — is answered 409 or 422? §Build item 8 lists both as valid and does not say which applies to a duplicate. | **Answered 2026-12-23, ruling by Rakibul.** `409` for a second check-in while already checked in; `422` for a second identical roster entry. Closes GR-052. |
 | OQ-13 | When a lead cannot be assigned because nobody is eligible, what does `POST /leads` answer? The brief says the lead waits (SRS-021); it does not give the status code. | |
 | OQ-14 | The concurrency-token shape for the assignment lock of SRS-058: `rowversion`, `UPDLOCK`, serializable isolation, or another mechanism. The brief names the requirement, not the mechanism. ADR 0004. | **Answered 2026-12-22 by a human ruling.** The lock is a `SERIALIZABLE` transaction covering the whole decision — read eligibility, count open leads, rank, write the owner, write the history row — and nothing else. A deadlock victim (error 1205) answers 409. `docs/adr/0010-serializable-assignment-lock.md`; closes GR-048. |
 | OQ-15 | Does the 2-working-hour clock of SRS-025 start at lead creation or at assignment? | |
-| OQ-16 | The value format and the default of the `week=` and `month=` query parameters of SRS-052 and SRS-055. | |
+| OQ-16 | The value format and the default of the `week=` and `month=` query parameters of SRS-052 and SRS-055. | **Answered 2026-12-23, ruling by Rakibul.** `week=YYYY-MM-DD`, any date inside the Sunday–Thursday week it names; `month=YYYY-MM`. Both default to the current Dhaka week and month when omitted. Closes GR-030. |
 | OQ-17 | Is "the sales manager" of brief req 10 and 11 the `sales manager` role of the tech-spec table, and is there exactly one such person? | |
-| OQ-18 | Where is a lead's money amount recorded? Brief req 2 lists quantity, sizes, colours and deadline; brief req 12 needs won revenue; the tech-spec table names no amount column. | |
-| OQ-19 | What does "a person in two shifts at the same time" (SRS-015) mean, given that 10:00–16:00 and 16:00–22:00 do not overlap? Same day in both shifts, or overlapping shift definitions? | |
-| OQ-20 | How do brief req 12 ("a monthly target on their employee record") and the tech-spec table's `targets` table reconcile — a column on `employees`, a row in `targets`, or both? | |
+| OQ-18 | Where is a lead's money amount recorded? Brief req 2 lists quantity, sizes, colours and deadline; brief req 12 needs won revenue; the tech-spec table names no amount column. | **Answered 2026-12-23, ruling by Rakibul.** A money amount sits on the lead (`leads.value`). It is optional in `new` and `contacted`, and required before the lead may move into `won`; that transition without an amount is refused and nothing is written. Every won lead therefore has an amount and won revenue is the plain sum of the amounts of leads in `won`. Closes GR-056. |
+| OQ-19 | What does "a person in two shifts at the same time" (SRS-015) mean, given that 10:00–16:00 and 16:00–22:00 do not overlap? Same day in both shifts, or overlapping shift definitions? | **Answered 2026-12-23, ruling by Rakibul.** The same person in both shifts on the same calendar date. The two shifts do not overlap in time, so this is the only reading under which SRS-015 can occur and be tested. Closes GR-044. |
+| OQ-20 | How do brief req 12 ("a monthly target on their employee record") and the tech-spec table's `targets` table reconcile — a column on `employees`, a row in `targets`, or both? | **Answered 2026-12-23, ruling by Rakibul.** The `targets` table is the single store: one row per employee per month (employee, month, amount). No target column is added to `employees`; "on their employee record" is read as the target that belongs to that employee. Closes GR-060. |
 | OQ-21 | What does "next eligible" (SRS-025) mean when the next person is also unavailable, and does the lead wait, escalate, or repeat the cycle? | |
-| OQ-22 | What happens when two check-ins race for one waiting lead (SRS-023)? | |
-| OQ-23 | For a record that exists but belongs to another user, is the answer 404 (§Every HR and CRM project item 3) or 403 (§Build item 8 lists it as valid)? ADR 0003. | |
-| OQ-24 | The numeric type for money and the rounding rule. The brief and `instructions.md` state only "taka (BDT), shown with its sign". ADR 0007. | |
-| OQ-25 | Which actions may each of the four roles take? The brief names the roles and §Build item 7 requires per-role restriction, but no role-to-action matrix is given. | |
-| OQ-26 | Does the `owner` role see every record, or is the ownership scope of SRS-063 applied to the owner too? | |
+| OQ-22 | What happens when two check-ins race for one waiting lead (SRS-023)? | **Answered 2026-12-23, ruling by Rakibul.** The one `SERIALIZABLE` assignment transaction decides, as it does for a new lead. The loser gets no lead and no error, and its check-in still succeeds. Closes GR-050. |
+| OQ-23 | For a record that exists but belongs to another user, is the answer 404 (§Every HR and CRM project item 3) or 403 (§Build item 8 lists it as valid)? ADR 0003. | **Answered 2026-12-23, ruling by Rakibul.** `404`. ADR-0003 stands unchanged — a record that exists but belongs to another user answers exactly as one that does not exist. §Build item 8's list of valid codes is not read as choosing 403 here. Closes GR-015. |
+| OQ-24 | The numeric type for money and the rounding rule. The brief and `instructions.md` state only "taka (BDT), shown with its sign". ADR 0007. | **Answered 2026-12-23, ruling by Rakibul.** `decimal(18,2)` everywhere money is stored or summed; no float anywhere. Rounding is half away from zero, applied once to the final figure shown or returned and never to an intermediate term. Closes GR-057. |
+| OQ-25 | Which actions may each of the four roles take? The brief names the roles and §Build item 7 requires per-role restriction, but no role-to-action matrix is given. | **Answered 2026-12-23, ruling by Rakibul.** `owner` — every action. `sales manager` — read their team's records, approve and refuse leave, write roster entries, read reports. `salesperson` — read and write their own leads, their own attendance and their own target. `operator` — their own attendance, and read the roster. Closes GR-012. |
+| OQ-26 | Does the `owner` role see every record, or is the ownership scope of SRS-063 applied to the owner too? | **Answered 2026-12-23, ruling by Rakibul.** The `owner` role is unscoped and sees every record; SRS-063's per-user and per-manager-team scope applies to the other three roles only. Closes GR-013. |
 | OQ-27 | The scheduling mechanism for the per-minute background job of SRS-056. | |
-| OQ-28 | What makes a salesperson senior — a flag, a role, a seniority field? Brief req 5 names "seniority"; nothing defines its values. | |
+| OQ-28 | What makes a salesperson senior — a flag, a role, a seniority field? Brief req 5 names "seniority"; nothing defines its values. | **Answered 2026-12-23, ruling by Rakibul.** A boolean flag on the employee, applying to the `salesperson` role only. An operator is never senior, so the flag is always false for `operator`, `sales manager` and `owner`. Closes GR-023. |
 | OQ-29 | The scope of Bangla support (SRS-065): which fields accept Bangla, how search matches across scripts, and what "printing" covers in this system. | |
-| OQ-30 | The page size, its default and its maximum for the paged lists of SRS-092. | |
-| OQ-31 | Does approving leave reassign that person's open leads? The brief does not say. The worked example in `instructions.md` §Plan before code item 1 is an illustration for another project and is not a rule here. | |
-| OQ-32 | Does a check-in require a roster entry for a shift that is currently running, and what happens at a shift boundary? | |
-| OQ-33 | The unit and the start point of "how fast each lead was first contacted" (SRS-006): from creation or from assignment, to first move to `contacted`, in hours or in working hours? | |
-| OQ-34 | The column, key and index design of the ten main tables. This SRS names tables only, because the brief names tables only. | |
+| OQ-30 | The page size, its default and its maximum for the paged lists of SRS-092. | **Answered 2026-12-23, ruling by Rakibul.** Every list endpoint is paged. Page size defaults to 20 and is capped at 100; the default sort is newest first; no default filter is applied. Closes GR-079. |
+| OQ-31 | Does approving leave reassign that person's open leads? The brief does not say. The worked example in `instructions.md` §Plan before code item 1 is an illustration for another project and is not a rule here. | **Answered 2026-12-23, ruling by Rakibul.** Yes — approving leave reassigns that person's open leads immediately, through the one assignment path and its `SERIALIZABLE` lock. **Blocked: GR-037, GR-053** — "the next eligible salesperson" and the notice mechanism are still unruled, so the side effect cannot be written yet. Closes GR-040. |
+| OQ-32 | Does a check-in require a roster entry for a shift that is currently running, and what happens at a shift boundary? | **Answered 2026-12-23, ruling by Rakibul.** No roster entry is required; an employee may check in at any time, and no shift boundary blocks a check-in or a check-out. A missed check-out is never closed automatically, and attendance is never corrected after the fact in this release. Closes GR-034. |
+| OQ-33 | The unit and the start point of "how fast each lead was first contacted" (SRS-006): from creation or from assignment, to first move to `contacted`, in hours or in working hours? | **Answered 2026-12-23, ruling by Rakibul.** From the lead's creation to the moment its stage first moves into `contacted`, in working hours — shift hours on working days only, judged in `Asia/Dhaka`. A lead never moved into `contacted` is shown with no figure, never a zero and never dropped. Closes GR-071. |
+| OQ-34 | The column, key and index design of the ten main tables. This SRS names tables only, because the brief names tables only. | **Answered 2026-12-23, ruling by Rakibul.** Eight conventions bind all ten tables: surrogate integer primary keys; required non-nullable foreign keys named `<table_singular>_id` with `ON DELETE` restricted; timestamps `datetime2(3)` in UTC, nullable only where the source says a value may be absent; money `decimal(18,2)`; enums stored as their source spelling, never an integer; `nvarchar` text (`nvarchar(200)` names, `nvarchar(400)` free text) so Bangla round-trips; one index per foreign key plus one per filtered or sorted column; plural snake_case tables, snake_case columns, no computed columns. Each bolt writes out its own tables against the eight at its model-stage checkpoint with a dated human sign-off, and anything the eight do not cover is raised as a new gap row. Closes GR-054. |
 | OQ-35 | Are the ten key endpoints of §7.3 the complete API, or does the design add endpoints for customers, employees and notifications? The brief says the table is a starting point. | |
 | OQ-36 | Is the lead `deadline` of SRS-002 a date or a date-time, and in which zone is it judged? | |
-| OQ-37 | Which lead stages count as "open" for the fewest-open-leads comparison of SRS-018 and for the one-owner rule of SRS-060? | |
+| OQ-37 | Which lead stages count as "open" for the fewest-open-leads comparison of SRS-018 and for the one-owner rule of SRS-060? | **Answered 2026-12-23, ruling by Rakibul.** `new`, `contacted` and `quotation` are open; `won` and `lost` are closed. The same three stages are the "open" of SRS-018, of SRS-060 and of the report's open count. Closes GR-035. |
 | OQ-38 | Does `lead_owner_history` record the reason for each ownership change, and is the reason required? | |
 | OQ-39 | Is there a maximum or a validation rule on a lead's quantity? The brief states 100 to 500 pieces as the typical order and 100 pieces as the seniority threshold, and no bound. | |
 | OQ-40 | Who may create a lead, and may a salesperson create a lead that is then assigned to someone else? | |
