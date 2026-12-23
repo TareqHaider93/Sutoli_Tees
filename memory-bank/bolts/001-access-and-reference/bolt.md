@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: design
+current_stage: test
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -50,6 +50,9 @@ stages_completed:
   - name: design (pass 3, story 004)
     completed: '2026-12-23T09:34:52Z'
     artifact: ddd-02-technical-design.md
+  - name: implement (pass 3, story 004)
+    completed: '2026-12-23T13:40:12Z'
+    artifact: src/api/SutoliTees/
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle

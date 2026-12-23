@@ -27,10 +27,10 @@ namespace SutoliTees.Data;
 /// <para>
 /// <b>There is deliberately no global query filter.</b> The sibling project scopes every row
 /// by a tenant column because it has client companies; this project has none. Scope here is
-/// per-user and per-manager-team, which <c>docs/adr/0003-ownership-scope-and-404.md</c>
-/// decides — and GR-013 and GR-014 leave open whether the owner is inside that scope and what
-/// defines a manager's team, so the scope is applied per query, not globally, until a human
-/// rules.
+/// per-user and per-manager-team, which <c>docs/adr/0003-ownership-scope-and-404.md</c> decides and
+/// <c>docs/adr/0012-ownership-scope-owner-and-team.md</c> rules (the owner sees every record; a
+/// manager's team is the <c>manager</c> column on <c>employees</c>). It is applied per query in
+/// <c>Domain/Access/ScopeQueries.cs</c>, not globally.
 /// </para>
 /// </remarks>
 public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> options)

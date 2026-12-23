@@ -258,6 +258,10 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnType("nvarchar(256)")
                         .HasColumnName("login");
 
+                    b.Property<Guid?>("ManagerEmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("manager");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .IsUnicode(true)
@@ -272,6 +276,8 @@ namespace SutoliTees.Data.Migrations
                         .HasColumnName("role");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ManagerEmployeeId");
 
                     b.ToTable("employees", null, t =>
                         {
@@ -426,6 +432,14 @@ namespace SutoliTees.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Employees.Employee", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SutoliTees.Domain.Leads.Lead", b =>

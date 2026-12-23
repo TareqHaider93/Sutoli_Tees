@@ -36,7 +36,7 @@ public sealed class CustomerRepository(SutoliTeesDbContext db)
 
         var pattern = $"%{EscapeLike(text)}%";
         var matches = db.Customers.AsNoTracking()
-            .VisibleTo(db.Leads, caller)
+            .VisibleTo(db.Leads, db.Employees, caller)
             .Where(c => EF.Functions.Like(c.Name, pattern, LikeEscape));
 
         // By name is a proposal; the default sort is still open under GR-079.

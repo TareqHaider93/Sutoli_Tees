@@ -27,7 +27,7 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
         PageQuery page,
         CancellationToken cancellationToken = default)
     {
-        var visible = db.Leads.AsNoTracking().VisibleTo(caller);
+        var visible = db.Leads.AsNoTracking().VisibleTo(db.Employees, caller);
 
         // Earliest deadline first is a proposal; the default sort is still open under GR-079.
         var items = await visible
@@ -50,7 +50,7 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
         CancellationToken cancellationToken = default)
     {
         var history = await db.Leads.AsNoTracking()
-            .VisibleTo(caller)
+            .VisibleTo(db.Employees, caller)
             .Where(l => l.Id == id)
             .SelectMany(l => l.History)
             .OrderBy(h => h.Sequence)
@@ -65,10 +65,10 @@ public sealed class LeadRepository(SutoliTeesDbContext db)
     /// </summary>
     public static ApiException NoSuchLead() => ApiException.NotFound("id", "not_found", "No such lead.");
 
-    private static async Task<Lead> SingleVisibleAsync(
+    private async Task<Lead> SingleVisibleAsync(
         IQueryable<Lead> leads,
         Guid id,
         Caller caller,
         CancellationToken cancellationToken) =>
-        await leads.VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id, cancellationToken) ?? throw NoSuchLead();
+        await leads.VisibleTo(db.Employees, caller).SingleOrDefaultAsync(l => l.Id == id, cancellationToken) ?? throw NoSuchLead();
 }

@@ -225,13 +225,20 @@ const CLAIM_NAMES = new Set(['role', 'employee_id']);
 // often than it appears as a role, and a guard that cries wolf gets switched off.
 const INVENTED_ROLES = /^(administrator|admin|supervisor|superuser|staff|viewer|editor|sales)$/;
 
+// ADR 0012 (GR-014) names the self-referencing column on `employees` `manager`. That is a
+// column name a human ruled, not a fifth role: the line that maps that column names no role.
+const MANAGER_COLUMN = /(?:HasColumnName\(\s*"manager"\s*\)|\b(?:name|column):\s*"manager")/;
+
 function ruleRoles(file, line, text) {
   if (!/\.(cs|ts)$/.test(file) || isComment(text)) return;
+
+  const namesManagerColumn = MANAGER_COLUMN.test(text);
 
   for (const m of text.matchAll(/["'`]([^"'`]{2,24})["'`]/g)) {
     const value = m[1].toLowerCase().replace(/[_-]/g, ' ').trim();
     if (FOUR_ROLES.has(value) || CLAIM_NAMES.has(value)) continue;
     if (value === 'manager') {
+      if (namesManagerColumn) continue;
       fail('roles', file, line.n, text.trim(),
         'the brief names "sales manager", not "manager" (project-2-sutoli-tees.md:44).');
       continue;
@@ -468,6 +475,9 @@ const SELF_TEST = [
   ['roles', 'src/api/SutoliTees/Auth/Roles.cs',
     'public const string Manager = "manager";',
     'public const string Owner = "owner";'],
+  ['roles', 'src/api/SutoliTees/Data/Configurations/EmployeeConfiguration.cs',
+    'builder.Property(e => e.ManagerEmployeeId).HasMaxLength("manager");',
+    'builder.Property(e => e.ManagerEmployeeId).HasColumnName("manager");'],
   ['stages', 'src/api/SutoliTees/Domain/Leads/LeadStage.cs',
     'public const string Negotiating = "negotiating";',
     'public const string Quotation = "quotation";'],

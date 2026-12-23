@@ -55,6 +55,7 @@ last_updated: '2026-12-23T09:52:01Z'
   Implement and test move to bolt 002 with `LeadRepository`; AC4.3 and AC4.5 wait on GR-014 and GR-013.
 - **2026-12-23T09:42:05Z**: story 004 implementation moved into bolt 002 pass 1, with story 005 (Kashfia, 2026-12-23).
 - **2026-12-23T09:52:01Z**: story 004 AC4.1, AC4.2, AC4.4 built and tested in bolt 002 pass 1. AC4.3 and AC4.5 still blocked.
+- **2026-12-23T13:40:12Z**: 001-access-and-reference pass 3 stage-complete - implement → test (story 004). ADR 0012 (GR-013, GR-014) and ADR 0018 (GR-015) applied: `VisibleTo` has the three branches (owner sees all, sales manager sees their team through the `manager` column, everyone else only their own) and `employees` gains the nullable self-referencing `manager` column; a record outside scope still answers 404.
 
 ## Notes
 
