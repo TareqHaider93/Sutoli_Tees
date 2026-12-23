@@ -20,6 +20,27 @@ export const routes: Routes = [
     redirectTo: 'app',
   },
   {
+    path: 'app',
+    pathMatch: 'full',
+    redirectTo: 'app/roster',
+  },
+  {
+    path: 'app/roster',
+    title: 'Weekly roster | Sutoli Tees',
+    loadComponent: () => import('./hr/roster/roster.component').then((m) => m.RosterComponent),
+  },
+  {
+    path: 'app/attendance',
+    title: 'Check-in and check-out | Sutoli Tees',
+    loadComponent: () =>
+      import('./hr/attendance/attendance.component').then((m) => m.AttendanceComponent),
+  },
+  {
+    path: 'app/target',
+    title: 'My monthly target | Sutoli Tees',
+    loadComponent: () => import('./hr/monthly-target/target.component').then((m) => m.TargetComponent),
+  },
+  {
     path: '**',
     loadComponent: () => import('./not-found.component').then((m) => m.NotFoundComponent),
   },

@@ -4,6 +4,11 @@
 
 <header class="shell-header">
   <h1>{{ title }}</h1>
+  <nav aria-label="Main">
+    <a routerLink="/app/roster" routerLinkActive="current" ariaCurrentWhenActive="page">Roster</a>
+    <a routerLink="/app/attendance" routerLinkActive="current" ariaCurrentWhenActive="page">Check-in and check-out</a>
+    <a routerLink="/app/target" routerLinkActive="current" ariaCurrentWhenActive="page">My target</a>
+  </nav>
 </header>
 
 <main id="main" tabindex="-1">

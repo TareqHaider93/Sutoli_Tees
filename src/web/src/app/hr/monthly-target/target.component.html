@@ -1,0 +1,23 @@
+<h2>My monthly target</h2>
+
+@if (target.hasValue()) {
+  @let current = target.value();
+
+  <p>{{ formatMonth(current.month) }}</p>
+  <dl>
+    <dt>Target</dt>
+    <dd>
+      @if (current.target === null) {
+        No target set for this month
+      } @else {
+        {{ formatTaka(current.target) }}
+      }
+    </dd>
+    <dt>Won revenue</dt>
+    <dd>{{ formatTaka(current.wonRevenue) }}</dd>
+  </dl>
+} @else if (target.error(); as error) {
+  <app-load-failure [error]="error" (retry)="target.reload()" />
+} @else {
+  <p role="status">Loading your target and won revenue…</p>
+}
