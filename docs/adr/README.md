@@ -47,9 +47,12 @@ decision changes.
 | [0022](0022-the-seed-the-deployment-and-the-test-tooling.md) | Fictional demo-shaped seed; one Linux host with nginx; in-process `PeriodicTimer` worker; Playwright 1.66.1 | Decided | GR-005 … GR-009, GR-024 … GR-026, GR-075 … GR-078 |
 | [0023](0023-sign-in-route-and-cookie.md) | `POST /auth/login` is infrastructure; the JWT rides in an HttpOnly cookie | Decided | GR-089, GR-090 |
 | [0024](0024-deliverables-and-paths.md) | No confirmed orders; `SUBMISSION.md` names the repo; BMad path ratified; flat `.md` only; no `.aidlc/` | Decided | GR-059, GR-081, GR-083, GR-084, GR-085, GR-086 |
+| [0025](0025-demo-happy-path-and-web-aligned-shapes.md) | Lead moments columns; web-aligned shapes; `notifications` and `targets` column design; demo seed values | Decided | GR-054 in part, GR-079 |
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
 ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0024 record human rulings given on 2026-12-23.
+ADR-0025 was decided by the agent under the user's demo authorisation of 2026-12-23 (urgent demo) — the user
+authorised the agent to decide the remaining blockers itself and record each decision here.
 
 **ADR-0004 and ADR-0010 are a pair.** 0004 decided the *requirement* — assignment runs inside a lock — and left the
 mechanism open. 0010 supplies the mechanism. Read both before writing the assignment transaction.

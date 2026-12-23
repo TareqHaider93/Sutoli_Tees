@@ -1,6 +1,6 @@
 ---
 last_updated: 2026-12-23T00:00:00Z
-total_decisions: 24
+total_decisions: 25
 ---
 
 # Decision Index
@@ -19,6 +19,19 @@ That is the only way a decision changes.
 ---
 
 ## Decisions
+
+### ADR-0025: The demo happy path — lead moments, web-aligned shapes, notices and seed values
+- **Status**: Decided (decided by agent under user authorisation 2026-12-23)
+- **Date**: 2026-12-23
+- **Path**: `docs/adr/0025-demo-happy-path-and-web-aligned-shapes.md`
+- **Summary**: `leads.created_at` and `leads.stage_changed_at` UTC `datetimeoffset` with two indexes;
+  API shapes adopt unit 006's contract names (lead item with `customerName`/`ownerName`/`owners`/`nextFollowUp`,
+  `POST /leads` with `customerName` find-or-create, `GET /leads` filters and sort, `LeadReport.firstContacts`
+  with ready-made `speed` text, `MonthlyTarget` decimal text, `RosterWeek` shifts+days, `NewRosterEntry.date`);
+  `notifications` and `targets` SQL design; demo seed accounts (`@example.com`, password `Sutoli-Tees1!`) and rows.
+  Answers **GR-054** in part and **GR-079**.
+- **Read when**: adding the lead's moment columns, writing `POST /leads` or `GET /leads`, reconciling API shapes
+  with unit 006's contracts, creating the `notifications`/`targets` tables, or writing the seed.
 
 ### ADR-0024: Deliverable paths, orders, the team name and the missing starter files
 - **Status**: Decided
