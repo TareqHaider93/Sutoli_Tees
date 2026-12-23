@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:42:43Z'
+updated: '2026-12-23T09:59:41Z'
 ---
 
 # Domain model — bolt 002-leads-and-lifecycle
@@ -115,15 +115,110 @@ From bolt 001 pass 3's approved model:
 | AC4.4 a list holds only one's own leads | ListVisible | Built |
 | AC4.3, AC4.5 | — | 🚫 GR-014, GR-013 |
 
-## Later passes (stories 006–009)
+## Pass 2: stories 006 and 007, the five stages and the lost reason
+
+**Sources:** SRS-003 (exactly one stage at a time, from the five), SRS-047
+(`PATCH /leads/{id}/stage`), brief requirement 3, the ERD's `leads.stage` and
+`leads.first_contacted_at`, ADR 0002, ADR 0003, ADR 0011.
+
+**This is the first pass with an HTTP endpoint.** `PATCH /leads/{id}/stage` is one of the brief's
+ten, so story 004's 404 can be proved over HTTP for the first time.
+
+### Value Object: Stage
+
+- **Exactly five values**, spelled as the brief spells them: `new`, `contacted`, `quotation`, `won`,
+  `lost`. Compared exactly, so `Contacted` is not a stage. That's the same rule as roles.
+- Anything else → 422 naming `stage`, and the lead is unchanged (AC6.4).
+- No epic adds a sixth (`epics.md` §1), and the guard refuses one.
+
+### Changes to the Lead entity
+
+| Attribute | Rule | Source |
+|---|---|---|
+| **Stage** | Required, one of the five. **A new lead starts at `new`** | SRS-003; ERD; the brief lists `new` first |
+| **First contacted at** | A UTC instant. **Set by the first move to `contacted`, never overwritten** | AC6.5; ERD "needed by requirement 4"; ADR 0002 |
+
+### Behaviour: MoveTo(stage, now)
+
+1. Check the stage is one of the five (AC6.4).
+2. Set the stage.
+3. If the new stage is `contacted` and *first contacted at* is empty, record `now` (AC6.5).
+4. The time comes from the injected clock, never wall-clock now (ADR 0002; the guard).
+
+### Who may move a lead
+
+- **The lead's owner, through the scope rule** (pass 1). "Its owner" in AC6.1–AC6.3 is exactly
+  `VisibleTo`. Anyone else gets the identical 404 (AC4.1, AC4.2), now over HTTP.
+- **A sales manager moving another person's lead:** GR-021. Fails closed under the base rule, as in
+  pass 1.
+
+### Invariants
+
+1. A lead holds **exactly one** stage, always one of the five (AC6.6, SRS-003). That's one
+   non-null column with a check constraint, so two stages can't be represented at all.
+2. A refused move changes nothing: not the stage, not *first contacted at* (AC6.4).
+3. *First contacted at* is written once. A later return to `contacted` doesn't move it.
+
+### Open, and how this model treats each
+
+| Question | Model, until ruled | Gap |
+|---|---|---|
+| **Which moves are legal?** Backwards (quotation → contacted), out of `won` or `lost`, skipping `contacted` | **Any of the five to any of the five.** Restricting would invent a rule. AC6.1–AC6.3 only show forward moves | GR-087 |
+| A lead moved new → quotation, **skipping `contacted`** | *First contacted at* stays empty, and the speed report has no figure for that lead | GR-087, GR-071 |
+| A move to the stage it already has | Succeeds, changes nothing | GR-087 |
+| Which stages count as **open** | Not needed by this story; unit 004 reads it | GR-035 |
+| A sales manager moving another's lead | Fails closed: 404 | GR-021 |
+
+### Ubiquitous Language
+
+| Term | Meaning | Not |
+|---|---|---|
+| **Stage** | One of the five | Not a status. No "status" word for leads in code |
+| **Move** | Changing a lead's stage | Not a reassignment. Changing the owner is story 008 and bolt 004 |
+| **First contacted at** | The moment of the first move to `contacted` | Not when the lead was created or assigned. GR-071 owns how the speed is measured |
+
+### Story 007, added at the model checkpoint (Kashfia, 2026-12-23)
+
+Built in this pass so that no commit lets a lead become `lost` without a reason.
+
+**Sources:** SRS-004, SRS-069 (`instructions.md` §Every HR and CRM project item 6), the ERD's
+`leads.lost_reason`, "required only when stage is lost".
+
+- **Lost reason:** free text, Unicode. No vocabulary, list or length is named anywhere, so none is
+  invented. Blank or whitespace counts as missing.
+- **MoveTo(stage, reason, now)** gains one check: a move to `lost` with no reason → 422 naming
+  `reason`, nothing changed (AC7.2). A move to any other stage needs no reason (AC7.4).
+- **Invariant 4:** a lead in `lost` always carries a reason (SRS-004).
+- **Reading a lost lead returns its reason** (AC7.3).
+
+| Question | Model, until ruled | Why |
+|---|---|---|
+| A lead **leaves** `lost` (allowed while GR-087 is open) | **The reason is cleared** | A lead that isn't lost shouldn't show a lost reason. No history of stage changes is named, so the old reason isn't kept |
+| A reason is sent with a move to another stage | **Ignored, not stored**, and the move succeeds | AC7.4 says the move succeeds. Refusing would invent a rule; storing would give a non-lost lead a reason |
+| A lost lead is moved to `lost` again with a new reason | The reason is replaced | The latest reason is the one in force |
+
+### Story Coverage (pass 2)
+
+| Criterion | Covered by | Status |
+|---|---|---|
+| AC6.1 new → contacted | MoveTo, scope | Build |
+| AC6.2 contacted → quotation | MoveTo | Build |
+| AC6.3 quotation → won | MoveTo | Build |
+| AC6.4 a stage outside the five → 422, unchanged | Stage, invariant 2 | Build |
+| AC6.5 first contacted moment recorded | MoveTo step 3, invariant 3 | Build |
+| AC6.6 exactly one stage | Invariant 1 | Build |
+| AC7.1 lost with a reason | MoveTo | Build |
+| AC7.2 lost without a reason → 422, unchanged | MoveTo, invariant 2 | Build |
+| AC7.3 a lost lead returns its reason | Read | Build |
+| AC7.4 another stage needs no reason | MoveTo | Build |
+| AC4.1, AC4.2 over HTTP | The endpoint, through `GetVisibleAsync` | Build |
+
+**Blocked on:** GR-021, GR-035, GR-071, GR-087. None of them blocks a criterion of story 006 or 007.
+
+## Later passes (stories 008–009)
 
 These carry forward from the plan:
 
-- **Story 006:** the five stages `new`, `contacted`, `quotation`, `won`, `lost`. A lead holds exactly
-  one. The first move to `contacted` records `first_contacted_at` (requirement 4). Legal transitions
-  are GR-087, and which stages count as open is GR-035.
-- **Story 007:** `lost` requires a reason, and no other stage does. Without one: 422 naming the
-  reason field, stage unchanged.
 - **Story 008:** every ownership change appends a `lead_owner_history` row, `changed_at` in UTC, read
   back in order. Bolt 004 chooses the next owner; this bolt writes the row. Its columns are ERD open
   question 15 / SRS OQ-38.

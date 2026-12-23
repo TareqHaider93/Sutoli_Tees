@@ -2,7 +2,7 @@
 unit: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T09:52:01Z'
+last_updated: '2026-12-23T10:16:47Z'
 ---
 
 # Construction Log: Leads and Lifecycle
@@ -38,6 +38,14 @@ last_updated: '2026-12-23T09:52:01Z'
   `PageQuery` (clamps out-of-range values) by ruling, instead of a new refusing type.
 - **2026-12-23T09:52:01Z**: 002-leads-and-lifecycle pass 1 test stage complete (story 005 and story 004). Unit 39/39;
   API 3 new pass on SQLite, 1 SQL Server test skipped locally. Bolt stays in progress: stories 006-009 remain.
+- **2026-12-23T09:56:55Z**: 002-leads-and-lifecycle pass 2 started (story 006) - Stage 1: model.
+- **2026-12-23T09:59:41Z**: 002-leads-and-lifecycle pass 2 stage-complete - model -> design. Story 007 added to the
+  pass at the model checkpoint (Kashfia), so no commit allows a lost lead without a reason.
+- **2026-12-23T10:00:49Z**: 002-leads-and-lifecycle pass 2 stage-complete - design -> adr (skipped) -> implement.
+- **2026-12-23T10:15:09Z**: 002-leads-and-lifecycle pass 2 stage-complete - implement -> test. First endpoint,
+  `PATCH /leads/{id}/stage`. Scaffold `SqliteApiFactory` fixed; OpenAPI document left to Tareq.
+- **2026-12-23T10:16:47Z**: 002-leads-and-lifecycle pass 2 test stage complete (stories 006, 007). Unit 50/50; API
+  5 new pass on SQLite. Bolt stays in progress: stories 008 and 009 remain.
 
 ## Notes
 

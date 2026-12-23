@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:45:58Z'
+updated: '2026-12-23T10:15:09Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
@@ -159,6 +159,154 @@ on this machine. The rule is a `WHERE` clause, so SQLite doesn't hide anything h
 
 GR-013, GR-014, GR-015 (built as 404), GR-016, GR-046, GR-067 / SRS OQ-08 (AC5.5), GR-079's default
 sort, and GR-066 (no read endpoint by identifier).
+
+## Pass 2: stories 006 and 007, stages and the lost reason
+
+Follows the approved model (`ddd-01-domain-model.md` pass 2). **The first endpoint:**
+`PATCH /leads/{id}/stage`, the brief's own (SRS-047).
+
+### Files
+
+| File | Change |
+|---|---|
+| `Domain/Leads/Stages.cs` | New. The five values as `const string`, plus `All`, written the way `Auth/Roles.cs` writes the roles |
+| `Domain/Leads/Lead.cs` | `Stage`, `LostReason`, `FirstContactedAt`. `Create` starts at `new`. New `MoveTo(stage, reason, now)` |
+| `Domain/Leads/LeadRepository.cs` | `GetVisibleForUpdateAsync` (tracked, same scope and the same 404) and `SaveAsync` |
+| `Domain/Access/CallerResolver.cs` | New. Turns the explicit caller parameter into a `Caller` (ADR 0011) |
+| `Endpoints/LeadEndpoints.cs` | New. `MapLeadEndpoints()`. Where the scaffold maps routes is checked at implement |
+| `Data/Configurations/LeadConfiguration.cs` | Three columns, two check constraints |
+| `Data/Migrations/<stamp>_AddLeadStages.cs` | The migration |
+
+### Endpoint: `PATCH /leads/{id}/stage`
+
+**Request:**
+
+```
+PATCH /leads/{id}/stage
+X-Employee-Id: <the caller's employee id>
+{ "stage": "lost", "reason": "Chose a cheaper printer" }
+```
+
+**Caller parameter: the `X-Employee-Id` header** (ADR 0011's explicit parameter).
+- A header keeps the id **out of the URL**, so it doesn't land in access logs or browser history
+  (SRS-096).
+- When sign-in connects, the `employee_id` claim (`Auth/TokenClaims.cs`) replaces it, and only the
+  resolver changes.
+- **It's trusted as given.** Anyone can claim any employee. ADR 0011 accepts that until sign-in
+  connects, and the endpoint carries the comment ADR 0011 requires.
+
+**Answers:**
+
+| Case | Status | Body |
+|---|---|---|
+| Moved | **200** | The lead: `id`, `customerId`, `quantity`, `sizes`, `colours`, `deadline`, `stage`, `lostReason`, `firstContactedAt` |
+| Header missing or not a GUID | 422 | `X-Employee-Id`, `required` |
+| `stage` missing | 422 | `stage`, `required` |
+| `stage` not one of the five (AC6.4) | 422 | `stage`, `out_of_range` |
+| `lost` without a reason (AC7.2) | 422 | `reason`, `required` |
+| No such lead, **or not the caller's lead, or no such caller** | **404** | One body (AC4.1, AC4.2) |
+
+- **200 with the lead, not 204.** The brief names no read-by-id endpoint, so the PATCH answer is how
+  a client sees the stored stage and reason (AC7.3).
+- **An unknown caller gets the lead's 404**, not a 401: someone who doesn't exist can see no lead,
+  and a 401 would say sign-in is connected when it isn't.
+- **Order of checks:** caller header (422), then the lead lookup (404), then the move (422). So a
+  caller can't learn whether a lead exists by sending a bad stage.
+
+### `Lead.MoveTo(stage, reason, now)`
+
+1. `stage` blank → 422 `required`. Not in `Stages.All`, ordinal → 422 `out_of_range`.
+2. `stage` is `lost` and `reason` is blank → 422 `reason` `required`.
+3. Set `Stage`. `LostReason` = `reason` if `lost`, otherwise `null` (the model: cleared on leaving,
+   ignored for other stages).
+4. `stage` is `contacted` and `FirstContactedAt` is null → `FirstContactedAt = now`.
+
+All checks happen before anything is set, so a refusal changes nothing (invariant 2). `now` comes
+from the scaffold's `IClock` (`Common/Clock.cs`), passed in by the endpoint.
+
+### Table `leads`: three new columns
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `stage` | `nvarchar(9)` | no | default `'new'` for rows already stored. Length is the longest of the five |
+| `lost_reason` | `nvarchar(max)` | yes | Unicode: may be Bangla (story 009 proves it) |
+| `first_contacted_at` | `datetime2` | yes | UTC by convention (ADR 0002) |
+
+**Check constraints**, so the database refuses what the model refuses:
+- `ck_leads_stage`: `stage` is one of the five, built from `Stages.All` as `ck_employees_role` is
+  built from `Roles.All`.
+- `ck_leads_lost_reason`: (`stage = 'lost'` and `lost_reason` is not null) **or** (`stage <> 'lost'`
+  and `lost_reason` is null).
+
+### Transactions
+
+Load the lead tracked and in scope, `MoveTo`, then one `SaveChanges`. Two moves of the same lead at
+once: the last write wins. No source names a conflict rule, and an ordinary update is enough.
+
+### Logging
+
+None. The reason is free text and may name people, so it's never logged (SRS-096).
+
+### OpenAPI
+
+AGENTS.md wants `docs/api/openapi.yaml` to match every endpoint. That file and its generator are
+Tareq's (scaffold blocker 0.11), and the docs tests fail locally (B4). **This pass doesn't write the
+YAML.** The endpoint carries the metadata the generator reads, and the gap is reported to Tareq.
+
+### Tests (fewest that prove the rules)
+
+**Unit, `SutoliTees.Tests`, `ALeadMovesThroughTheFiveStagesTests`:**
+
+| Rule | Test |
+|---|---|
+| AC6.2, AC6.3 | `a_lead_moves_forward_to_the_next_stage`: a theory, contacted → quotation, quotation → won |
+| AC6.4 | `a_stage_outside_the_five_is_refused_and_the_lead_is_unchanged`: a theory, `Contacted`, `closed`, blank |
+| AC6.5 | `the_first_move_to_contacted_records_the_moment_and_a_later_one_keeps_it` |
+| AC7.1 | `a_lead_moved_to_lost_with_a_reason_is_lost_and_keeps_the_reason` |
+| AC7.2 | `a_move_to_lost_without_a_reason_is_refused_and_the_lead_is_unchanged`: a theory, null and blank |
+| AC7.4 | `a_move_to_another_stage_needs_no_reason` |
+| Model ruling | `a_lead_leaving_lost_drops_its_reason` |
+
+**HTTP, `SutoliTees.Api.Tests` through `SqliteApiFactory`, `MovingALeadsStageTests`:**
+
+| Rule | Test |
+|---|---|
+| AC6.1 | `the_owner_moves_a_new_lead_to_contacted` |
+| AC7.3 | `a_lead_moved_to_lost_answers_with_its_reason` |
+| AC4.1 | `another_salesperson_moving_a_lead_gets_404` |
+| AC4.2 | `a_missing_lead_and_another_salespersons_lead_answer_with_the_same_body`: same status, same bytes |
+
+**Database:**
+
+| Rule | Test | Where |
+|---|---|---|
+| AC6.6 | `the_database_refuses_a_stage_outside_the_five` | SQLite. The check constraint is ours, so it's a rule, not the framework |
+
+That's 12 test methods. Pass 1's repository-level AC4.1 and AC4.2 tests stay: they prove the list,
+and the HTTP tests prove the endpoint.
+
+### Changes made at implement
+
+1. **`first_contacted_at` is `datetimeoffset`, not `datetime2`.** The scaffold's `IClock` gives a
+   `DateTimeOffset`, and the value is stored with offset zero, so it is still UTC (ADR 0002).
+2. **The scaffold's `SqliteApiFactory` is fixed** (Tareq's test file). It never created the schema,
+   and its shared in-memory database disappeared whenever the last connection closed. Now it keeps one
+   connection open for its lifetime and creates the schema from the model. No HTTP test touched the
+   database before this pass.
+3. **The unit tests are in two files**, one per story: `ALeadMovesThroughTheFiveStagesTests` and
+   `ALeadCannotBeLostWithoutAReasonTests`.
+4. **`a_lead_leaving_lost_drops_its_reason` became `a_lead_that_is_not_lost_carries_no_reason`.** The
+   first version still passed with the rule broken, so it now sends a reason as it leaves `lost`, and
+   it proves both model decisions.
+5. **Stage assertions are written as `BeEquivalentTo(new { Stage = ... })`** (Kashfia, 2026-12-23).
+   The guard's stage rule reads `lead.Stage.Should()` as a sixth stage. The guard bug is reported to
+   Tareq, not fixed here.
+6. **`docs/api/openapi.yaml` is not generated** (Kashfia, 2026-12-23). The guard asks for it with the
+   new route; it stays Tareq's (blocker 0.11).
+
+### Open after pass 2
+
+GR-021, GR-035, GR-071, GR-087, plus the OpenAPI document (Tareq's).
 
 ## The plan for later passes
 

@@ -45,6 +45,44 @@ Both files were restored and compared byte for byte.
 AC4.1 and AC4.2 are proven at repository level. The HTTP 404 arrives with story 006's
 `PATCH /leads/{id}/stage`.
 
+## Pass 2 run (2026-12-23): stories 006 and 007
+
+The first endpoint, `PATCH /leads/{id}/stage`. Run on a machine with no SQL Server.
+
+| Measure | Value |
+|---|---|
+| Tests written | 12 methods (16 cases): 7 unit methods (11 cases), 5 HTTP and database |
+| Unit, `SutoliTees.Tests` | **50 / 50 pass** (39 before, 11 new) |
+| API, `SutoliTees.Api.Tests` | **11 pass** (5 new), 5 skipped (SQL Server, none new), **2 fail**: B4, the scaffold's docs tests |
+| Coverage, new code | `Lead` 98.5% of lines from the unit tests alone. `Stages`, `LeadEndpoints`, `LeadResponse`, the repository: every line run by the HTTP tests |
+
+### Mutation checks (pass 2)
+
+| Rule deleted | Tests that failed |
+|---|---|
+| A lost lead needs a reason | AC7.2, both cases |
+| First contacted is set once | AC6.5 |
+| The stage is one of the five | AC6.4, `Contacted` and `closed` |
+| A reason is stored for any stage | `a_lead_that_is_not_lost_carries_no_reason` |
+| Leaving lost keeps the old reason | `a_lead_that_is_not_lost_carries_no_reason` |
+
+**Caught by the mutation check:** the first version of the leaving-lost test moved to `quotation` with
+no reason, so it still passed with the rule broken. It was rewritten before this report.
+
+### Not tested
+
+- **A missing or malformed `X-Employee-Id` header (422), and an unknown caller (404).** No criterion
+  states them. They're the interim caller check of ADR 0011, replaced when sign-in connects. The
+  unknown caller uses the same `NoSuchLead()` answer the AC4.2 test compares.
+- **The order "lookup before the stage check".** Designed, not tested.
+
+### Story 004 over HTTP
+
+| Criterion | Test | Result |
+|---|---|---|
+| AC4.1 | `another_salesperson_moving_a_lead_gets_404` | pass |
+| AC4.2 | `a_missing_lead_and_another_salespersons_lead_answer_with_the_same_body`: status and body bytes | pass |
+
 ## The criteria, and the test that proves each
 
 Every acceptance criterion of this bolt's five stories. The Test column stays `—` until the test
@@ -57,16 +95,16 @@ exists and is named after the criterion it proves.
 | AC5.3 | A lead with no quantity answers 422 naming the quantity field, and nothing is stored | `a_lead_without_a_quantity_is_refused_naming_quantity` (unit, pass) |
 | AC5.4 | A lead with no deadline answers 422 naming the deadline field, and nothing is stored | `a_lead_without_a_deadline_is_refused_naming_deadline` (unit, pass) |
 | AC5.5 | An open lead carries a next follow-up date — `Blocked: SRS OQ-08` | — |
-| AC6.1 | A lead in `new` moved by its owner to `contacted` becomes `contacted` | — |
-| AC6.2 | A lead in `contacted` moved to `quotation` becomes `quotation` | — |
-| AC6.3 | A lead in `quotation` moved to `won` becomes `won` | — |
-| AC6.4 | A stage outside the five answers 422 naming the stage field, and the stage is unchanged | — |
-| AC6.5 | The moment a lead is first moved to `contacted` is recorded | — |
-| AC6.6 | A lead in any stage holds exactly one stage and never two | — |
-| AC7.1 | A lead moved to `lost` with a reason becomes `lost` and the reason is stored with it | — |
-| AC7.2 | A lead moved to `lost` with no reason answers 422 naming the reason field, and the stage is unchanged | — |
-| AC7.3 | A lead in stage `lost` returns its reason when read | — |
-| AC7.4 | A move to a stage other than `lost` with no reason succeeds | — |
+| AC6.1 | A lead in `new` moved by its owner to `contacted` becomes `contacted` | `the_owner_moves_a_new_lead_to_contacted` (HTTP, pass) |
+| AC6.2 | A lead in `contacted` moved to `quotation` becomes `quotation` | `a_lead_moves_forward_to_the_next_stage` (unit, pass) |
+| AC6.3 | A lead in `quotation` moved to `won` becomes `won` | `a_lead_moves_forward_to_the_next_stage` (unit, pass) |
+| AC6.4 | A stage outside the five answers 422 naming the stage field, and the stage is unchanged | `a_stage_outside_the_five_is_refused_and_the_lead_is_unchanged` (unit, pass) |
+| AC6.5 | The moment a lead is first moved to `contacted` is recorded | `the_first_move_to_contacted_records_the_moment_and_a_later_one_keeps_it` (unit, pass) |
+| AC6.6 | A lead in any stage holds exactly one stage and never two | `the_database_refuses_a_stage_outside_the_five` (database, SQLite, pass) |
+| AC7.1 | A lead moved to `lost` with a reason becomes `lost` and the reason is stored with it | `a_lead_moved_to_lost_with_a_reason_is_lost_and_keeps_the_reason` (unit, pass) |
+| AC7.2 | A lead moved to `lost` with no reason answers 422 naming the reason field, and the stage is unchanged | `a_move_to_lost_without_a_reason_is_refused_and_the_lead_is_unchanged` (unit, pass) |
+| AC7.3 | A lead in stage `lost` returns its reason when read | `a_lead_moved_to_lost_answers_with_its_reason` (HTTP, pass) |
+| AC7.4 | A move to a stage other than `lost` with no reason succeeds | `a_move_to_another_stage_needs_no_reason` (unit, pass) |
 | AC8.1 | An assignment writes a `lead_owner_history` row naming the lead, the new owner and the moment of the change | — |
 | AC8.2 | A move from one salesperson to another writes a further history row, so the lead keeps every owner it has had | — |
 | AC8.3 | A lead that changed owner more than once returns its history rows in the order the changes happened | — |
