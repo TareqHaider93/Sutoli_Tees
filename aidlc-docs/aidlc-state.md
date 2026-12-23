@@ -288,3 +288,67 @@ it is the ask.
 
 **Until it lands:** `refused` and `cancelled` are states the data model may carry, but nothing can write them through
 the API.
+
+---
+
+## Escalation — why development cannot start, 2026-12-23
+
+Recorded from Rakibul's E03 / E05 session on 2026-12-23. Nothing here closes a gap row, and no line is a ruling.
+
+| # | Item | Evidence |
+|---|---|---|
+| 1 | The handoff gate is not checked. | `aidlc-docs/audit.md` §"Next human actions" step 4 — "Until step 4 passes, no code may be written." |
+| 2 | The Excel twins are absent. | No `.xlsx` file exists under `aidlc-docs/`. |
+| 3 | **GR-085** — the AI-DLC rules are absent. | `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md` does not exist, and `AGENTS.md` forbids borrowing another project's copy. |
+| 4 | The method contradicts itself. | `docs/work-distribution.md` §6a tells each developer to run `npx specsmd@latest install` and start a bolt; `aidlc-docs/audit.md` records that the tool the paper names is AWS AI-DLC, not SpecsMD. |
+| 5 | Bolt `003` cannot start. | `memory-bank/bolts/003-shifts-roster-leave-attendance/bolt.md` — `status: planned`, `requires_bolts: [001-access-and-reference]`, `blocks: true`; `001` is itself `planned`. |
+| 6 | The seam E03 codes against does not exist. | `ILeadAssignmentService` appears nowhere under `src/`; `docs/work-distribution.md` assigns it to Tareq. |
+| 7 | **GR-018** is not buildable. | `scripts/guard-scope.mjs` `ALLOWED_ROUTES` carries neither `/leave-requests/{id}/refuse` nor `/cancel`, and the guard has no skip flag. |
+
+`node scripts/guard-scope.mjs --all` ran clean on 2026-12-23 — 230 files checked, no drift from the brief. The guard is
+intact, so item 7 is a real block rather than a rule that stopped working.
+
+### Two rows that look stale, and are not closed here
+
+No agent closes a gap row. Both are recorded as observations for a human ruling.
+
+- **GR-075** asks whether the QA tool is Playwright or Cypress; `docs/adr/0008-stack-and-database.md` already rules
+  Playwright.
+- **GR-059** asks whether confirmed orders exist; the brief's tech specs name no orders table and no order endpoint.
+
+### Request to Tareq — the assignment seam's contract
+
+**Asked by Rakibul, 2026-12-23.** `docs/work-distribution.md` fixes the caller side of the seam — `POST /leads` stores
+the lead and then calls `ILeadAssignmentService.AssignAsync(lead, callerId, ct)`, and `POST /attendance/check-in`
+writes the attendance row and then calls the same service's release path inside the same `SERIALIZABLE` transaction.
+The interface itself is yours to write, and it does not exist.
+
+**What E03 needs before a mock can be written against it:**
+
+- the return type of `AssignAsync` — what the caller is told about the outcome, given that **GR-049** leaves the status
+  code for "nobody eligible" open;
+- the name and signature of the release path the check-in handler calls;
+- whether the two share one method or one transaction wrapper.
+
+**Why no mock is written ahead of it:** a test double has to name the same members the real interface names, and a
+double written before the interface is a second declaration of it. `src/tests/SutoliTees.Tests` would carry its own
+`ILeadAssignmentService`; when Tareq's lands in `SutoliTees.Domain.Assignment` the two are different types, so a
+handler compiled against the production one and a double written against the test one never meet, and the substitute
+silently stops substituting. That is exactly the second implementation of the fewest-open rule that
+`docs/work-distribution.md` §"The three cross-unit seams" forbids. A shape invented here also becomes the contract the
+moment E03 compiles against it.
+
+**What sync has to deliver, and what follows from it:**
+
+1. `src/api/SutoliTees/Domain/Assignment/ILeadAssignmentService.cs` — Tareq's file, in his bolt. The directory does not
+   exist yet; `src/api/SutoliTees/` has no `Domain/` folder at all and 15 `.cs` files in total.
+2. The three answers above, carried by the interface's own signatures rather than by prose.
+3. Then one file, `src/tests/SutoliTees.Tests/LeadAssignmentServiceDouble.cs`, substituting the release path that
+   `POST /attendance/check-in` calls. `NSubstitute` is already referenced by that project.
+
+**No other mock gap exists.** The only other injected seam is `IClock`, and `NSubstitute` already covers it —
+`memory-bank/standards/coding-standards.md` §Testing asks for a Dhaka boundary to be tested at a fixed instant rather
+than by mocking the system time, which `Substitute.For<IClock>()` gives without a hand-written double.
+
+**Not verifiable in this session:** this machine has no .NET SDK and no `make`, so nothing under `src/` can be
+compiled or run here. The scaffold's four existing test files are unrun on this machine for the same reason.
