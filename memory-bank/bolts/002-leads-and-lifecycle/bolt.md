@@ -13,7 +13,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T09:42:05Z'
 completed: null
-current_stage: test
+current_stage: design
 stages_completed:
   - name: model
     completed: '2026-12-23T09:45:19Z'
@@ -75,6 +75,9 @@ stages_completed:
   - name: test (pass 4, story 009)
     completed: '2026-12-23T10:37:47Z'
     artifact: ddd-03-test-report.md
+  - name: model (pass 5, ruling reconciliation)
+    completed: '2026-12-23T13:43:19Z'
+    artifact: ddd-01-domain-model.md
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:
@@ -161,13 +164,17 @@ delivers.
   SRS-016 to SRS-021, and every ownership change writes its history row inside that same
   `SERIALIZABLE` transaction — ADR 0004 and ADR 0010. This bolt writes the row; bolt 004 owns the
   transaction around it. Two implementations of the same path would drift.
-- **The shapes the server must validate are not stated.** `leads.sizes` and `leads.colours` are
-  marked `~shape not stated in the brief` in the ERD, so the server cannot yet validate them
-  (ERD open question 1, SRS OQ-34). `leads.deadline` is a date or a date-time — not stated.
-- **Who may create a lead is not stated** — SRS OQ-40 / GR-016. So is whether `lead_owner_history`
-  records a reason for the change, and whether it is required (SRS OQ-38, ERD open question 15).
-- **Which stage transitions are legal is GR-087.** The five stages are named and `won` and `lost`
-  are terminal in `uml.md`; the full legal-transition set is not decided anywhere.
-- **`leads.value` is where requirement 12's money would live, and it is open.** Where a lead's money
-  amount is recorded is GR-018 (ERD open question 11), the numeric type is GR-057, and the sign form
-  is GR-058. This bolt must not invent a money column.
+- **Superseded 2026-12-23 (pass 5 reconciliation).** The notes below were written before the rulings
+  closed these rows; each now cites the ruling that governs.
+- **The shapes `sizes` and `colours` — ruled GR-055:** free text, one required field each, `nvarchar`;
+  the server checks presence only. `leads.deadline` is a calendar date judged in Asia/Dhaka
+  (GR-031).
+- **Who may create a lead — ruled GR-016 (ADR 0013):** `owner`, `sales manager` and `salesperson`
+  may; an `operator` is denied 403 (ADR 0018); creating a lead does not make the creator its owner.
+  `lead_owner_history` records the new owner and the moment only — no reason column (GR-061, ADR 0020).
+- **Legal stage transitions — ruled GR-087 (ADR 0021):** forward only, `new → contacted → quotation
+  → won` and any open stage → `lost`; `won` and `lost` are terminal.
+- **The lead's money — ruled GR-056 (ADR 0019):** `leads.amount`, nullable while open, required
+  before `won` (422 naming `amount`); `decimal(18,2)` (GR-057), displayed as `৳` (GR-058).
+  `leads.next_follow_up_date` is a nullable calendar date set by the salesperson (GR-067, ADR 0020).
+  The seed is fictional and demo-shaped (ADR 0022).

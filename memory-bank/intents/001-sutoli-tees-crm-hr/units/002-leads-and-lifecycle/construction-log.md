@@ -60,6 +60,12 @@ last_updated: '2026-12-23T10:37:47Z'
   written by hand (Latin1_General_100_CI_AS on customers.name), unverified until CI.
 - **2026-12-23T10:37:47Z**: 002-leads-and-lifecycle pass 4 test stage complete (story 009). 2 new pass on SQLite;
   3 SQL Server tests skipped locally. AC9.5 blocked (SRS OQ-29). All five stories have had a pass.
+- **2026-12-23T13:43:19Z**: 002-leads-and-lifecycle pass 5 started - Stage 1: model (documentation-only ruling
+  reconciliation; no source read or changed). AC5.1 unblocked by ADR 0013 (GR-016) and GR-055; AC5.5 by ADR 0020
+  (GR-067); AC8.5 by ADR 0020 (GR-061: new owner and moment only, no reason column); AC9.5 by ADR 0021 (GR-068:
+  printing is the browser's print). Superseded design statements recorded: GR-087 forward-only stages (ADR 0021),
+  GR-056 `leads.amount` nullable open / required before `won` (ADR 0019), GR-021 manager may move a stage (ADR 0013),
+  GR-013/GR-014 scope (ADR 0012). Bolt moved to `current_stage: design`; stops at the human checkpoint.
 
 ## Notes
 
