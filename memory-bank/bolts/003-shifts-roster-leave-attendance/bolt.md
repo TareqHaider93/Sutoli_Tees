@@ -82,7 +82,7 @@ even mid-shift.**
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0012–0022 → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1) → src/api/
-- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md — **tests written, not run by the agent**
 
 ## Dependencies
 
@@ -117,12 +117,18 @@ even mid-shift.**
 - **The weekend is Friday and Saturday** (ADR 0001), so a leave request covering those days counts
   neither, and no shift hour on them contributes to the 2-working-hour clock.
 - **The two refusals are refusals, not warnings.** A person on approved leave and a person in two
-  shifts at the same time are both refused, and no partial entry is left behind. With what status the
-  roster refuses is **GR-045**; whether a duplicate submission answers 409 or 422 is **GR-052**; what
-  "two shifts at the same time" means is **GR-044**.
-- **The roster week boundary is not stated** — SRS OQ-09. Neither is whether `roster_entries` stores
-  a calendar date or a weekday plus week (ERD open question 8), nor the format of `GET /roster?week=`
-  (ERD open question 7). The roster view depends on all three.
-- **Who may approve leave, and who may read the whole roster, are not stated** — BRD OQ-30 and
-  SRS OQ-25 / GR-012. Whether approving leave reassigns that person's open leads is SRS OQ-31, and
-  whether an employee may check in when not rostered is BRD OQ-32.
+  shifts at the same time are both refused, and no partial entry is left behind. Ruled 2026-12-23:
+  the roster refuses with **422** naming the field and the code `on_approved_leave` or
+  `already_rostered_that_day` (GR-045, ADR 0018); a duplicate of something already stored answers
+  **409** (GR-052, ADR 0018); "two shifts at the same time" means a second entry for the same person
+  on the same day, whatever the shift (GR-044, ADR 0017).
+- **The roster week is ruled** — the ISO week, Monday 00:00 to Sunday 23:59 Dhaka, identified by its
+  ISO week number (GR-028, ADR 0016). `week=` is `yyyy-MM-dd` and must be a Monday, defaulting to
+  now in Dhaka; a malformed or non-Monday value is 422 naming the field (GR-030, ADR 0016). The
+  column design behind `roster_entries` is GR-054's remainder, held in ADR 0015 and ADR 0025.
+- **Who may approve leave, and who may read the whole roster, are ruled** — ADR 0013's forty-cell
+  role-to-action matrix (GR-012, SRS OQ-25), and the owner plus a sales manager for their own team
+  but not for their own request (BRD OQ-30). Four leave states are stored and only
+  `POST /leave-requests/{id}/approve` sets one (BRD OQ-31, ADR 0018). Check-in requires a roster
+  entry for a shift whose UTC interval contains the moment of the call; without one, 422 with code
+  `not_rostered_now` (BRD OQ-32, ADR 0018).

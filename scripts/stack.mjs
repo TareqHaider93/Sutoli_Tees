@@ -10,6 +10,8 @@
 //   node scripts/stack.mjs logs       follow the logs, optionally of one service
 //   node scripts/stack.mjs reset      stop and DELETE the database volume (asks first)
 //   node scripts/stack.mjs test       run every suite through the `test` profile
+//   node scripts/stack.mjs demo       fresh seed, start, then the browser flows as one recorded
+//                                     walkthrough (asks before it deletes the volume)
 //
 // It wraps `docker compose` and adds nothing the compose file does not already say: the default
 // profile is api, web and db, and the one-shot suites and SonarQube stay behind their profiles

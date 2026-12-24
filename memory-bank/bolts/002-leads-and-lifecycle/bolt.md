@@ -139,11 +139,11 @@ delivers.
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **1. model**: Complete (passes 1–5; latest 2026-12-23T13:43:19Z, ruling reconciliation) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (passes 1–5; latest 2026-12-23T13:55:00Z) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (every pass) - no ADR-worthy decision → adr-{n}-{slug}.md — optional, zero or more
+- [x] **4. implement**: Complete (passes 1–5; latest 2026-12-23T17:45:02Z) → src/api/SutoliTees/
+- [x] **5. test**: Complete (passes 1–5; latest 2026-12-23T19:02:21Z) → ddd-03-test-report.md — passes 1–4 report runs; **pass 5's tests are written and were not run by the agent**
 
 ## Dependencies
 

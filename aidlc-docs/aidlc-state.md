@@ -20,7 +20,7 @@ Last updated: 2026-12-24
 | 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 90 questions, 87 answered, 1 in part, 2 open |
 | — | Handoff gate | ✅ **approved by a human on 2026-12-24** — the last of the four conditions. Recorded in `aidlc-docs/audit.md`; row 0.9 of `docs/work-distribution.md` is closed. Construction had already begun under the 2026-12-23 authorisation — see "The gate and the code" below. |
 | 2 — Construction | B1 Inception | ✅ scaffold written 2026-12-22; design documents written since |
-| 2 — Construction | B2 Construction | 🔶 in progress — all six bolts are `status: in-progress`; code exists in `src/api`, `src/web`, `src/tests` and `e2e`. No bolt is `completed`. |
+| 2 — Construction | B2 Construction | 🔶 in progress — all six bolts are `status: in-progress` and all six units read `in-progress`; code exists in `src/api`, `src/web`, `src/tests` and `e2e`. **No bolt is `completed`**, because no bolt's test suite has been run to a pass and `bolt-complete.cjs` has not been run for any of them. |
 | 2 — Construction | B3 Operations | 🔶 started — `aidlc-docs/operations/deployment-plan.md` exists; nothing else |
 
 `instructions.md` §Plan before code: "Code starts after the plan and design are approved."
@@ -100,14 +100,14 @@ story.
 
 ### Construction artifacts
 
-- `memory-bank/` — 75 tracked files. Bolts `001` … `006`, each with `bolt.md`, `ddd-01-domain-model.md`, `ddd-02-technical-design.md` and `ddd-03-test-report.md`. **Every bolt reads `status: in-progress`, `completed: null`.**
+- `memory-bank/` — 75 tracked files. Bolts `001` … `006`, each with `bolt.md`, `ddd-01-domain-model.md`, `ddd-02-technical-design.md` and `ddd-03-test-report.md`. **Every bolt reads `status: in-progress`, `completed: null`.** Every unit brief and every construction log now reads `in-progress` too, matching the bolts it owns.
 - `memory-bank/story-index.md` — all 24 stories are `draft`; none is `complete`.
 - `src/api/SutoliTees/` — 117 tracked files. `Program.cs`, `Common/`, `Contracts/`, `Data/` (13 migrations and the model snapshot), `Domain/`, `Endpoints/`, `Jobs/`, `Auth/`, `OpenApiWriter.cs`.
-- `src/web/` — 76 tracked files. The Angular app: sign-in, lead list, lead editor, lead detail, roster, attendance and target surfaces, and `core/api/api-client.service.ts`, which calls the live API with `withCredentials`.
-- `src/tests/` — `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (33 `.cs`).
-- `e2e/` — 11 tracked files; five specs: `sign-in`, `lead-list`, `lead-editor`, `lead-detail`, `smoke`.
-- `docs/api/openapi.yaml` — 770 lines, tracked.
-- `docs/api/bruno/` — a Bruno collection: 28 requests across eight folders, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`).
+- `src/web/` — 76 tracked files. The Angular app: sign-in, lead list, lead editor, lead detail, roster, attendance and target surfaces, and `core/api/api-client.service.ts`, which calls the live API with `withCredentials`. Seven screen routes under `/app` plus the `**` catch-all; 14 Karma spec files.
+- `src/tests/` — `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (33 `.cs`), plus one untracked file: `SigningOutAndReadingTheCallerTests.cs`.
+- `e2e/` — 11 tracked files; five specs — `sign-in`, `lead-list`, `lead-editor`, `lead-detail`, `smoke` — carrying 44 tests, and `e2e/support/screen.ts` and `sign-in.ts`. **No browser spec exists for the roster, attendance, target or Bangla surfaces.**
+- `docs/api/openapi.yaml` — 770 lines, tracked, **10 paths**. It carries `/auth/login` but neither `/auth/logout` nor `/auth/me`, while `Endpoints/AuthEndpoints.cs:35,42` maps both — see "Drift" below.
+- `docs/api/bruno/` — a Bruno collection, 39 tracked files: 29 request `.bru` files across eight folders, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`). Two more requests are written and untracked: `Auth/sign-out.bru` and `Auth/who-am-i.bru`.
 - `aidlc-docs/construction/qa/test-plan.md` and `test-cases.md` — the other four QA documents named by the plan are absent.
 - `aidlc-docs/operations/deployment-plan.md`.
 - Root tooling — `Makefile`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.gitattributes`, `.githooks/pre-commit`, `.github/workflows/ci.yml`, `sonar-project.properties`, `coverlet.runsettings`, `SutoliTees.slnx`, `.config/dotnet-tools.json`, `package-lock.json`.
@@ -130,8 +130,8 @@ Read from the source, 2026-12-24. This section states what exists; it does not j
 
 - **Tables.** `SutoliTeesDbContext.cs:45-61` declares nine `DbSet`s — `Customers`, `Employees`, `Leads`, `Shifts`, `RosterEntries`, `LeaveRequests`, `Attendance`, `Notifications`, `Targets`. `Data/Configurations/` maps ten tables: `attendance`, `customers`, `employees`, `leads`, `leave_requests`, `notifications`, `lead_owner_history`, `roster_entries`, `shifts`, `targets`. ASP.NET Identity's own tables come from the framework.
 - **`customer_notes` is not in the schema.** ADR 0015 ruled it an eleventh table and named its columns; `scripts/guard-scope.mjs` admits it at its source. No entity, no configuration and no migration exists for it. The ruling is recorded; the table is not built.
-- **Routes.** `GET /health`; `POST /auth/login` and `POST /auth/logout` (anonymous, ADR 0026); `GET /auth/me` (ADR 0026); `POST /leads`, `GET /leads`, `PATCH /leads/{id:guid}/stage`; `POST /attendance/check-in`, `POST /attendance/check-out`; `POST /leave-requests`, `POST /leave-requests/{id:guid}/approve`; `GET /reports/leads`; `GET /roster`, `POST /roster-entries`; `GET /targets/me`. Every business route carries `.RequireAuthorization(...)`.
-- **Sign-in is connected.** `Program.cs:74` `AddIdentity`, `:103` `AddJwtBearer`, `:221-222` `UseAuthentication` / `UseAuthorization`. ADR 0011's deferral is ended by ADR 0014. ADR 0026 adds the sign-out route that clears the cookie and the identity route the shell reads after a reload.
+- **Routes.** `GET /health`; `POST /auth/login` and `POST /auth/logout` (both `.AllowAnonymous()`, ADR 0023 and ADR 0026); `GET /auth/me` (`.RequireAuthorization(RoutePolicies.AllRoles)`, ADR 0026); `POST /leads`, `GET /leads`, `PATCH /leads/{id:guid}/stage`; `POST /attendance/check-in`, `POST /attendance/check-out`; `POST /leave-requests`, `POST /leave-requests/{id:guid}/approve`; `GET /reports/leads`; `GET /roster`, `POST /roster-entries`; `GET /targets/me`. Every business route carries `.RequireAuthorization(...)`.
+- **Sign-in is connected.** `Program.cs:74` `AddIdentity`, `:103` `AddJwtBearer`, `:221-222` `UseAuthentication` / `UseAuthorization`. ADR 0011's deferral is ended by ADR 0014. ADR 0026 adds the sign-out route that clears the cookie and the identity route the shell reads after a reload; the front end's `ApiClient` carries `signIn`, `readMe` and `signOut`, and no `Authorization` header is sent anywhere in `src/web`.
 - **The per-minute job exists.** `Jobs/LeadDeadlineJob.cs:21` — `PeriodicTimer(TimeSpan.FromMinutes(1))`, registered at `Program.cs:194`.
 - **The notification read path has no route.** GR-066 closed the route list at the brief's ten endpoints plus `/health`, so the `notifications` table is written and no endpoint reads it. ADR 0025 records this as a waiting item.
 
@@ -148,12 +148,17 @@ Read from each bolt's `ddd-03-test-report.md`. **None of this was re-run for thi
 | 003 | "Pass 1 written, not run by the agent." |
 | 004 | "Pass 1 written, not run by the agent." 42 of 48 criteria have tests. |
 | 005 | "Pass 1 written, not run by the agent." 16 of 17 criteria have tests. |
-| 006 | "Not run." |
+| 006 | "Written, never run." 44 browser tests in five specs, 66 Karma cases in 14 spec files, four of six surfaces stating all four states. |
 
-Two things in those reports do not match the tree:
+### Drift
 
-- Bolt 006's report says `crm.spec.ts` and `hr.spec.ts` stub the API through `e2e/tests/answer.ts`. **Neither file exists** — `e2e/tests/` holds `sign-in`, `lead-list`, `lead-editor`, `lead-detail` and `smoke`.
-- `aidlc-docs/construction/qa/test-plan.md` records that `the_committed_document_matches_the_generated_one` has never run, so `docs/api/openapi.yaml` is unproven against the routes the code generates.
+Read from the tree on 2026-12-24. Each row is a place where a document and the code disagree.
+
+- **Bolt 006's test report was rewritten on 2026-12-24.** It used to say the bolt was `planned`, that no stage had started, and that `crm.spec.ts` and `hr.spec.ts` stubbed the API through `e2e/tests/answer.ts`. Commit `f0733df` deleted all three files and no `page.route` remains anywhere in `e2e/` or `src/web`. The report now records what is on disk.
+- **Bolt 006's implement stage has no checkpoint.** `f0733df` changed 74 files — 64 under `src/web/`, 10 under `e2e/` — and **zero under `memory-bank/`**, so `bolt.md` recorded no stage. The stage entry and the construction-log line were transcribed from the commit afterwards.
+- **The OpenAPI document is behind the routes.** `Endpoints/AuthEndpoints.cs` maps `POST /auth/logout` and `GET /auth/me`; `docs/api/openapi.yaml` carries ten paths and neither of them. `aidlc-docs/construction/qa/test-plan.md` records that `the_committed_document_matches_the_generated_one` has never run, so the drift is unproven either way — but the two routes are absent from the committed file.
+- **The design names four browser specs that do not exist.** `memory-bank/bolts/006-web-and-e2e/ddd-02-technical-design.md` lists `bangla.spec.ts`, `roster.spec.ts`, `attendance.spec.ts` and `target.spec.ts`; none was written. The design now says so.
+- **Some source comments call answered rows open.** `shared/submission.ts` (GR-052), `shared/pipes/taka.pipe.ts` (GR-058) and `shared/labels.ts`, `state-error.component.ts`, `state-not-found.component.ts` (GR-070) still say PENDING. All three rows are answered.
 
 ---
 
@@ -171,6 +176,8 @@ Checked on disk 2026-12-24.
 | `aidlc-docs/*.xlsx` | §Plan before code item 2 — **not required**: GR-084 ruled the documents are read flat as `.md` |
 | `aidlc-docs/a2-answers.md` | the human's answer record — **no agent may create it** |
 | `src/api` entity, configuration and migration for `customer_notes` | ADR 0015 — ruled, not built |
+| `e2e/tests/` specs for the roster, attendance, target and Bangla surfaces | bolt 006's own `ddd-02-technical-design.md` — proposed, never written |
+| `/auth/logout` and `/auth/me` in `docs/api/openapi.yaml` | `instructions.md` §Build item 10 — the document must match every endpoint the code has |
 
 ---
 
@@ -253,9 +260,9 @@ Transcribed from `instructions.md` and `AGENTS.md`. Not negotiable by any agent.
 
 - **Repo:** `TareqHaider93/Sutoli_Tees` — https://github.com/TareqHaider93/Sutoli_Tees — **public**, owner `TareqHaider93`.
 - **Branch:** `feature/04-integration`. `main` is the default branch.
-- **HEAD:** `639ad17 docs: ten-segment deck with architecture and method detail`.
+- **HEAD:** `8d1b5d2 docs: record the human approval of the plan and design`.
 - **Tracked:** 477 files. `_bmad/` is not among them, by GR-082.
-- **Uncommitted at the time of writing:** `README.md` (untracked); `aidlc-docs/construction/qa/test-plan.md`, the business documents and the in-flight `src/` and `scripts/` work (modified).
+- **Uncommitted at the time of writing:** `README.md`, `docs/adr/0026-sign-out-and-the-signed-in-identity.md`, `docs/api/bruno/Auth/sign-out.bru`, `docs/api/bruno/Auth/who-am-i.bru` and `src/tests/SutoliTees.Api.Tests/SigningOutAndReadingTheCallerTests.cs` (untracked); `AGENTS.md`, `aidlc-docs/construction/qa/test-plan.md`, `docs/adr/0011`, `docs/adr/0023`, `docs/adr/README.md`, `docs/api/bruno/Auth/folder.bru`, `docs/api/bruno/collection.bru`, `docs/getting-started.md`, `docs/guard-rails.md`, `docs/run-full-flow.md`, `docs/system-design.md`, `e2e/playwright.config.ts`, `e2e/tests/sign-in.spec.ts`, `memory-bank/standards/decision-index.md`, `presentation/sutoli-tees-presentation.md`, `scripts/guard-scope.mjs`, `scripts/stack.mjs`, `src/api/SutoliTees/Endpoints/AuthEndpoints.cs`, `src/api/SutoliTees/Program.cs`, the `src/web/src/app` shell and `core/` files, and the memory-bank bolt, unit-brief and construction-log files this pass corrected (modified).
 
 ## Work distribution
 

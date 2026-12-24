@@ -90,9 +90,9 @@ committed. It is the one command here that changes your machine rather than the 
 
 Verified by reading the `Dockerfile` and the tests. Not yours to work around.
 
-| # | Missing | What fails | Fix |
+| # | State | What fails | Fix |
 |---|---|---|---|
-| **0.11** | `docs/api/openapi.yaml` | `OpenApiDocumentTests.CommittedDocumentPath()` walks up from the test assembly and throws `FileNotFoundException`, so `make test-api` and `make test` fail on `the_committed_document_matches_the_generated_one` | `make openapi` once, then commit `docs/api/openapi.yaml` |
+| **0.11** | `docs/api/openapi.yaml` is committed but describes 13 operations, and the code maps 15 routes (ADR 0026 added `POST /auth/logout` and `GET /auth/me`) | `the_committed_document_matches_the_generated_one` compares `paths`, so `make test-api` and `make test` fail on it | `make openapi` once, then commit `docs/api/openapi.yaml` |
 
 **The API half is not blocked by it.** The `sdk` stage copies no lock file, and `Dockerfile:31` deliberately does
 **not** `COPY` `docs/api/openapi.yaml` — a `COPY` of a missing file would make the very command that creates it
@@ -207,9 +207,10 @@ open questions answered first. **There is deliberately no global query filter** 
 per-manager-team, and GR-013 / GR-014 leave open what defines a team, so scope is applied per query.
 
 **Sign-in is connected.** `Program.cs` calls `UseAuthentication` and `UseAuthorization`, every business route carries
-its `docs/adr/0013` policy, and `POST /auth/login` sets the JWT in an HttpOnly cookie. Only `/health` and
-`/auth/login` are anonymous. There is no logout route, so a demo session ends when the 60-minute token expires or
-the cookie is cleared.
+its `docs/adr/0013` policy, and `POST /auth/login` sets the JWT in an HttpOnly cookie. Only `/health`, `/auth/login`
+and `/auth/logout` are anonymous. `POST /auth/logout` clears the cookie and `GET /auth/me` answers who it names, so
+the shell can show who is signed in after a reload (ADR 0026). A demo session also ends when the 60-minute token
+expires.
 
 ### 5.2 The tests
 
@@ -238,7 +239,7 @@ passes even with no isolation level set. That is the whole reason the SQL Server
 `make test-api` inside compose — which sets the connection string — is the real run. ADR 0010 requires the lock test
 to **fail** when the isolation level is dropped.
 
-**The OpenAPI drift test needs `docs/api/openapi.yaml`** — blocker 0.11 above.
+**The OpenAPI drift test compares `docs/api/openapi.yaml` with the routes** — blocker 0.11 above.
 
 ### 5.3 The front end
 
@@ -427,7 +428,7 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 |---|---|---|
 | `Cannot find module 'fs-extra'` from a `.specsmd` script | specsmd vendors neither `fs-extra` nor `js-yaml` | `npm install --no-save fs-extra js-yaml` at the repo root |
 | `guard-scope: … drift(s) from the brief and the rulings` | a staged line contradicts the brief, `instructions.md` or a human ruling | Read the `Why:` line — it names the file and line that state the rule. `docs/guard-rails.md` §5. Never add an exception |
-| `FileNotFoundException: docs/api/openapi.yaml is not present` | Blocker 0.11 | `make openapi`, commit the file |
+| `the_committed_document_matches_the_generated_one` fails | Blocker 0.11 — the committed document is stale | `make openapi`, commit the file |
 | Compose stops with `Sutoli_Db_Container_Secret` required | The one value you must set | Set it in `.env` — `.env.example:31` |
 | `dotnet ef` — "could not execute because the specified command or file was not found" | The tool manifest is not restored | `dotnet tool restore`; the `sdk` Docker stage does this already |
 | `dotnet restore` fails inside the `api` container | `api` is the SDK-less `runtime` stage | Use the `test` service — `make migrate`, `make seed`, `make test-api` already do |

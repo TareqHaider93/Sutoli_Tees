@@ -195,6 +195,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
 }
 
 builder.Services.AddScoped<Seeder>();
+builder.Services.AddAuthEndpoints();
 builder.Services.AddLeadEndpoints();
 builder.Services.AddLeaveRequestEndpoints();
 builder.Services.AddAttendanceEndpoints();

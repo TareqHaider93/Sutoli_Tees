@@ -12,43 +12,55 @@ import { defineConfig, devices } from '@playwright/test';
  *
  * Set E2E_SKIP_WEBSERVER=1 when the stack is already running, so a developer iterating on a
  * test does not pay for a restart every run.
+ *
+ * Set E2E_DEMO=1 to record a walkthrough instead of checking: one worker, so the flows run one
+ * after another, one project at desktop size, and video and a screenshot for every test. The
+ * files land in test-results and playwright-report, which `node scripts/stack.mjs demo` mounts
+ * back onto the host. The assertions are unchanged — a demo that fails is still a failure.
  */
 const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
 const skipWebServer = process.env['E2E_SKIP_WEBSERVER'] === '1';
+const demo = process.env['E2E_DEMO'] === '1';
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: true,
+  // A demo is one story after another in one browser, so the recording reads as a walk through
+  // the business rather than as several overlapping runs against one database.
+  fullyParallel: !demo,
   // A test that fails twice in a row is a real failure; a flaky UI test must not be
   // retried into green. Retries are only allowed on CI, where a shared runner is the
   // likelier cause.
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
-  workers: process.env['CI'] ? 2 : undefined,
-  reporter: process.env['CI'] ? [['html', { open: 'never' }], ['list']] : [['list']],
+  workers: demo ? 1 : process.env['CI'] ? 2 : undefined,
+  reporter: process.env['CI'] || demo
+    ? [['html', { open: 'never' }], ['list']]
+    : [['list']],
   outputDir: 'test-results',
 
   use: {
     baseURL,
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    screenshot: demo ? 'on' : 'only-on-failure',
+    video: demo ? 'on' : 'retain-on-failure',
     // instruction.md §Code and Git item 6: every screen is readable on a phone. The
     // desktop project below is the primary one; the phone project exists so a layout
     // change that breaks a phone is caught by a test, not by a customer.
     testIdAttribute: 'data-testid',
   },
 
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'phone',
-      use: { ...devices['Pixel 7'] },
-    },
-  ],
+  projects: demo
+    ? [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
+    : [
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'] },
+        },
+        {
+          name: 'phone',
+          use: { ...devices['Pixel 7'] },
+        },
+      ],
 
   webServer: skipWebServer
     ? undefined

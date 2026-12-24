@@ -10,13 +10,13 @@ seed (`src/api/SutoliTees/Data/Seed/`), the endpoints, the Angular app and the P
 
 | Check | State on this machine (2026-12-24) | What to do |
 |---|---|---|
-| Docker running | **Not running** — `npipe:////./pipe/dockerDesktopLinuxEngine` not found | Start Docker Desktop, wait for the engine |
+| Docker running | Running (engine 29.10.2) — the stack was started and stopped with `node scripts/stack.mjs` | — |
 | `docker compose` | v5.8.1 present | — |
 | `make` | **Not installed** | Use the Node entry point instead (§2) |
 | Node | v24.18.0 present | — |
 | `.env` | Present, `Sutoli_Db_Container_Secret` set, ports 8080 / 4200 / 1433, `Seed__Enabled=true`, token 60 min | — |
 | `e2e/node_modules` | **Absent** | `cd e2e && npm install && npx playwright install chromium`, or run the suite in its container (§8) |
-| `docs/api/openapi.yaml` | **Absent** | §9 blocker 1 — one API test fails until it exists |
+| `docs/api/openapi.yaml` | Committed, 13 operations | §9 blocker 1 — stale: ADR 0026 added two routes it does not carry |
 
 `make` targets below are shown for a machine that has it; every one has a `node scripts/stack.mjs`
 or `docker compose` equivalent in the same row.
@@ -250,8 +250,9 @@ those four flows are manual until they are written.
 
 ## 9. Known blockers and gaps
 
-1. **`docs/api/openapi.yaml` is not committed.** `OpenApiDocumentTests` throws
-   `FileNotFoundException` and the API suite fails. Generate and commit it:
+1. **`docs/api/openapi.yaml` is committed but stale.** It describes 13 operations and the code maps 15 routes:
+   ADR 0026 added `POST /auth/logout` and `GET /auth/me`, which the file does not carry. The drift test
+   `the_committed_document_matches_the_generated_one` compares `paths`, so it fails until the file is regenerated:
    ```bash
    docker compose --profile test run --rm --no-deps --entrypoint dotnet test \
      run --project src/api/SutoliTees -- openapi
@@ -259,7 +260,8 @@ those four flows are manual until they are written.
    (or `make openapi`.)
 2. **Roster week picker sends a non-Monday** → 422 (§6-E-2). `roster.component.ts:52` sends the
    raw input value; `RosterWeek.ParseMonday` refuses anything but a Monday.
-3. **No sign-out** — there is no `POST /auth/logout` route and no control.
+3. **Sign-out does not revoke the token** — `POST /auth/logout` clears the cookie (ADR 0026), and
+   the stateless JWT itself stays valid until its 60 minutes run out.
 4. **No attendance read endpoint** — the screen cannot show the current state after a reload.
 5. **No employee-list endpoint** — the roster form can only suggest people already rostered that
    week.
@@ -273,6 +275,7 @@ those four flows are manual until they are written.
 ## 10. What has not been run
 
 No build, no test suite, no lint, no browser run, no seed was executed while writing this file.
-Every command and every expected answer is transcribed from the source named beside it. Docker was
-not running on the machine at the time of writing, and `make` is not installed there, so the
-commands have not been tried on this machine at all.
+Every command and every expected answer is transcribed from the source named beside it. `make` is
+not installed on this machine, so the commands below have not been tried here. Docker is running
+and the `sutoli_tees-api`, `sutoli_tees-web` and `sutoli_tees-test` images are built, and no
+container of this project is up.

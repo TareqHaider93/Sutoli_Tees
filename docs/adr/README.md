@@ -48,11 +48,13 @@ decision changes.
 | [0023](0023-sign-in-route-and-cookie.md) | `POST /auth/login` is infrastructure; the JWT rides in an HttpOnly cookie | Decided | GR-089, GR-090 |
 | [0024](0024-deliverables-and-paths.md) | No confirmed orders; `SUBMISSION.md` names the repo; BMad path ratified; flat `.md` only; no `.aidlc/` | Decided | GR-059, GR-081, GR-083, GR-084, GR-085, GR-086 |
 | [0025](0025-demo-happy-path-and-web-aligned-shapes.md) | Lead moments columns; web-aligned shapes; `notifications` and `targets` column design; demo seed values | Decided | GR-054 in part, GR-079 |
+| [0026](0026-sign-out-and-the-signed-in-identity.md) | `POST /auth/logout` clears the cookie; `GET /auth/me` answers who is signed in; the shell shows both | Decided | — |
 
 ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state, so no human ruling was needed.
 ADR-0008 … 0011 record human rulings given on 2026-12-22. ADR-0012 … 0024 record human rulings given on 2026-12-23.
 ADR-0025 was decided by the agent under the user's demo authorisation of 2026-12-23 (urgent demo) — the user
-authorised the agent to decide the remaining blockers itself and record each decision here.
+authorised the agent to decide the remaining blockers itself and record each decision here. ADR-0026 was decided the
+same way on 2026-12-24, at the user's request for a sign-out control and a signed-in identity.
 
 **ADR-0004 and ADR-0010 are a pair.** 0004 decided the *requirement* — assignment runs inside a lock — and left the
 mechanism open. 0010 supplies the mechanism. Read both before writing the assignment transaction.

@@ -1,6 +1,6 @@
 ---
 created: 2026-12-22T00:00:00Z
-updated: 2026-12-22T00:00:00Z
+updated: 2026-12-24T00:00:00Z
 ---
 
 # Story Index
@@ -16,9 +16,11 @@ Each story's memory-bank file lives under
 `memory-bank/intents/001-sutoli-tees-crm-hr/units/{unit}/stories/{id}.md` and is elaborated
 from its `aidlc-docs/stories/` counterpart. Where the two differ, **`aidlc-docs/` wins**.
 
-**No story carries a status in `aidlc-docs/`.** Status lives only here, and every story starts
-`draft` — the API has no business code, so no story's rule is implemented. The front end and its
-browser tests are committed, but they render rules the five units behind them have not written.
+**No story carries a status in `aidlc-docs/`.** Status lives only here, and every story still reads
+`draft` — not because the API has no business code, but because **no bolt has been completed**.
+`src/api` holds code for all five units; the reason the status has not moved is that the tests were
+written and not run, and only `bolt-complete.cjs` may set a story's `status` and `implemented`. The
+front end and its browser tests are committed and drive the live API.
 
 ---
 
@@ -86,8 +88,9 @@ needed change goes in `aidlc-docs/aidlc-state.md` and is asked for. The reasonin
 reads three things at once: rostered for the current shift (003), checked in (003), not on
 approved leave (003), and how many open leads they hold (002).
 
-**Unit 004 is also blocked on six human rulings**, and no developer resolves one: GR-027, GR-036,
-GR-037, GR-038, GR-049, GR-053. Units 001, 002, 003 and 006 proceed without them.
+**The six rulings unit 004 used to wait on are answered** — GR-027 (ADR 0016), GR-036, GR-037,
+GR-038 and GR-049 (ADR 0017) and GR-053 (ADR 0020), all on 2026-12-23. No developer resolved one.
+The `Blocked:` markers those rows left on the criteria stay until a human lifts them.
 
 ---
 
@@ -115,10 +118,10 @@ The specsmd validator enforces this vocabulary; the memory-bank artifacts use it
 
 | Artifact | Values | This project's value today |
 |---|---|---|
-| Story | `draft → ready → in-progress → implemented → tested → **complete**` (terminal) | `draft` |
-| Bolt | `planned \| in-progress \| complete \| blocked` | `planned` |
-| Unit | `ready \| stories-defined \| in-progress \| complete` | `stories-defined` — every bolt is `planned` |
-| Intent | `draft \| context-defined \| units-decomposed \| units-defined \| construction \| complete` | `units-defined` — no unit is complete or in-progress |
+| Story | `draft → ready → in-progress → implemented → tested → **complete**` (terminal) | `draft` — all 24, because no bolt is `complete` |
+| Bolt | `planned \| in-progress \| complete \| blocked` | `in-progress` — all six |
+| Unit | `ready \| stories-defined \| in-progress \| complete` | `in-progress` — all six, as the cascade requires of a unit with an in-progress bolt |
+| Intent | `draft \| context-defined \| units-decomposed \| units-defined \| construction \| complete` | `construction` — `requirements.md` reads `construction`; `inception-log.md` still reads `in-progress`, which is not in the intent vocabulary |
 
 **The terminal story status is `complete`, and it must carry `implemented: true`.** This is not a
 preference — it is what the framework's own scripts enforce:

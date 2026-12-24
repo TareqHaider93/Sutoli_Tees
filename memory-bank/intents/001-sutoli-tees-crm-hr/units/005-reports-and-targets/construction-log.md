@@ -17,7 +17,7 @@ last_updated: '2026-12-24T00:05:00Z'
 
 | Date | Action | Change | Reason | Approved |
 |---|---|---|---|---|
-| 2026-12-22 | None | No bolt was split, appended, reordered or rescoped | Construction has not started; the plan is the inception decomposition and no evidence has contradicted it | — |
+| 2026-12-22 | None | No bolt was split, appended, reordered or rescoped | The plan is the inception decomposition and no evidence has contradicted it | — |
 
 ## Current Bolt Structure
 
@@ -36,11 +36,12 @@ last_updated: '2026-12-24T00:05:00Z'
 - **Unit 004 must land first.** The report counts leads by owner, and the owner is written inside
   004's `SERIALIZABLE` assignment transaction; an owner that was never written makes the report
   wrong.
-- **Every open question on this unit's paths sits on a number a human reads** — the month boundary
-  and the `month=` format (SRS OQ-10, OQ-16, BRD OQ-13 / GR-029, GR-030), the first-contact-speed
-  unit and start point (SRS OQ-33 / GR-071), where a lead's money amount is recorded (SRS OQ-18 /
-  GR-056), which stages count as open (SRS OQ-37 / GR-035), what defines a team (BRD OQ-27 /
-  GR-014) and how the employee-record target and the `targets` table reconcile (SRS OQ-20 /
-  GR-060). None is a developer's call.
+- **Every question on this unit's paths is answered, and each one sits on a number a human reads** —
+  the month boundary and the `month=` format (GR-029, GR-030 — ADR 0019 and ADR 0016), the
+  first-contact-speed unit and start point (GR-071 — ADR 0019), where a lead's money amount is
+  recorded (GR-056 — ADR 0019, `leads.amount`), which stages count as open (GR-035 — ADR 0017),
+  what defines a team (GR-014 — ADR 0012) and how the employee-record target and the `targets`
+  table reconcile (GR-060 — ADR 0019, the table, no column on `employees`). The `Blocked:` markers
+  written before the rulings stay in the story files; only a human lifts one.
 - **The monthly target counts won leads** — the money amount of leads in the `won` stage, in taka.
   Ruled by a human on 2026-12-22, reason in `aidlc-docs/srs.md` §11. There is no orders table.

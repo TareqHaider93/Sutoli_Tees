@@ -125,16 +125,37 @@ test.describe('sign-in', () => {
     await expect(page.locator('#password-error')).toHaveText('The password is required.');
   });
 
-  test('a signed-in caller stays signed in on a reload through the cookie alone', async ({
+  test('a signed-in caller stays signed in on a reload, and the shell says who they are', async ({
     page,
   }) => {
     await signInAs(page, 'owner@example.com');
 
     // The session is in memory only (ADR 0023 GR-090), so a reload forgets the role; the cookie
-    // still authenticates, and the server is the authority on every call.
+    // still authenticates, and `GET /auth/me` tells the shell who holds it (ADR 0026).
     await page.goto('/app/leads');
     await expect(page.getByRole('heading', { level: 2, name: 'Leads' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Customer' })).toBeVisible();
+    await expect(page.getByTestId('signed-in-as')).toHaveText('Tareq Rahman, owner');
+  });
+
+  test('signing out clears the cookie and the next call answers 401', async ({ page }) => {
+    await signIn(page, 'sales manager');
+
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await nav.getByRole('button', { name: 'Sign out' }).click();
+
+    await page.waitForURL(/\/app\/sign-in$/);
+    await expect(nav.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByTestId('signed-in-as')).toHaveCount(0);
+
+    // The cookie is gone, so the browser carries no credential (ADR 0026).
+    const refused = await page.request.get('/roster');
+    expect(refused.status()).toBe(401);
+    expect(await messagesOf(refused)).toEqual(['Sign in to continue.']);
+
+    const me = await page.request.get('/auth/me');
+    expect(me.status()).toBe(401);
   });
 
   test('a direct URL to a surface the role may not open is refused by the server', async ({
