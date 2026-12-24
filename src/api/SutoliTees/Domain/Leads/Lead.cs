@@ -6,6 +6,13 @@ public sealed class Lead
 {
     private readonly List<OwnershipChange> _history = [];
 
+    // EF Core reads a row through this one. The constructor below cannot be bound, because its
+    // `customerName` parameter maps to an ignored property and its `now` parameter maps to no
+    // property at all, and EF refuses a constructor it cannot bind every parameter of.
+    private Lead()
+    {
+    }
+
     private Lead(Guid customerId, string customerName, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset now)
     {
         CustomerId = customerId;
@@ -32,7 +39,7 @@ public sealed class Lead
     // The customer's name as the caller gave it, trimmed (ADR 0025). Kept transiently so a lead
     // that is only constructed (never stored, as in tests) still answers with its customer name;
     // a stored lead's response resolves the name from the customers table.
-    public string CustomerName { get; private set; }
+    public string CustomerName { get; private set; } = string.Empty;
 
     // The employee the lead belongs to, not the owner role. Null for a waiting lead nobody eligible
     // could take (GR-049, ADR 0017).
@@ -41,14 +48,14 @@ public sealed class Lead
     public int Quantity { get; private set; }
 
     // Free text by the GR-055 ruling (2026-12-23), so only presence can be checked.
-    public string Sizes { get; private set; }
+    public string Sizes { get; private set; } = string.Empty;
 
-    public string Colours { get; private set; }
+    public string Colours { get; private set; } = string.Empty;
 
     // A calendar date judged in Asia/Dhaka, by the GR-031 ruling (2026-12-23).
     public DateOnly Deadline { get; private set; }
 
-    public string Stage { get; private set; }
+    public string Stage { get; private set; } = Stages.New;
 
     // Held only while the lead is lost (SRS-004).
     public string? LostReason { get; private set; }

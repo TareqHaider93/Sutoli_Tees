@@ -20,13 +20,15 @@ public static class NotificationKinds
 /// </summary>
 public sealed class Notification
 {
-    private Notification(Guid employeeId, Guid? leadId, string kind, string body, DateTimeOffset now)
+    // The parameter names match the properties they set, because EF Core reads a row through this
+    // constructor and binds each parameter to a property by name.
+    private Notification(Guid employeeId, Guid? leadId, string kind, string body, DateTimeOffset createdAt)
     {
         EmployeeId = employeeId;
         LeadId = leadId;
         Kind = kind;
         Body = body;
-        CreatedAt = now.ToUniversalTime();
+        CreatedAt = createdAt.ToUniversalTime();
     }
 
     public Guid Id { get; private set; }
