@@ -44,6 +44,8 @@ Commands:
   logs [service]    Follow the logs — api, web, db, or every service when none is named
   reset             Stop the containers and DELETE the database volume (asks first)
   test              Run every suite through the 'test' profile, exactly as 'make test' does
+  demo              Delete the volume, start the stack, then record the browser flows as one
+                    walkthrough at desktop size (asks first; E2E_DEMO=1 inside the container)
 
 Options:
   --profile <name>  Add a compose profile to every command (test, sonar)
@@ -213,7 +215,46 @@ function test() {
   compose(['run', '--rm', 'e2e'], withTest);
 }
 
-const COMMANDS = { start, stop, restart: () => { stop(); start(); }, status, logs, reset, test };
+// The recorded walkthrough. The volume goes first, because the seed's "today" is what the
+// walkthrough shows: this week's roster, the approved leave and the check-ins of the shift that is
+// running. E2E_DEMO=1 is what makes e2e/playwright.config.ts run ./demo instead of ./tests — one
+// worker, desktop size, a video and a screenshot for every step. The assertions are the same
+// either way, so a step that fails is a failure and the command exits non-zero.
+//
+// The e2e image carries the specs (Dockerfile `COPY e2e/ ./`), and compose mounts only
+// test-results and playwright-report back onto the host, so an edited step reaches the container
+// only after a build — the same reason `start` rebuilds api and web rather than trusting the
+// image. The `npm ci` layer is restored from cache, so the build costs the copy and nothing else.
+async function demo() {
+  if (!assumeYes) {
+    const confirmed = await confirm(
+      'This deletes the database volume and every row in it, then records the walkthrough. Type "yes" to continue: ',
+    );
+    if (!confirmed) {
+      console.log('Nothing was deleted and nothing was recorded.');
+      return;
+    }
+  }
+
+  compose(['down', '-v'], { extra: ALL_PROFILES });
+
+  if (!noBuild) {
+    compose(['build', 'api', 'web']);
+    compose(['build', 'e2e'], { extra: ['test'] });
+  }
+
+  compose(['up', '-d', '--wait']);
+  compose(['run', '--rm', '-e', 'E2E_DEMO=1', 'e2e'], { extra: ['test'] });
+
+  console.log('The walkthrough is recorded:');
+  console.log('  videos and screenshots  e2e/test-results');
+  console.log('  the report              e2e/playwright-report');
+  console.log('Stop the stack with: node scripts/stack.mjs stop');
+}
+
+const COMMANDS = {
+  start, stop, restart: () => { stop(); start(); }, status, logs, reset, test, demo,
+};
 
 if (!Object.hasOwn(COMMANDS, command)) {
   die(`unknown command "${command}". Run "node scripts/stack.mjs --help".`);

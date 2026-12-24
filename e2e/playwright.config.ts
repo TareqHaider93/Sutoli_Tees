@@ -23,7 +23,9 @@ const skipWebServer = process.env['E2E_SKIP_WEBSERVER'] === '1';
 const demo = process.env['E2E_DEMO'] === '1';
 
 export default defineConfig({
-  testDir: './tests',
+  // A demo runs the walkthrough in ./demo, not the suites in ./tests: the suites check one rule at
+  // a time and would run for many minutes, while the walkthrough is one story after another.
+  testDir: demo ? './demo' : './tests',
   // A demo is one story after another in one browser, so the recording reads as a walk through
   // the business rather than as several overlapping runs against one database.
   fullyParallel: !demo,

@@ -103,17 +103,17 @@ story.
 - `memory-bank/` — 75 tracked files. Bolts `001` … `006`, each with `bolt.md`, `ddd-01-domain-model.md`, `ddd-02-technical-design.md` and `ddd-03-test-report.md`. **Every bolt reads `status: in-progress`, `completed: null`.** Every unit brief and every construction log now reads `in-progress` too, matching the bolts it owns.
 - `memory-bank/story-index.md` — all 24 stories are `draft`; none is `complete`.
 - `src/api/SutoliTees/` — 117 tracked files. `Program.cs`, `Common/`, `Contracts/`, `Data/` (13 migrations and the model snapshot), `Domain/`, `Endpoints/`, `Jobs/`, `Auth/`, `OpenApiWriter.cs`.
-- `src/web/` — 76 tracked files. The Angular app: sign-in, lead list, lead editor, lead detail, roster, attendance and target surfaces, and `core/api/api-client.service.ts`, which calls the live API with `withCredentials`. Seven screen routes under `/app` plus the `**` catch-all; 14 Karma spec files.
-- `src/tests/` — `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (33 `.cs`), plus one untracked file: `SigningOutAndReadingTheCallerTests.cs`.
+- `src/web/` — 76 tracked files. The Angular app: sign-in, lead list, lead editor, lead detail, roster, attendance and target surfaces, and `core/api/api-client.service.ts`, which calls the live API with `withCredentials`. Seven screen routes under `/app` plus the `**` catch-all. 14 Karma spec files are on disk and **13 are tracked** — see "Drift" below.
+- `src/tests/` — `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (33 `.cs`). `SigningOutAndReadingTheCallerTests.cs` is the thirty-third and is tracked.
 - `e2e/` — 11 tracked files; five specs — `sign-in`, `lead-list`, `lead-editor`, `lead-detail`, `smoke` — carrying 44 tests, and `e2e/support/screen.ts` and `sign-in.ts`. **No browser spec exists for the roster, attendance, target or Bangla surfaces.**
-- `docs/api/openapi.yaml` — 770 lines, tracked, **10 paths**. It carries `/auth/login` but neither `/auth/logout` nor `/auth/me`, while `Endpoints/AuthEndpoints.cs:35,42` maps both — see "Drift" below.
-- `docs/api/bruno/` — a Bruno collection, 39 tracked files: 29 request `.bru` files across eight folders, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`). Two more requests are written and untracked: `Auth/sign-out.bru` and `Auth/who-am-i.bru`.
-- `aidlc-docs/construction/qa/test-plan.md` and `test-cases.md` — the other four QA documents named by the plan are absent.
+- `docs/api/openapi.yaml` — 798 lines, **12 paths**, committed at `HEAD`. It carries `/auth/logout` and `/auth/me`.
+- `docs/api/bruno/` — a Bruno collection, 41 tracked files: 31 request `.bru` files across eight folders, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`).
+- `aidlc-docs/construction/qa/` — `test-plan.md`, `test-cases.md`, `exploratory-and-role-based-access.md`, `uat.md` and `bugs.md`. `qa-signoff.md`, the sixth document the plan names, is still absent.
 - `aidlc-docs/operations/deployment-plan.md`.
 - Root tooling — `Makefile`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.gitattributes`, `.githooks/pre-commit`, `.github/workflows/ci.yml`, `sonar-project.properties`, `coverlet.runsettings`, `SutoliTees.slnx`, `.config/dotnet-tools.json`, `package-lock.json`.
 - `SUBMISSION.md` — tracked, filled from GR-081's values.
 - `presentation/` — `sutoli-tees-presentation.md` and a `.pptx`, tracked.
-- `README.md` — **written and untracked**; not yet committed.
+- `README.md` — tracked at `HEAD`.
 
 ### Developer-facing (not hand-in documents)
 
@@ -148,7 +148,7 @@ Read from each bolt's `ddd-03-test-report.md`. **None of this was re-run for thi
 | 003 | "Pass 1 written, not run by the agent." |
 | 004 | "Pass 1 written, not run by the agent." 42 of 48 criteria have tests. |
 | 005 | "Pass 1 written, not run by the agent." 16 of 17 criteria have tests. |
-| 006 | "Written, never run." 44 browser tests in five specs, 66 Karma cases in 14 spec files, four of six surfaces stating all four states. |
+| 006 | "Written, never run." 44 browser tests in five specs, 66 Karma cases in 14 spec files on disk and 61 in 13 in git, four of six surfaces stating all four states. |
 
 ### Drift
 
@@ -156,7 +156,8 @@ Read from the tree on 2026-12-24. Each row is a place where a document and the c
 
 - **Bolt 006's test report was rewritten on 2026-12-24.** It used to say the bolt was `planned`, that no stage had started, and that `crm.spec.ts` and `hr.spec.ts` stubbed the API through `e2e/tests/answer.ts`. Commit `f0733df` deleted all three files and no `page.route` remains anywhere in `e2e/` or `src/web`. The report now records what is on disk.
 - **Bolt 006's implement stage has no checkpoint.** `f0733df` changed 74 files — 64 under `src/web/`, 10 under `e2e/` — and **zero under `memory-bank/`**, so `bolt.md` recorded no stage. The stage entry and the construction-log line were transcribed from the commit afterwards.
-- **The OpenAPI document is behind the routes.** `Endpoints/AuthEndpoints.cs` maps `POST /auth/logout` and `GET /auth/me`; `docs/api/openapi.yaml` carries ten paths and neither of them. `aidlc-docs/construction/qa/test-plan.md` records that `the_committed_document_matches_the_generated_one` has never run, so the drift is unproven either way — but the two routes are absent from the committed file.
+- **The OpenAPI document carries both ADR 0026 routes.** `docs/api/openapi.yaml` reads 798 lines and 12 paths, and is committed at `HEAD`. `aidlc-docs/construction/qa/test-plan.md` records that `the_committed_document_matches_the_generated_one` has never run, so whether the committed document matches what the generator produces is unproven.
+- **The whole `target` surface is untracked, and `app.routes.ts` imports it.** `.gitignore:48` ignores any directory named `target/` — a build-output rule — so `src/web/src/app/features/target/` is ignored with all five of its files: `target.component.ts`, `.html`, `.css`, `.spec.ts` and `target-contracts.ts`. `src/web/src/app/app.routes.ts:80` lazy-loads `./features/target/target.component`. **A clean checkout of this repository cannot build the front end, and bolt 006's four target-view Karma tests are not in git.** The surface and its spec are on disk and were committed by nobody. Fixing it means a `.gitignore` change, which is a human call; it is not made here.
 - **The design names four browser specs that do not exist.** `memory-bank/bolts/006-web-and-e2e/ddd-02-technical-design.md` lists `bangla.spec.ts`, `roster.spec.ts`, `attendance.spec.ts` and `target.spec.ts`; none was written. The design now says so.
 - **Some source comments call answered rows open.** `shared/submission.ts` (GR-052), `shared/pipes/taka.pipe.ts` (GR-058) and `shared/labels.ts`, `state-error.component.ts`, `state-not-found.component.ts` (GR-070) still say PENDING. All three rows are answered.
 
@@ -168,16 +169,12 @@ Checked on disk 2026-12-24.
 
 | Path | Required by |
 |---|---|
-| `aidlc-docs/construction/qa/` exploratory testing | §Test item 9 |
-| `aidlc-docs/construction/qa/` role-based access testing | §Test item 9 |
-| `aidlc-docs/construction/qa/bugs.md` — **named by `test-plan.md` and `test-cases.md`, absent on disk** | §Test item 9 |
 | `aidlc-docs/construction/qa/qa-signoff.md` — named by `test-cases.md`, absent | §Test item 9 |
-| `aidlc-docs/construction/qa/uat.md` | §Test item 10 |
 | `aidlc-docs/*.xlsx` | §Plan before code item 2 — **not required**: GR-084 ruled the documents are read flat as `.md` |
 | `aidlc-docs/a2-answers.md` | the human's answer record — **no agent may create it** |
 | `src/api` entity, configuration and migration for `customer_notes` | ADR 0015 — ruled, not built |
 | `e2e/tests/` specs for the roster, attendance, target and Bangla surfaces | bolt 006's own `ddd-02-technical-design.md` — proposed, never written |
-| `/auth/logout` and `/auth/me` in `docs/api/openapi.yaml` | `instructions.md` §Build item 10 — the document must match every endpoint the code has |
+| `src/web/src/app/features/target/` in git | the target surface exists on disk and is ignored by `.gitignore:48`; `app.routes.ts:80` imports it |
 
 ---
 
@@ -260,9 +257,10 @@ Transcribed from `instructions.md` and `AGENTS.md`. Not negotiable by any agent.
 
 - **Repo:** `TareqHaider93/Sutoli_Tees` — https://github.com/TareqHaider93/Sutoli_Tees — **public**, owner `TareqHaider93`.
 - **Branch:** `feature/04-integration`. `main` is the default branch.
-- **HEAD:** `8d1b5d2 docs: record the human approval of the plan and design`.
-- **Tracked:** 477 files. `_bmad/` is not among them, by GR-082.
-- **Uncommitted at the time of writing:** `README.md`, `docs/adr/0026-sign-out-and-the-signed-in-identity.md`, `docs/api/bruno/Auth/sign-out.bru`, `docs/api/bruno/Auth/who-am-i.bru` and `src/tests/SutoliTees.Api.Tests/SigningOutAndReadingTheCallerTests.cs` (untracked); `AGENTS.md`, `aidlc-docs/construction/qa/test-plan.md`, `docs/adr/0011`, `docs/adr/0023`, `docs/adr/README.md`, `docs/api/bruno/Auth/folder.bru`, `docs/api/bruno/collection.bru`, `docs/getting-started.md`, `docs/guard-rails.md`, `docs/run-full-flow.md`, `docs/system-design.md`, `e2e/playwright.config.ts`, `e2e/tests/sign-in.spec.ts`, `memory-bank/standards/decision-index.md`, `presentation/sutoli-tees-presentation.md`, `scripts/guard-scope.mjs`, `scripts/stack.mjs`, `src/api/SutoliTees/Endpoints/AuthEndpoints.cs`, `src/api/SutoliTees/Program.cs`, the `src/web/src/app` shell and `core/` files, and the memory-bank bolt, unit-brief and construction-log files this pass corrected (modified).
+- **HEAD:** `f493a93 feat: sign out ui & integration added`.
+- **Tracked:** 482 files at `HEAD`. `_bmad/` is not among them, by GR-082.
+- **Uncommitted at the time of writing:** the QA documents written since `f493a93` — `aidlc-docs/construction/qa/exploratory-and-role-based-access.md`, `uat.md` and `bugs.md` — and `docs/backend-map.md`. `README.md`, `docs/adr/0026-sign-out-and-the-signed-in-identity.md`, `docs/api/bruno/Auth/sign-out.bru` and `who-am-i.bru`, `docs/api/openapi.yaml` and `SigningOutAndReadingTheCallerTests.cs` were committed by `f493a93`.
+- **Ignored and not staged:** `src/web/src/app/features/target/` — see "Drift".
 
 ## Work distribution
 

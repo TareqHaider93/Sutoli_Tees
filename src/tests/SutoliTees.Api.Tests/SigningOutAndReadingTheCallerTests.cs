@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using SutoliTees.Auth;
+using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Data;
 using SutoliTees.Domain.Employees;

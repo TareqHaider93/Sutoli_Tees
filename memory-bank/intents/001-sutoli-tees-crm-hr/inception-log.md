@@ -98,7 +98,7 @@ Nothing below has been run. Each needs the human to trigger it.
 | `make test` | Both test projects, coverage per part |
 | `make lint` | The gate the pre-commit hook runs |
 | `make sonar` | Starts the SonarQube container and analyses |
-| `make openapi` | Regenerates the committed `docs/api/openapi.yaml`. The file is tracked at 770 lines and 10 paths; it predates ADR 0026, so it carries neither `/auth/logout` nor `/auth/me` |
+| `make openapi` | Regenerates the committed `docs/api/openapi.yaml`. The tracked file reads 798 lines and 12 paths and carries both ADR 0026 routes |
 
 ## Next
 
