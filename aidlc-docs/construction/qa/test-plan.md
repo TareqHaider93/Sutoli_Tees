@@ -3,7 +3,7 @@
 **Project:** project-2, Sutoli Tees (HR and CRM module)
 **Written:** 2026-12-24
 **Written from:** `project-2-sutoli-tees.md`, `instructions.md` §Test and §Code and Git, `aidlc-docs/qa-checkpoints.md`,
-`aidlc-docs/stories/001…024`, `docs/adr/0001…0025`, `docs/getting-started.md`, `docs/run-full-flow.md`,
+`aidlc-docs/stories/001…024`, `docs/adr/0001…0026`, `docs/getting-started.md`, `docs/run-full-flow.md`,
 `docs/work-distribution.md`, and the source under `src/api`, `src/tests`, `src/web` and `e2e`.
 **Document status:** written before any execution. Nothing in this repository has been built, run, linted or tested,
 so this plan states what must be run; it does not report a result.
@@ -19,7 +19,7 @@ so this plan states what must be run; it does not report a result.
 | The twelve requirements | Requirements 1 to 12 of the brief, through the 24 stories | `project-2-sutoli-tees.md` |
 | The 141 acceptance criteria | One checkpoint each, QA-01 to QA-141 | `aidlc-docs/qa-checkpoints.md` §2 |
 | The ten business endpoints | `POST /leads`, `GET /leads`, `PATCH /leads/{id}/stage`, `POST /leave-requests`, `POST /leave-requests/{id}/approve`, `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /roster`, `POST /roster-entries`, `GET /targets/me`, `GET /reports/leads` | ADR 0013, ADR 0021 GR-066, ADR 0025 |
-| The two infrastructure routes | `GET /health`, `POST /auth/login` | ADR 0021 GR-066, ADR 0023 GR-089 |
+| The four routes the brief does not name | `GET /health`, `POST /auth/login` and `POST /auth/logout` are anonymous infrastructure; `GET /auth/me` carries the `all_roles` policy and answers the caller's own identity | ADR 0021 GR-066, ADR 0023 GR-089, ADR 0026 |
 | The per-minute job | The three idempotent duties: move a due lead, close a missed check-out at shift end, notice a missed follow-up once per lead-date pair | ADR 0006, ADR 0016 GR-033, ADR 0020 GR-067, ADR 0022 GR-008/GR-009 |
 | The assignment engine | Eligibility, the 100-piece seniority gate, fewest open leads, the tie-break, the waiting lead, the release at check-in, the reassignment | ADR 0005, ADR 0017, ADR 0010 |
 | The four roles | owner, sales manager, salesperson, operator — each against every route | ADR 0013, ADR 0012, ADR 0018 |
@@ -36,7 +36,7 @@ so this plan states what must be run; it does not report a result.
 | A separate customer screen | ADR 0021 GR-065: a customer's history is read from the lead screens |
 | A notification read path | ADR 0021 GR-066 and ADR 0025: no notification route exists; the table is written and the read path is a waiting item |
 | Confirmed orders | ADR 0024 GR-059: the concept does not exist; the target counts won leads |
-| A sign-out route | ADR 0023: `POST /auth/logout` is not added; an absent cookie is no credential |
+| Revoking a token server-side on sign-out | ADR 0026: `POST /auth/logout` clears the cookie, and the stateless JWT stays valid until its 60 minutes run out |
 | An owner override | ADR 0018 GR-019: no override endpoint and no override rule exist |
 | Refusing or cancelling leave through the API | ADR 0018 GR-018: four states are stored and only `approve` has a route |
 | Attendance correction after the fact | ADR 0018 GR-034: no endpoint exists and none is added |
@@ -44,7 +44,8 @@ so this plan states what must be run; it does not report a result.
 ### 1.3 Paths the ruled surface does not have
 
 These are inside the scope of the criteria but have no server path to call, because ADR 0021 GR-066 closes the route
-list to the ten endpoints plus `GET /health`. Each is recorded as a finding, not as a pass.
+list to the ten endpoints plus `GET /health`; ADR 0026 adds `POST /auth/logout` and `GET /auth/me` and no other route.
+Each is recorded as a finding, not as a pass.
 
 | Criterion | What it needs | What exists |
 |---|---|---|
@@ -114,6 +115,7 @@ claimed (`docs/getting-started.md` §5.2; `docs/work-distribution.md` §7).
 | A submission duplicates something already stored | 409 | ADR 0018 GR-052 |
 | The input is bad | 422, naming the fields | ADR 0018, `instructions.md` §Build item 8 |
 | A SQL Server deadlock (error 1205) on the assignment path | 409, nothing written | ADR 0010 |
+| A sign-out, whether or not anyone was signed in | 204, no body; the cookie is deleted with the flags it was set with | ADR 0026 |
 
 The order of checks on a business route is caller identity, then the role check, then the lookup, then the input
 (`src/api/SutoliTees/Endpoints/LeadEndpoints.cs`), so a bad input value cannot reveal whether a record exists.
@@ -127,7 +129,7 @@ The order of checks on a business route is caller identity, then the role check,
 | Layer | Location | Committed files | Runner |
 |---|---|---|---|
 | Unit | `src/tests/SutoliTees.Tests` | 17 test files | xUnit |
-| API | `src/tests/SutoliTees.Api.Tests` | 25 test classes in 32 files, including the two fixtures | xUnit |
+| API | `src/tests/SutoliTees.Api.Tests` | 26 test classes in 33 files, including the two fixtures; `SigningOutAndReadingTheCallerTests` is on disk and not yet committed | xUnit |
 | Front end | `src/web/src/app` | 14 `*.spec.ts` files | Karma + Jasmine |
 | Browser | `e2e/tests` | 5 specs: `smoke`, `sign-in`, `lead-list`, `lead-detail`, `lead-editor` | Playwright 1.66.1 |
 
@@ -161,6 +163,7 @@ Found while writing this plan; each is evidenced in the tree.
 | 18 of the 141 criteria are named by no test file | No `ACn.m` reference in `src/tests`, `e2e` or `src/web/src` for AC3.3, AC8.5, AC9.5, AC12.6, AC17.7, AC19.1, AC19.2, AC19.3, AC19.4, AC19.5, AC19.6, AC20.7, AC21.1, AC21.6, AC21.8, AC22.4, AC24.4, AC24.5 |
 | Nine API-typed checkpoints have no endpoint to call | QA-01, QA-02, QA-03, QA-04, QA-05, QA-13, QA-15, QA-44, QA-45 — ADR 0021 GR-066 closes the route list |
 | The e2e test named for QA-05 pages `GET /leads`, not employees | `e2e/tests/lead-list.spec.ts` |
+| The committed OpenAPI document does not describe the two routes ADR 0026 added | `docs/api/openapi.yaml` carries 12 paths and 13 operations; `AuthEndpoints.cs` maps `POST /auth/logout` and `GET /auth/me`, so the code maps 15 routes |
 
 ---
 
@@ -190,9 +193,16 @@ Seeded accounts are listed in `docs/run-full-flow.md` §3; one password is share
 
 Testing may begin only when every line below is true. A line that is false is a blocker, not a waiver.
 
-1. `docs/api/openapi.yaml` exists and is committed. Without it `OpenApiDocumentTests` throws `FileNotFoundException`
-   and `make test-api` and `make test` fail on `the_committed_document_matches_the_generated_one`
-   (`docs/getting-started.md` §3, blocker 0.11).
+1. `docs/api/openapi.yaml` exists, is committed and matches the routes. It exists and is tracked, and it carries 12
+   paths and 13 operations. **It does not match the code**: `AuthEndpoints.cs` maps `POST /auth/logout` and
+   `GET /auth/me` (ADR 0026) and the document describes neither, so the code maps 15 routes and the document 13
+   operations. The drift test `the_committed_document_matches_the_generated_one` compares `paths`
+   (`src/tests/SutoliTees.Api.Tests/OpenApiDocumentTests.cs:63`) and has never been run, so the drift is expected and
+   unproven; `make openapi` regenerates the file from the running application. Without the file
+   `OpenApiDocumentTests.CommittedDocumentPath()` throws `FileNotFoundException`
+   (`src/tests/SutoliTees.Api.Tests/OpenApiDocumentTests.cs:23`).
+   `docs/getting-started.md` §3 blocker 0.11 and `docs/run-full-flow.md` §1 and §9 item 1 still say the file is absent;
+   that statement is stale and is logged as BUG-001 in `bugs.md`.
 2. `make install` has built every image and activated the pre-commit hook.
 3. The stack is up and `GET /health` answers `"status":"ok"`, which happens after the migrations and the seed land.
 4. The seed was applied inside a running shift when a case needs an eligible salesperson.
@@ -241,7 +251,7 @@ no coverage run and no docker command has been performed in this repository. Fou
 Therefore:
 
 - Every result field in `test-cases.md`, `exploratory-and-role-based-access.md` and `uat.md` reads
-  **Not run, 2026-12-24: nothing in this repository has been built, run, linted or tested.**
+  **Not run, 2026-12-24 — nothing in this repository has been built, run, linted or tested.**
 - No coverage percentage, no defect count, no pass count and no sign-off appears anywhere in these six files.
 - `qa-signoff.md` records the release as **not signed off**.
 
@@ -254,7 +264,7 @@ wrote it, so even the environment's prerequisites were unverified there.
 
 | # | Blocker or risk | Effect | Owner |
 |---|---|---|---|
-| 1 | `docs/api/openapi.yaml` is missing | `make test` and `make test-api` fail before any business test runs | Tareq, with authorisation (`docs/work-distribution.md` §2a) |
+| 1 | `docs/api/openapi.yaml` does not describe `POST /auth/logout` or `GET /auth/me` | The code maps 15 routes and the committed document 13 operations, so the drift test `the_committed_document_matches_the_generated_one` is expected to fail until `make openapi` runs. `docs/getting-started.md` §3 blocker 0.11 and `docs/run-full-flow.md` §1 and §9 item 1 still name the file as missing (BUG-001, BUG-002) | Tareq, with authorisation (`docs/work-distribution.md` §2a) |
 | 2 | Story 019's lock tests do not exist | The brief's key check has no evidence; `SqlServerApiFactory` has no consumer | Tareq (E04, the assignment engine) |
 | 3 | 18 criteria are named by no test file | Those criteria are unproven | The story owners in `docs/work-distribution.md` §1 |
 | 4 | Nine API-typed checkpoints have no endpoint | They can only be proven at repository or domain level, which is not what §Test item 3 asks for | A human ruling; the route list is closed by ADR 0021 GR-066 |

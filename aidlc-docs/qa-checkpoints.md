@@ -3,7 +3,7 @@
 BMAD agent: PO
 
 **Project:** project-2, Sutoli Tees (HR and CRM module)
-**Document status:** draft for human review. No human decision record exists for this project (`aidlc-docs/a2-answers.md` is absent), so no test asserts a value the brief and `instructions.md` do not state. Where a checkpoint would need one, it names its open question and cannot be written until a human rules.
+**Document status:** draft for human review. Human rulings were given on 2026-12-22 and 2026-12-23 and are held in `docs/adr/0008` … `docs/adr/0025`, so most checkpoints that named an open question when this document was written can now be written; §9 lists which ones still cannot. `aidlc-docs/a2-answers.md` does not exist and is not created here.
 **Written from:** `project-2-sutoli-tees.md`, `instructions.md`, `aidlc-docs/brd.md`, `aidlc-docs/srs.md`, `aidlc-docs/personas.md`, `aidlc-docs/prd.md`, `aidlc-docs/epics.md`, `aidlc-docs/stories/001…024`.
 
 ---
@@ -578,7 +578,9 @@ That scenario is the acceptance demonstration for stories 015, 016, 018 and 021 
 
 ## 9. What blocks the most checkpoints
 
-Grouped so a human can see what a single ruling unblocks. Each line names the checkpoints that cannot be written until it is answered.
+Grouped so a human can see what a single ruling unblocks. Each line names the checkpoints that could not be written until that question was answered.
+
+**Written 2026-12-22; every row below was answered on 2026-12-22 or 2026-12-23** except **SRS OQ-06**, which is answered in part — the lockout duration, the hashing algorithm and the token lifetime are still open (GR-010). The table is kept as the record of what each ruling unblocked; read it with `aidlc-docs/gap-register.md`, which carries the ruling and its date.
 
 | Open question | Blocks | Checkpoints |
 |---|---|---|
@@ -616,7 +618,7 @@ Grouped so a human can see what a single ruling unblocks. Each line names the ch
 | **SRS OQ-35** — whether the ten named endpoints are the complete API | Customer endpoints | QA-13 |
 | **SRS OQ-01, OQ-02, OQ-03, OQ-04** — stack, database, front end, layout | Coverage measurement, UI tool | §6 |
 
-**The largest single blocker is not a question — it is the absence of a decision record.** `aidlc-docs/a2-answers.md` does not exist. Until a human answers, these checkpoints are obligations with unwritten bodies.
+**This section was written when no ruling existed.** The rulings of 2026-12-22 and 2026-12-23 closed every row above except the remainder of SRS OQ-06, so the checkpoints named here can now be written against a ruled value. `aidlc-docs/a2-answers.md` still does not exist and no agent may create it; the rulings live in `docs/adr/0008` … `docs/adr/0025` and in `aidlc-docs/gap-register.md`.
 
 ---
 

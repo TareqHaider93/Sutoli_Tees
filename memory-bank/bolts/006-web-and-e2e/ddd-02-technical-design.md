@@ -412,13 +412,22 @@ Each role that a scenario needs signs in **through the sign-in screen**, not by 
 
 ### Spec structure and scenarios traced to QA-01…QA-141
 
-Specs live in `e2e/` (proposed files; the committed stubs `crm.spec.ts`, `hr.spec.ts` that stub the
-API with `page.route(...)` through `e2e/tests/answer.ts` — `ddd-03-test-report.md` — are replaced by
-specs that drive the live endpoints; `smoke.spec.ts` stays for the served front end and `/health`).
+Specs live in `e2e/`. **Corrected 2026-12-24:** this paragraph used to say the committed stubs
+`crm.spec.ts` and `hr.spec.ts` stubbed the API with `page.route(...)` through
+`e2e/tests/answer.ts`. Commit `f0733df` deleted all three files and replaced them with specs that
+drive the live endpoints; no `page.route` stubbing remains anywhere in `e2e/`. What is on disk is
+`sign-in.spec.ts`, `lead-list.spec.ts`, `lead-editor.spec.ts`, `lead-detail.spec.ts` and
+`smoke.spec.ts`, with `e2e/support/screen.ts` and `e2e/support/sign-in.ts`. `smoke.spec.ts` still
+covers the served front end and `/health`.
 Each test is **named after the checkpoint it proves** (`instructions.md` §Test item 1). The five
 `UI`-typed checkpoints are QA-14, QA-91, QA-98, QA-137, QA-139; every other row is an API/unit/manual
 checkpoint re-driven as a screen scenario — the checkpoint's type is transcribed, not changed
 (`qa-checkpoints.md` §5).
+
+**The table below is the design's proposal, not the tree.** Four of its rows were never written:
+`bangla.spec.ts`, `roster.spec.ts`, `attendance.spec.ts` and `target.spec.ts` do not exist, so the
+Bangla round-trip, the roster view, the check-in and check-out surface and the target view have no
+browser spec. **None of the specs has been run.**
 
 | Spec (proposed) | Scenario | QA checkpoint(s) (name verbatim) | Surface |
 |---|---|---|---|

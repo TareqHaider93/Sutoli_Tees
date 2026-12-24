@@ -3,7 +3,7 @@
 BMAD agent: PM
 
 **Project:** project-2, Sutoli Tees (HR and CRM module)
-**Document status:** draft for human review. No human decision record exists for this project (`aidlc-docs/a2-answers.md` is absent), so every value the brief and `instructions.md` do not state is left as a named open question and is not filled in here.
+**Document status:** draft for human review. Human rulings were given on 2026-12-22 and 2026-12-23 and are held in `docs/adr/0008` … `docs/adr/0025`; the `Blocked:` markers below cite the register that records them. `aidlc-docs/a2-answers.md` does not exist and is not created here. The seven OKR target bands in §8 remain unset — GR-088 is open.
 **Written from:** `project-2-sutoli-tees.md` (the brief), `instructions.md` (the module ruleset), `aidlc-docs/brd.md` (BR-1…BR-12, MR-1…MR-7), `aidlc-docs/srs.md` (SRS-001…SRS-109), `aidlc-docs/personas.md`, `docs/adr/0001…0009` and `aidlc-docs/inception/application-design/`.
 
 ---
@@ -230,8 +230,9 @@ says "won revenue" and is the only sentence describing what a target is compared
 names no orders table and no order endpoint among its ten tables and ten endpoints; and §Not in this project excludes
 point of sale, stock, online shop, accounting and commissions — the machinery a confirmed order implies.
 
-**Still open after this ruling:** which month a lead is counted in (GR-029 / GR-030), and what a lead's money amount is
-(OQ-18). The choice settles *what* the target counts, not *when* or *how much*.
+**Still open after this ruling, as written on 2026-12-22:** which month a lead is counted in (GR-029 / GR-030), and what
+a lead's money amount is (OQ-18). The choice settles *what* the target counts, not *when* or *how much*. Both were ruled
+on 2026-12-23 — `docs/adr/0019-money-targets-and-reports.md` — so the two are no longer open.
 
 ## 8. Objectives and key results
 
@@ -297,9 +298,9 @@ part; the migrations, seed data and the per-minute worker live inside `src/api`;
 **This PRD is unaffected.** The business documents in `aidlc-docs/` are read there by the checker regardless of the
 layout.
 
-### 10.3 Everything else still open
+### 10.3 The three source registers — answered 2026-12-22 and 2026-12-23
 
-`aidlc-docs/brd.md` §7 holds OQ-1…OQ-44, `aidlc-docs/srs.md` §12 holds OQ-01…OQ-41, and `aidlc-docs/personas.md` §9 holds OQ-45…OQ-52. **Every answer cell is blank, because no human has answered any question on this project.** This PRD fills none of them. Where a criterion in a story or a QA checkpoint needs one of those values, it is marked `Blocked: OQ-nn` and names what it waits on.
+`aidlc-docs/brd.md` §7 holds OQ-1…OQ-44, `aidlc-docs/srs.md` §12 holds OQ-01…OQ-41, and `aidlc-docs/personas.md` §9 holds OQ-45…OQ-52. **Written 2026-12-22, when every answer cell was blank.** The rulings of 2026-12-22 and 2026-12-23 answered 43 of the 44 BRD rows, all 41 SRS rows (OQ-06 in part) and all 8 personas rows; each Answer cell names the ruling and its date, and `aidlc-docs/gap-register.md` is the authority behind them. BRD OQ-41 — the submission deadline and the results date, GR-080 — is the one row still open, and this PRD does not fill it. A `Blocked: OQ-nn` marker in a story or a QA checkpoint records what that criterion was waiting on when it was written; **no agent resolves a marker** — a human lifts it once the ruling is in the story.
 
 ## 11. Traceability
 

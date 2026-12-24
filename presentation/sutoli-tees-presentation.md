@@ -345,7 +345,7 @@ endpoint files, `src/web/nginx.conf`, `docker-compose.yml` and the ADRs.
 
 ## Slide 11 — Architecture: back end
 
-**One composition root, 13 mapped routes, four named policies.** (`src/api/SutoliTees/Program.cs`)
+**One composition root, 15 mapped routes, four named policies.** (`src/api/SutoliTees/Program.cs`)
 
 | Route | Policy (ADR 0013) |
 |---|---|
@@ -353,7 +353,8 @@ endpoint files, `src/web/nginx.conf`, `docker-compose.yml` and the ADRs.
 | `POST /leave-requests`, `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /roster` | all four roles |
 | `POST /leave-requests/{id}/approve`, `POST /roster-entries`, `GET /reports/leads` | owner · sales manager |
 | `GET /targets/me` | sales manager · salesperson |
-| `GET /health`, `POST /auth/login` | anonymous — infrastructure |
+| `GET /auth/me` | all four roles (ADR 0026) |
+| `GET /health`, `POST /auth/login`, `POST /auth/logout` | anonymous — infrastructure |
 
 - **Sign-in is connected** (ADR 0014 supersedes ADR 0011). `POST /auth/login` checks the password through ASP.NET Core
   Identity, issues a JWT and sets it in an HttpOnly, `SameSite=Strict` cookie; the bearer handler reads that cookie.
@@ -406,12 +407,13 @@ endpoint files, `src/web/nginx.conf`, `docker-compose.yml` and the ADRs.
 
 - **The six surfaces** come from `aidlc-docs/inception/application-design/use-cases.md`; the report is a component
   inside the lead list, not a route of its own.
-- **One HTTP seam.** `ApiClient` holds the ten paths plus `/health` and `/auth/login`; every call sets
+- **One HTTP seam.** `ApiClient` holds the ten paths plus `/health`, `/auth/login`, `/auth/logout` and `/auth/me`; every call sets
   `withCredentials: true` and sends no `Authorization` header.
 - **Visibility is data, not logic.** `core/visibility.ts` holds ADR 0013's role-to-surface matrix; `surfaceGuard`
   sends a denied surface to the not-found screen. It is visibility only — the server checks every route.
-- **A 401 from any call except `/auth/login` navigates to sign-in** (`sign-in-on-401.interceptor.ts`).
-- **No sign-out screen, no `/me` route, no storage.** The role lives in an in-memory signal; a reload forgets it.
+- **A 401 from any call except `/auth/login` and `/auth/me` navigates to sign-in** (`sign-in-on-401.interceptor.ts`).
+- **No storage, no token.** The role lives in an in-memory signal. A reload forgets it, so the shell asks `GET /auth/me`
+  who the cookie names and the header shows `name, role` beside **Sign out** (ADR 0026).
 
 > Speaker: The 404-not-403 point is worth ten seconds. The screen cannot leak what the server refused to confirm.
 
@@ -559,15 +561,15 @@ answered in part.
 | 3 | Four roles, spelled as the brief spells them | `admin`, `supervisor`, `staff`, `viewer`, `editor`, `sales`, and `manager` — the brief says **sales manager** |
 | 4 | Five lead stages | a sixth stage or a synonym |
 | 5 | Dhaka time, UTC stored | `DateTime.Now`, `DateTimeOffset.Now`, any zone but `Asia/Dhaka` |
-| 6 | Sign-in connected, every business route checked | a business route with no `.RequireAuthorization()`; only `/health` and `/auth/login` are open |
+| 6 | Sign-in connected, every business route checked | a business route with no `.RequireAuthorization()`; only `/health`, `/auth/login` and `/auth/logout` are open |
 | 7 | Never switch a rule off | `#pragma warning disable`, `<NoWarn>`, `eslint-disable`, `@ts-ignore`, `sonar.exclusions` — each only in the file type its tool reads |
 | 8 | A gap row closes only with a ruling and a date | a new `GR-nnn` no section defines, and an `answered` row with no `YYYY-MM-DD` |
 
 **It runs three places:** step 0 of the pre-commit hook, `make guard`, and the `scope` job of CI that gates `api` and
 `web`.
 
-**`--selftest` runs first, in CI, every time.** The script prints **21 cases** — 15 drift-beside-the-legal-line pairs,
-2 that prove rule 7's file gate in both directions, and 4 that prove rule 6 after ADR 0014. Each case must still refuse
+**`--selftest` runs first, in CI, every time.** The script prints **26 cases** — 17 drift-beside-the-legal-line pairs,
+2 that prove rule 7's file gate in both directions, and 7 that prove rule 6 after ADR 0014 and ADR 0026. Each case must still refuse
 drift *and* still accept the legal line.
 
 > Speaker: The strongest line here: *a guard that has stopped firing is worse than no guard.* The self-test's first run
@@ -620,9 +622,10 @@ lead list and the report are owner and sales manager surfaces only.
 | 8 | **The report** inside the lead list | "Month" | Won, open and lost per salesperson, and "How fast each lead was first contacted" — "Not contacted yet" for a lead still new. |
 | 9 | **My monthly target** `/app/target` | sign in as `karim@example.com` | "Won revenue" against "Target" in taka, with "N% of the target reached". The owner has no target, so this screen is a salesperson's. |
 
-**What the demo cannot show, honestly:** no leave screen, no notice screen, no sign-out, no customer screen, and no
-edit of an existing lead's fields — those routes do not exist (ADR 0021 GR-066; ADR 0025). A reload forgets the role,
-so re-sign-in is needed before the target screen.
+**What the demo cannot show, honestly:** no leave screen, no notice screen, no customer screen, and no
+edit of an existing lead's fields — those routes do not exist (ADR 0021 GR-066; ADR 0025). A reload keeps the caller
+signed in — the shell re-reads `GET /auth/me` — but the target screen belongs to the sales manager and the salesperson,
+so sign out and sign in as `karim@example.com`.
 
 > Speaker: Minhaz drives, Rakibul narrates the API calls. Do not narrate the code. Narrate the rule. If the stack was
 > started outside a shift, step 4's lead waits instead of being assigned — say so rather than restarting.
@@ -737,7 +740,7 @@ quantity and deadline checks removed, two failed. Then the files were restored a
 | Rule | How it is met |
 |---|---|
 | Passwords stored hashed | ASP.NET Core Identity; minimum 10 characters, upper, lower, digit, non-alphanumeric; unique email; lockout after 5 failed attempts |
-| Every route checked on the server | `UseAuthentication()` and `UseAuthorization()` in the pipeline; `.RequireAuthorization(...)` on every business route. Only `/health` and `/auth/login` are open. Guard rule 6 refuses a route without one. |
+| Every route checked on the server | `UseAuthentication()` and `UseAuthorization()` in the pipeline; `.RequireAuthorization(...)` on every business route. Only `/health`, `/auth/login` and `/auth/logout` are open. Guard rule 6 refuses a route without one. |
 | Each role allowed only its own actions | ADR 0013's 40-cell matrix. 22 cells come from the personas and the use-case tables; **18 were put to a human as separate use cases and all 18 were approved.** |
 | No token in JavaScript | The JWT rides in an HttpOnly, `SameSite=Strict` cookie; `Secure` on the deployed host where nginx terminates TLS. No `Authorization` header path is added. |
 | Out-of-scope record | 404, indistinguishable in status and body from a record that does not exist |
@@ -935,17 +938,19 @@ origin behind nginx, the browser attaches the cookie automatically and there is 
 JavaScript can read, a cross-site script can steal — an HttpOnly cookie cannot be read at all. `Secure` is set on the
 deployed host where nginx terminates TLS, and off for local HTTP runs.
 
-**Q21. Why is the session in memory only, with no storage and no `/me` route?**
-Because there is no token to store and no route to ask. The cookie is unreadable from JavaScript, `localStorage` and
-`sessionStorage` were rejected, and no `/me` route may be added — guard rule 2 refuses a route the brief does not name.
-So `SessionService` holds a signal with the employee's id, name and role, purely so the visibility guard can hide a
-surface the role may not open. **The server stays the authority on every call.** A reload forgets the role, the guard
-opens for a null role, and the next call answers 401 — the interceptor sends the person to sign-in.
+**Q21. Why is the session in memory only, with no storage?**
+Because there is no token to store. The cookie is unreadable from JavaScript, and `localStorage` and `sessionStorage`
+were rejected. So `SessionService` holds a signal with the employee's id, name and role, purely so the visibility guard
+can hide a surface the role may not open. **The server stays the authority on every call.** A reload forgets the role,
+so the shell asks `GET /auth/me` who the cookie names (ADR 0026); a 401 there is the ordinary signed-out state and does
+not redirect.
 
-**Q22. Why is there no sign-out?**
-`POST /auth/logout` is not one of the ten endpoints and is not added; signing out clears the cookie by expiry and the
-server treats an absent cookie as no credential. No screen offers sign-out yet — the wording is PENDING GR-070. That is
-a gap, not a design.
+**Q22. How does sign-out work?**
+`POST /auth/logout` — added by ADR 0026, admitted by guard rule 2 at its source with a self-test case. The server
+clears the cookie with the flags it was set with, because an HttpOnly cookie cannot be deleted from JavaScript, and it
+answers 204 whether or not anyone was signed in. The header shows `name, role` and a **Sign out** button. The JWT is
+stateless, so sign-out clears the cookie and does not revoke a copy of the token — it stays valid until its 60 minutes
+run out.
 
 **Q23. What does a wrong password look like?**
 The same 401 body as an unknown email. The sign-in screen shows one message for both, never "unknown email". A locked
@@ -1081,7 +1086,7 @@ row or an error. ADR 0016 GR-033, ADR 0020.
 
 **Q46. What did you deliberately not build?**
 No customer screen, no employee endpoint, no notification endpoint, no owner override, no refuse or cancel leave route,
-no sign-out route, no mobile app, no orders table. Each is either a route the brief does not name — which guard rule 2
+no mobile app, no orders table. Each is either a route the brief does not name — which guard rule 2
 refuses — or scope the brief puts out of scope. The brief's §Not in this project list is unchanged: hiring, performance
 reviews, payroll, printing work, point of sale, stock, online shop, accounting and commissions.
 

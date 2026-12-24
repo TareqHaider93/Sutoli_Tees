@@ -17,7 +17,7 @@ last_updated: '2026-12-23T20:42:53Z'
 
 | Date | Action | Change | Reason | Approved |
 |---|---|---|---|---|
-| 2026-12-22 | Plan recorded | No bolt was split, appended, reordered or rescoped | Construction has not started — the unit is at `stories-defined` and every bolt is `planned` | — |
+| 2026-12-22 | Plan recorded | No bolt was split, appended, reordered or rescoped | The plan is the inception decomposition and no evidence has contradicted it | — |
 
 ## Current Bolt Structure
 
@@ -63,9 +63,15 @@ last_updated: '2026-12-23T20:42:53Z'
 
 ## Notes
 
-- **Criteria still blocked** — SRS OQ-30 (AC1.5), BRD OQ-37 (AC3.2). AC2.1, AC2.2 and AC2.4 are
-  closed by ADR 0014, ADR 0013 and ADR 0023; AC4.3 and AC4.5 by ADR 0012. GR-010's remaining parts
-  (lockout duration, hashing algorithm, token lifetime) stay open.
+- **Every question behind this unit's criteria is answered; the `Blocked:` markers stay.** SRS OQ-30
+  (AC1.5, page size — default 20, maximum 100, clamped) and BRD OQ-37 (AC3.2, a customer's history —
+  every lead naming that customer plus a contact log in `customer_notes`) were both ruled on
+  2026-12-23. AC2.1, AC2.2 and AC2.4 are closed by ADR 0014, ADR 0013 and ADR 0023; AC4.3 and AC4.5
+  by ADR 0012. **Only a human lifts a `Blocked:` marker**, so the two markers on AC1.5 and AC3.2 are
+  still in the story files. GR-010's remaining parts (lockout duration, hashing algorithm, token
+  lifetime) stay open.
+- **AC3.2's table is ruled but not built.** ADR 0015 named `customer_notes` as the eleventh table;
+  no entity, configuration or migration exists for it.
 - **Sign-in is connected by ADR 0014**, superseding ADR 0011: `POST /auth/login` (ADR 0023) sets
   the JWT in an HttpOnly, SameSite=Strict cookie; every business route carries a check from
   ADR 0013's matrix; 401, 403 and 404 follow ADR 0018.

@@ -8,7 +8,7 @@ stories: []
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T14:07:00Z'
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: model
     completed: '2026-12-23T14:07:00Z'
@@ -19,6 +19,9 @@ stages_completed:
   - name: adr
     completed: '2026-12-23T14:30:00Z'
     artifact: none
+  - name: implement
+    completed: '2026-12-24T04:16:03Z'
+    artifact: src/web/ + e2e/
 requires_bolts:
   - 001-access-and-reference
   - 002-leads-and-lifecycle
@@ -72,8 +75,13 @@ through printing — and the browser tests, in both the `chromium` and the `phon
 - [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the browser-role source cites bolt 001's login design (agent design decision, checkpoint-reviewed, not a human ruling) → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Next (stage 4 of 5) → src/web/ + e2e/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **4. implement**: Complete (pass 1) → src/web/ + e2e/ — landed in commit `f0733df`
+  (2026-12-24T10:16:03+06:00, 74 files, +2425 / −614, 64 under `src/web/` and 10 under `e2e/`).
+  **No stage checkpoint was recorded for it**: the commit touched zero `memory-bank/` files, so this
+  line and the `stages_completed` entry are transcribed from the commit, not from a checkpoint.
+- [ ] **5. test**: Next (stage 5 of 5) → ddd-03-test-report.md — the five browser specs are written
+  and committed and **have never been run**; the report on disk still describes the pre-implement
+  tree and must be rewritten before this stage can be marked complete
 
 ## Dependencies
 
@@ -118,10 +126,15 @@ true if any requires_bolts are incomplete`.
 - **The browser tests start the app they test.** `e2e/playwright.config.ts` runs
   `docker compose up -d --wait`, with `E2E_SKIP_WEBSERVER=1` as the escape when the stack is already
   up. Two projects — `chromium` and `phone` (Pixel 7) — and `testIdAttribute: 'data-testid'`.
-- **No token in JavaScript** — ADR 0011. Sign-in is set up but **not connected**, every route is
-  open, and the browser never sees a token because nginx proxies the API on the same origin.
-- **Label wording in both languages is GR-070 and page size and default sort are GR-079.** Neither is
-  a developer's call: real labels are required and a placeholder string is not a label. The roster
-  refusal's status code (GR-045), the status code when nobody eligible is checked in (GR-049) and
-  whether a duplicate submission answers 409 or 422 (GR-052) are equally open — a screen must not
-  hard-code a status code nobody has ruled.
+- **No token in JavaScript** — ADR 0023's HttpOnly, SameSite=Strict cookie, read by the JWT bearer
+  scheme on the server; nginx proxies the API on the same origin. **ADR 0011's deferral ended with
+  ADR 0014**: sign-in is connected and every business route carries a check from ADR 0013's matrix,
+  so a screen must render 401 and 403 as well as 404. ADR 0026 adds `POST /auth/logout` and
+  `GET /auth/me`; the shell reads `/auth/me` after a reload and `signOut()` navigates to
+  `/app/sign-in`.
+- **The questions this bolt's screens sat on are answered.** GR-070 (ADR 0021): one English label
+  set is the bootstrap for every screen and UI test; Bangla labels are a future input. GR-079:
+  default page size 20, maximum 100, clamped, with the default sort earliest deadline first.
+  GR-045 (ADR 0018): the roster refuses with 422. GR-049 (ADR 0017): `POST /leads` answers 201 with
+  the lead waiting. GR-052 (ADR 0018): a duplicate answers 409. A screen still must not hard-code a
+  status code nobody has ruled.

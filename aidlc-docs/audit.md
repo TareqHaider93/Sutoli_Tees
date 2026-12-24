@@ -434,3 +434,94 @@ written at the root.
 
 **The two remaining rows block no code:** GR-080 (the submission deadline and the results date) and GR-088 (the OKR
 target bands) — both left open by ruling. Construction may start; the sign-in connecting commit is unblocked.
+
+---
+
+## 2026-12-24 — The answer columns, the stale banners and the state document
+
+A documentation pass, not a ruling session. **Nothing was decided. No gap row moved.** `aidlc-docs/a2-answers.md` was
+not created; the request to generate it was refused under the rule recorded at the top of this log.
+
+### The three source registers now carry their rulings
+
+Every blank Answer cell in the three registers that own the open questions was filled by transcribing the dated ruling
+already held in `aidlc-docs/gap-register.md`. Each cell names the ruling's date, the document that holds it and the
+`GR-nnn` it closes.
+
+| Document | Cells filled | Left blank | Why |
+|---|---|---|---|
+| `aidlc-docs/brd.md` §7 | 43 of 44 | OQ-41 | GR-080 is `open` — no ruling exists to transcribe |
+| `aidlc-docs/srs.md` §12 | 36 of 41 | none | 5 were already filled; OQ-06 is answered in part |
+| `aidlc-docs/personas.md` §9 | 8 of 8 | none | |
+
+**The transcription rule.** A cell was written only where a register row carries `answered <date>` and the document that
+holds it. Where two rows answer one question — brd OQ-9 (GR-010 and GR-011), brd OQ-49 and srs OQ-17 (GR-022) — both
+rulings were written, in that order. No wording was rewritten and no value was chosen.
+
+### The banners that stated no ruling existed
+
+`brd.md`, `srs.md`, `personas.md`, `prd.md`, `epics.md` and `qa-checkpoints.md` each opened by stating that no human
+decision record exists for this project. That was true when they were written on 2026-12-22 and is no longer true. Each
+banner now names where the rulings live and keeps the rule that `a2-answers.md` must not be created.
+
+Three stale statements were corrected rather than deleted, each keeping what it originally said:
+
+- `prd.md` §10.3 read "Every answer cell is blank, because no human has answered any question on this project."
+- `prd.md` §7 listed GR-029 / GR-030 and OQ-18 as "still open after this ruling"; both were ruled on 2026-12-23.
+- `epics.md` §8 said `SRS OQ-24` and `BRD OQ-38` stay open; GR-057 and GR-058 closed them.
+
+**`Blocked:` markers were not touched.** 203 of them across the PRD, the epics, the 24 stories and the QA checkpoints
+record what a criterion was waiting on when it was written. Lifting one is a human act.
+
+### `aidlc-docs/aidlc-state.md` was rewritten
+
+The file had been written on 2026-12-22 and claimed that no code existed, that 81 of 88 rows were open, that the
+handoff gate was unchecked, and that a long list of artifacts was missing. Every one of those statements was wrong on
+2026-12-24. The file now states what is on disk, and it records four things the earlier version did not:
+
+- **The handoff gate has no recorded human approval, and business code exists.** `aidlc-docs/audit.md:371` still lists
+  the gate check as an open human action. The only authorisation on record for writing past it is the user's of
+  2026-12-23, cited in `docs/adr/0025`. A human should record the approval or the exception; no agent may do either.
+- **`customer_notes` is ruled and not built.** ADR 0015 named an eleventh table and its columns, and
+  `scripts/guard-scope.mjs` admits it at its source. No entity, configuration or migration exists.
+- **Bolt 006's test report does not match the tree.** It describes `crm.spec.ts` and `hr.spec.ts` stubbing the API
+  through `e2e/tests/answer.ts`; none of those three files exists.
+- **Two gap rows the old file listed as answered in part are now answered in full.** GR-054 and GR-079 were closed by
+  ADR 0025.
+
+### What this pass did not do
+
+- No gap row was opened, closed or reworded.
+- No ADR was written, amended or re-dated.
+- No `Blocked:` marker was lifted.
+- No code, no test and no build was run. The bolt test-report figures are quoted, not verified.
+- `aidlc-docs/construction/qa/bugs.md`, `qa-signoff.md` and `uat.md` remain absent; `test-plan.md` and `test-cases.md`
+  both name `bugs.md`.
+
+---
+
+## 2026-12-24 — The human approves the plan and design
+
+**Recorded by the agent on the human's instruction. The decision is the human's; this entry is its record.**
+
+The human approved the plan and design on 2026-12-24. This closes the handoff gate: item 4 of the checklist at
+`docs/developer-guide.md` §6.3 and row 0.9 of `docs/work-distribution.md` §3, the last of the four conditions.
+
+### What was checked before it was recorded
+
+Each condition was verified by reading the files, not asserted.
+
+| Condition | Evidence |
+|---|---|
+| The story files and the QA checkpoints exist | `aidlc-docs/stories/001` … `024` — 24 files, each with acceptance criteria; `aidlc-docs/qa-checkpoints.md` carries QA-01 … QA-141 |
+| Every business document names its BMad agent | 6 of 6 documents, 24 of 24 stories, 5 of 5 design diagrams |
+| No `<...>` template line survives | none in `aidlc-docs/` or `README.md`. The three matches in this file are literals inside prose — a compose `<service>` and `<args>` at `audit.md:225`, and a date format at `audit.md:457` — not unfilled placeholders |
+| The blocking questions have a human answer | 87 of 90 register rows answered; GR-080 and GR-088 are open and block no code; GR-010 is answered in part |
+
+### What this approval does not do
+
+- **It does not close GR-080 or GR-088**, and does not close the remainder of GR-010.
+- **It lifts no `Blocked:` marker.** 203 remain across the PRD, the epics, the stories and the checkpoints; lifting one is a separate human act.
+- **It does not approve the code as correct.** No build, test, lint or coverage run was made for this entry. Bolts 003 … 006 report tests written and not run.
+- **It does not close the QA deliverables.** `bugs.md`, `qa-signoff.md` and `uat.md` are still absent.
+- **It does not change any earlier entry of this log.** Construction began before this approval, under the user's authorisation of 2026-12-23 recorded in `docs/adr/0025`. That is stated where it happened and is not rewritten here.

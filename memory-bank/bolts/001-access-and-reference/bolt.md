@@ -120,11 +120,11 @@ matrix (ADR 0013).
 
 ## Stages
 
-- [x] **1. model**: Complete (pass 1, story 001) → ddd-01-domain-model.md
-- [x] **2. design**: Complete (pass 1, story 001) → ddd-02-technical-design.md
-- [x] **3. adr**: Skipped (pass 1) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
-- [x] **4. implement**: Complete (pass 1, story 001) → src/api/
-- [x] **5. test**: Complete (pass 1, story 001; pass 2, story 003; pass 3, story 004). Pass 4 (story 002) restarts at model; model and design complete → ddd-03-test-report.md
+- [x] **1. model**: Complete (passes 1–4; latest 2026-12-23T13:48:13Z, story 002) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (passes 1–4; latest 2026-12-23T13:55:00Z) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (every pass) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
+- [x] **4. implement**: Complete (passes 1–4; latest 2026-12-23T14:20:21Z, the connecting commit) → src/api/SutoliTees/
+- [x] **5. test**: Complete (passes 1–4; latest 2026-12-23T20:42:53Z) → ddd-03-test-report.md — passes 1–3 report runs; **pass 4's tests are written and were not run by the agent**
 
 ## Dependencies
 
@@ -156,15 +156,21 @@ matrix (ADR 0013).
 
 - **Sign-in is connected by ADR 0014, superseding ADR 0011** — `POST /auth/login` (ADR 0023) issues
   the JWT in an HttpOnly, SameSite=Strict cookie; every route carries a check from ADR 0013's
-  matrix; 401, 403 and 404 follow ADR 0018. The connecting commit lands with pass 4.
+  matrix; 401, 403 and 404 follow ADR 0018. The connecting commit landed with pass 4
+  (2026-12-23T14:20:21Z). **ADR 0026 adds `POST /auth/logout` and `GET /auth/me`** and amends ADR
+  0023's note that no sign-out route was added; both are mapped in `Endpoints/AuthEndpoints.cs` and
+  admitted in `scripts/guard-scope.mjs` at source.
 - **The 404 rule is the hard part, because it is a negative.** A body that differs in any way between
   "does not exist" and "not yours" leaks that a record is there — and a salesperson who could read a
   colleague's lead list would see how many open leads each colleague holds, which is the very number
   the assignment rule ranks on.
 - **The scope boundary is ruled** — ADR 0012 (GR-013, GR-014): the owner sees every record; a
   manager's team is the `manager` column. ADR 0013 (GR-012) rules the role-to-action matrix.
-- **Criteria still blocked** — SRS OQ-30 (AC1.5), BRD OQ-37 (AC3.2); AC2.1, AC2.2 and AC2.4 are
-  closed by ADR 0014, ADR 0013 and ADR 0023. GR-010's remaining parts (lockout duration, hashing
-  algorithm, token lifetime) stay open.
+- **The questions behind the remaining `Blocked:` markers are answered** — SRS OQ-30 (AC1.5, page
+  size: default 20, maximum 100, clamped) and BRD OQ-37 (AC3.2, a customer's history: every lead
+  naming that customer plus a contact log in `customer_notes`). The markers stay in the story files;
+  only a human lifts one. **AC3.2's table is ruled but not built**: ADR 0015 named `customer_notes`
+  as the eleventh table and no entity, configuration or migration exists for it. GR-010's remaining
+  parts (lockout duration, hashing algorithm, token lifetime) stay open.
 - **The seed is a deliverable, not a fixture.** The migration and the seed must produce the four
   roles, 5 salespeople of whom 2 are senior, and 6 operators.

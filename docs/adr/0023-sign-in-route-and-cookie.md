@@ -8,6 +8,10 @@ authentication pipeline, or updating `scripts/guard-scope.mjs` rule 2.
 **Decided on:** 2026-12-23, by a human ruling. Closes **GR-089** and **GR-090**. Amends
 [ADR 0014](0014-sign-in-connected.md) and the "Left open" note of [ADR 0011](0011-auth-deferred.md).
 
+**Amended on 2026-12-24 by [ADR 0026](0026-sign-out-and-the-signed-in-identity.md):** the bullet below that says
+`POST /auth/logout` "is not added" is reversed — sign-out is `POST /auth/logout` and the identity is `GET /auth/me`.
+Every other part of this record stands.
+
 ## Context
 
 [ADR 0014](0014-sign-in-connected.md) ended the sign-in deferral but named no route path and no way for the

@@ -1,9 +1,9 @@
 ---
 intent: 001-sutoli-tees-crm-hr
 phase: inception
-status: units-defined
+status: construction
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-24T00:00:00Z'
 ---
 
 # Sutoli Tees CRM and HR — Unit Decomposition

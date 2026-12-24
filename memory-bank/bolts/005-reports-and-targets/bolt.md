@@ -78,7 +78,7 @@ figure, and a target view that states "no target set" rather than showing a misl
 - [x] **2. design**: Complete → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped — no ADR-worthy decision (the rulings are in ADRs 0006, 0012, 0013, 0016, 0018, 0019, 0023; the stage-last-changed moment is waiting on a ruling, not decided here) → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1) → src/api/
-- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md — **tests written, not run by the agent**; 16 of 17 criteria have a named test
 
 ## Dependencies
 
@@ -108,20 +108,20 @@ figure, and a target view that states "no target set" rather than showing a misl
   salesperson look absent rather than idle, and the whole point of the report is to see who has
   none. The same rule holds per lead: a lead never moved to `contacted` appears with **no** speed
   figure, not silently dropped.
-- **The month boundary is not stated** — GR-029 / GR-030, SRS OQ-10, ERD open question 9. Neither is
-  the format of `month=`. Both the report and the target read the same boundary, so they must agree
-  or the two screens disagree about which month it is.
-- **Money has no settled type and no settled sign.** ADR 0007 fixes the currency and the sign and
-  explicitly does not state the numeric type — GR-057 / SRS OQ-24. Which sign form is shown is
-  GR-058 / BRD OQ-38. **No amount is rendered as a float, and none without its sign.**
-- **Where a lead's money amount is recorded is not stated** — GR-018 / SRS OQ-18. Requirement 12
-  needs a BDT figure and the brief names no money column; `erd.md` marks `leads.value` as
-  `~amount in BDT, not stated in the brief`. This bolt must not invent a column.
-- **The target view's reading is the brief's single "You decide" item.** Whether won revenue counts
-  won leads or confirmed orders is GR-072, and a human answers it with its reason written in the
-  SRS. **Do not build against either reading.** How "a monthly target on the employee record" is
-  shaped — one row per employee per month, or one row holding the current month — is SRS OQ-20 /
-  ERD open question 6.
+- **The month boundary is ruled** — a lead counts in the calendar month, in Asia/Dhaka, in which its
+  stage last changed (GR-029, ADR 0019); `month=` is `yyyy-MM`, defaulting to now in Dhaka, and a
+  malformed value is 422 naming the field (GR-030, ADR 0016). Both the report and the target read
+  that one boundary, so they cannot disagree about which month it is.
+- **Money has a settled type and a settled sign.** Every money column is `decimal(18,2)` and any
+  rounding of a computed value uses banker's rounding (GR-057, ADR 0019); the sign shown is the `৳`
+  symbol, not the letters `BDT` (GR-058, ADR 0019). **No amount is rendered as a float, and none
+  without its sign.**
+- **Where a lead's money amount is recorded is ruled** — `leads.amount`, nullable while the lead is
+  open and required before the stage becomes `won`, with 422 naming `amount` (GR-056, ADR 0019).
+- **The target view's reading is the brief's single "You decide" item, and it is decided.** Won
+  revenue counts **won leads**, with the reason in `aidlc-docs/srs.md` §11 (GR-072, ruled
+  2026-12-22). "A monthly target on the employee record" is the `targets` table, one row per
+  salesperson per calendar month, with no target column on `employees` (SRS OQ-20, GR-060, ADR 0019).
 - **The scope rule still applies.** A manager's report covers only their team (GR-014 defines a
   team), a salesperson's answer follows the scope rule for the report (GR-012), and `GET /targets/me`
   reads only the caller's own target — a colleague's target or revenue is 404, never 403.

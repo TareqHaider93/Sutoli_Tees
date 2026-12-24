@@ -17,7 +17,7 @@ last_updated: '2026-12-24T00:05:00Z'
 
 | Date | Action | Change | Reason | Approved |
 |---|---|---|---|---|
-| 2026-12-22 | None | No bolt was split, appended, reordered or rescoped | Construction has not started; the plan is the inception decomposition and no evidence has contradicted it | — |
+| 2026-12-22 | None | No bolt was split, appended, reordered or rescoped | The plan is the inception decomposition and no evidence has contradicted it | — |
 
 ## Current Bolt Structure
 
@@ -33,17 +33,17 @@ last_updated: '2026-12-24T00:05:00Z'
 
 ## Notes
 
-- **This unit is the critical path and it is blocked.** Six gap-register ids sit on its paths —
-  **GR-027** (whether the shift times are Dhaka wall-clock or UTC instants), **GR-036** (whether the
-  2-working-hour clock starts at creation or at assignment), **GR-037** (what "next eligible" means
-  when the next candidate is also unavailable), **GR-038** (whether reassignment repeats
-  indefinitely), **GR-049** (the status code when nobody eligible is checked in) and **GR-053** (the
-  in-app notice mechanism). They are carried as `Blocked:` markers on the criteria that need them and
-  tracked in `aidlc-docs/gap-register.md`. **No developer may resolve one**; each waits for a human
-  ruling.
+- **This unit is the critical path; the six rows that used to block it are answered.** GR-027 (ADR
+  0016 — a shift is stored as a UTC instant, display zone Asia/Dhaka), GR-036 (ADR 0017 — the clock
+  starts at assignment and restarts on every reassignment), GR-037 (ADR 0017 — same ordering minus
+  the person who just lost the lead; otherwise the lead waits), GR-038 (ADR 0017 — unlimited moves),
+  GR-049 (ADR 0017 — 201 Created, lead stored with no owner) and GR-053 (ADR 0020 — one
+  `notifications` row per recipient, pulled on load) were all ruled on 2026-12-23. The `Blocked:`
+  markers written before the rulings stay in the story files; **only a human lifts one**.
 - **Units 002 and 003 must land first.** Eligibility reads `roster_entries`, `attendance`,
   `leave_requests` and `shifts` from unit 003, and the lead and its ownership history from unit 002.
 - **SRS OQ-14 / GR-048 is answered.** ADR 0010 ruled the lock as one `SERIALIZABLE` transaction on
-  2026-12-22; the per-minute job's trigger is still open (GR-009, GR-008).
+  2026-12-22. **GR-009 and GR-008 are answered too** — ADR 0022 ruled a `PeriodicTimer` with a
+  one-minute period and an in-process `BackgroundService`, not a second container.
 - **Story 019's tests must run against real SQL Server.** SQLite serialises writes, so a concurrency
-  test on SQLite passes with no lock at all.
+  test on SQLite passes with no lock at all. AC19.1–AC19.6 and AC21.6 have no test yet.

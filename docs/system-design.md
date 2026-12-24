@@ -278,8 +278,11 @@ The credential story, which is the point of the design (ADR 0011, ADR 0014, ADR 
 - **The guard is visibility, not enforcement.** `surfaceGuard` reads `VISIBLE_ON` and redirects a
   denied surface to `/app/not-found`; a `null` role leaves the guard open, and the server answers
   401 or 403. `AppComponent.shows()` uses the same matrix to hide nav items.
-- **There is no sign-out screen and no `POST /auth/logout`** (ADR 0023): signing out is the
-  cookie expiring, and `SessionService.forgotten()` exists but no screen calls it.
+- **The shell shows who is signed in and offers sign-out** (ADR 0026): `AppComponent` reads
+  `GET /auth/me` at start-up, so a reload keeps the identity; the Account group shows
+  `name, role` and a **Sign out** button that calls `POST /auth/logout`, forgets the caller and
+  navigates to `/app/sign-in`. A 401 from `/auth/me` is the shell's ordinary signed-out state, so
+  the interceptor does not redirect it.
 
 ---
 
@@ -697,8 +700,9 @@ Stated plainly, because the code does not settle them.
    boundary (half-open `start <= now < end` is a design proposal); and whether a manager may write
    a roster entry for someone outside their team (`POST /roster-entries` applies no scope branch
    to the target).
-9. **No sign-out route and no sign-out screen** (ADR 0023) — the cookie expires and the server
-   treats an absent cookie as no credential.
+9. **Sign-out does not revoke the token.** `POST /auth/logout` clears the cookie (ADR 0026), but
+   the JWT is stateless and stays valid until its 60 minutes run out; a copy of it would still be
+   accepted.
 10. **A manager approving their own leave answers 404**, because the scope branch excludes their
     own request (ADR 0013) — the code comment in `LeaveRequestEndpoints.ApproveAsync` says so, and
     no separate test was read for it.

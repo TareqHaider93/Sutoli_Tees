@@ -11,10 +11,11 @@ export interface Credentials {
 }
 
 /**
- * The one HTTP seam of the front end. It carries the brief's ten paths plus `/health` and
- * `/auth/login` and nothing else (ADR 0021 GR-066; ADR 0023 GR-089). Every call sets
- * `withCredentials: true` so the browser attaches the HttpOnly cookie on the same origin; no
- * `Authorization` header is sent and no token is held (ADR 0023 GR-090; ADR 0014).
+ * The one HTTP seam of the front end. It carries the brief's ten paths plus `/health`,
+ * `/auth/login`, `/auth/me` and `/auth/logout` and nothing else (ADR 0021 GR-066; ADR 0023 GR-089;
+ * ADR 0026). Every call sets `withCredentials: true` so the browser attaches the HttpOnly cookie on
+ * the same origin; no `Authorization` header is sent and no token is held (ADR 0023 GR-090;
+ * ADR 0014).
  *
  * The lead list and the lead read by identifier are the one paged read `GET /leads` with its
  * `id` filter (ADR 0025); editing an existing lead's fields has no route, so no screen offers it.
@@ -27,6 +28,16 @@ export class ApiClient {
 
   signIn(credentials: Credentials): Observable<SignedInEmployee> {
     return this.http.post<SignedInEmployee>('/auth/login', credentials, this.json);
+  }
+
+  /** `GET /auth/me` — who the cookie names, so the shell survives a reload (ADR 0026). */
+  readMe(): Observable<SignedInEmployee> {
+    return this.http.get<SignedInEmployee>('/auth/me', this.json);
+  }
+
+  /** `POST /auth/logout` — the server clears the cookie and answers 204 (ADR 0026). */
+  signOut(): Observable<void> {
+    return this.http.post<void>('/auth/logout', {}, this.json);
   }
 
   health(): Observable<{ status: string }> {
