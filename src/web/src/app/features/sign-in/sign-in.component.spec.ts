@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { SessionService } from '../../core/session/session.service';
-import { openAddress, refusal, settle, settleClick } from '../../shared/testing';
+import { openAddress, refusal, settle, settleClick, settleNavigation } from '../../shared/testing';
 
 describe('Sign in', () => {
   // PENDING: the exact wording of every label is GR-070 — the literals are the bootstrap label
@@ -23,6 +23,7 @@ describe('Sign in', () => {
 
     request.flush({ employeeId: '1', name: 'Owner', role: 'owner' });
     await settleClick(screen);
+    await settleNavigation(screen, '/app/sign-in');
 
     expect(TestBed.inject(SessionService).role()).toBe('owner');
     expect(TestBed.inject(SessionService).signedIn()).toBe(true);

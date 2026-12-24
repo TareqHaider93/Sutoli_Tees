@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../app.routes';
@@ -87,8 +87,28 @@ export async function settle(screen: Screen): Promise<void> {
 
 /** For a click that navigates or reloads: `settle` would wait for the request it starts. */
 export async function settleClick(screen: Screen): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
+  await macrotask();
   screen.fixture.detectChanges();
+}
+
+/**
+ * Waits for a lazily loaded route to activate. `whenStable` cannot tell that a dynamic import is
+ * still resolving, and waiting on it would hang on a screen whose own request is still open.
+ */
+export async function settleNavigation(screen: Screen, leaving: string): Promise<void> {
+  const router = TestBed.inject(Router);
+
+  for (let tick = 0; tick < NAVIGATION_TICKS && router.url === leaving; tick++) {
+    await macrotask();
+  }
+
+  screen.fixture.detectChanges();
+}
+
+const NAVIGATION_TICKS = 50;
+
+function macrotask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve));
 }
 
 export function refusal(message: string, field = '') {
