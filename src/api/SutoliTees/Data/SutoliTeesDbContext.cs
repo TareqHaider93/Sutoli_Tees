@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SutoliTees.Domain.Attendance;
 using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Employees;
@@ -75,5 +76,45 @@ public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> op
             ? "month LIKE '[0-9][0-9][0-9][0-9]-[0-9][0-9]'"
             : "month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'";
         builder.Entity<Target>().ToTable("targets", table => table.HasCheckConstraint("ck_targets_month", monthCheck));
+
+        if (!Database.IsSqlServer())
+        {
+            StoreInstantsAsUtcDateTime(builder);
+        }
+    }
+
+    /// <summary>
+    /// SQLite stores a <see cref="DateTimeOffset"/> as text and can neither order nor compare it, so
+    /// every query that sorts by an instant or filters on a window fails on the test provider while
+    /// working on SQL Server. Storing the UTC instant as a <see cref="DateTime"/> gives SQLite a
+    /// value it can do both with, and it is the same instant the column holds on SQL Server.
+    /// </summary>
+    /// <remarks>
+    /// Applied to the SQLite test provider only. SQL Server keeps <c>datetimeoffset</c>, so no
+    /// migration and no production column type changes.
+    /// </remarks>
+    private static void StoreInstantsAsUtcDateTime(ModelBuilder builder)
+    {
+        var converter = new ValueConverter<DateTimeOffset, DateTime>(
+            instant => instant.UtcDateTime,
+            stored => new DateTimeOffset(DateTime.SpecifyKind(stored, DateTimeKind.Utc)));
+
+        var nullableConverter = new ValueConverter<DateTimeOffset?, DateTime?>(
+            instant => instant.HasValue ? instant.Value.UtcDateTime : null,
+            stored => stored.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(stored.Value, DateTimeKind.Utc))
+                : null);
+
+        foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
+        {
+            if (property.ClrType == typeof(DateTimeOffset))
+            {
+                property.SetValueConverter(converter);
+            }
+            else if (property.ClrType == typeof(DateTimeOffset?))
+            {
+                property.SetValueConverter(nullableConverter);
+            }
+        }
     }
 }

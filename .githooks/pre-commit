@@ -54,8 +54,10 @@ node scripts/guard-scope.mjs \
 info "scanning staged files for secrets..."
 
 forbidden_patterns='(^|/)\.env($|\.)|\.pem$|\.key$|\.p12$|\.pfx$|\.jks$|\.keystore$|(^|/)id_rsa|(^|/)id_ed25519'
-if printf '%s\n' "$staged_files" | grep -Eq "$forbidden_patterns"; then
-  printf '%s\n' "$staged_files" | grep -E "$forbidden_patterns" >&2
+# The template is the one .env* file that may be committed, and the pattern above would match
+# it too: `\.env($|\.)` sees the dot in `.env.example` as the start of an extension.
+if printf '%s\n' "$staged_files" | grep -Ev '(^|/)\.env\.example$' | grep -Eq "$forbidden_patterns"; then
+  printf '%s\n' "$staged_files" | grep -Ev '(^|/)\.env\.example$' | grep -E "$forbidden_patterns" >&2
   fail "a secret-bearing file is staged. .env.example is the only .env* file that may be committed."
 fi
 

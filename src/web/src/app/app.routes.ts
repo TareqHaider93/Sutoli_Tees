@@ -77,7 +77,10 @@ export const routes: Routes = [
     title: 'My monthly target | Sutoli Tees',
     canActivate: [surfaceGuard],
     data: { surface: 'target' },
-    loadComponent: () => import('./features/target/target.component').then((m) => m.TargetComponent),
+    // The folder is not named `target`: the .gitignore build-output rule `target/` matches any
+    // directory of that name, so a screen under `features/target/` is never committed.
+    loadComponent: () =>
+      import('./features/monthly-target/target.component').then((m) => m.TargetComponent),
   },
   {
     path: '**',

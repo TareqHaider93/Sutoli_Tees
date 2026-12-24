@@ -1,14 +1,9 @@
 <Solution>
+  <!-- The three projects sit directly in one solution folder. Nested folders hide every project
+       from this SDK: `dotnet sln list` prints none and `dotnet build` restores nothing. -->
   <Folder Name="/src/">
-    <Folder Name="/src/api/">
-      <Project Path="src/api/SutoliTees/SutoliTees.csproj" />
-    </Folder>
-    <Folder Name="/src/tests/">
-      <Project Path="src/tests/SutoliTees.Tests/SutoliTees.Tests.csproj" />
-      <Project Path="src/tests/SutoliTees.Api.Tests/SutoliTees.Api.Tests.csproj" />
-    </Folder>
-  </Folder>
-  <Folder Name="/src/api/">
     <Project Path="src/api/SutoliTees/SutoliTees.csproj" />
+    <Project Path="src/tests/SutoliTees.Tests/SutoliTees.Tests.csproj" />
+    <Project Path="src/tests/SutoliTees.Api.Tests/SutoliTees.Api.Tests.csproj" />
   </Folder>
 </Solution>
