@@ -57,6 +57,16 @@ public static class ScopeQueries
             _ => requests.Where(r => r.EmployeeId == caller.EmployeeId),
         };
 
+    // Bolt 005's report rows: the salespeople the caller may see — owner all; a sales manager
+    // their team through employees.manager; everyone else themselves.
+    public static IQueryable<Employee> VisibleTo(this IQueryable<Employee> employees, Caller caller) =>
+        caller.Role switch
+        {
+            Roles.Owner => employees,
+            Roles.SalesManager => employees.Where(e => e.ManagerEmployeeId == caller.EmployeeId),
+            _ => employees.Where(e => e.Id == caller.EmployeeId),
+        };
+
     public static IQueryable<RosterEntry> VisibleTo(
         this IQueryable<RosterEntry> entries,
         IQueryable<Employee> employees,

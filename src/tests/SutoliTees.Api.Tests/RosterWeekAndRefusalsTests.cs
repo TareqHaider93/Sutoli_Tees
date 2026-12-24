@@ -44,13 +44,29 @@ public sealed class RosterWeekAndRefusalsTests(SqliteApiFactory factory) : IClas
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var week = (await response.Content.ReadFromJsonAsync<RosterWeekResponse>())!;
-        week.Week.Should().Be(new DateOnly(2027, 1, 4));
-        week.Total.Should().Be(3);
-        week.Entries.Select(e => new { e.EmployeeId, e.Day, e.ShiftId }).Should().BeEquivalentTo(new[]
+
+        // ADR 0025: the whole Monday–Sunday week, every day present in order, not paged.
+        week.Days.Should().HaveCount(7);
+        week.Days.Select(d => d.Date).Should().Equal(
+            Enumerable.Range(0, 7).Select(offset => new DateOnly(2027, 1, 4).AddDays(offset)));
+
+        var entries = week.Days
+            .SelectMany(d => d.Entries.Select(e => new { Date = d.Date, e.EmployeeId, e.EmployeeName, e.ShiftId }))
+            .ToList();
+        entries.Should().HaveCount(3);
+        entries.Select(e => new { e.Date, e.EmployeeId, e.ShiftId }).Should().BeEquivalentTo(new[]
         {
-            new { EmployeeId = first.Id, Day = new DateOnly(2027, 1, 4), ShiftId = Seeder.FirstShiftId },
-            new { EmployeeId = first.Id, Day = new DateOnly(2027, 1, 5), ShiftId = Seeder.SecondShiftId },
-            new { EmployeeId = second.Id, Day = new DateOnly(2027, 1, 5), ShiftId = Seeder.FirstShiftId },
+            new { Date = new DateOnly(2027, 1, 4), EmployeeId = first.Id, ShiftId = Seeder.FirstShiftId },
+            new { Date = new DateOnly(2027, 1, 5), EmployeeId = first.Id, ShiftId = Seeder.SecondShiftId },
+            new { Date = new DateOnly(2027, 1, 5), EmployeeId = second.Id, ShiftId = Seeder.FirstShiftId },
+        });
+        entries.Should().Contain(e => e.EmployeeId == first.Id && e.EmployeeName == "Karim");
+
+        // The two shifts carry their Dhaka wall-clock times.
+        week.Shifts.Select(s => new { s.Id, s.StartsAt, s.EndsAt }).Should().BeEquivalentTo(new[]
+        {
+            new { Id = Seeder.FirstShiftId, StartsAt = "10:00", EndsAt = "16:00" },
+            new { Id = Seeder.SecondShiftId, StartsAt = "16:00", EndsAt = "22:00" },
         });
     }
 
@@ -102,6 +118,9 @@ public sealed class RosterWeekAndRefusalsTests(SqliteApiFactory factory) : IClas
         var first = await AddEntryAsync(pending.Id.ToString(), "2027-01-20", Seeder.FirstShiftId.ToString(), owner);
         first.StatusCode.Should().Be(HttpStatusCode.Created);
         var stored = (await first.Content.ReadFromJsonAsync<RosterEntryResponse>())!;
+        stored.EmployeeId.Should().Be(pending.Id);
+        stored.EmployeeName.Should().Be("Salma");
+        stored.ShiftId.Should().Be(Seeder.FirstShiftId);
 
         // AC14.1, AC14.4: a second shift on the same day is refused, naming employeeId.
         var conflict = await AddEntryAsync(pending.Id.ToString(), "2027-01-20", Seeder.SecondShiftId.ToString(), owner);
@@ -119,8 +138,7 @@ public sealed class RosterWeekAndRefusalsTests(SqliteApiFactory factory) : IClas
             var rows = await db.RosterEntries.AsNoTracking()
                 .Where(r => r.EmployeeId == pending.Id && r.Day == day)
                 .ToListAsync();
-            rows.Should().ContainSingle().Which
-                .Should().BeEquivalentTo(new { Id = stored.Id, ShiftId = Seeder.FirstShiftId });
+            rows.Should().ContainSingle().Which.ShiftId.Should().Be(Seeder.FirstShiftId);
         }
 
         // A resubmission of the identical entry is a duplicate — 409 (ADR 0018 GR-052).
@@ -150,8 +168,8 @@ public sealed class RosterWeekAndRefusalsTests(SqliteApiFactory factory) : IClas
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var week = (await response.Content.ReadFromJsonAsync<RosterWeekResponse>())!;
-        week.Total.Should().Be(1);
-        week.Entries.Should().ContainSingle().Which.EmployeeId.Should().Be(karim.Id);
+        var entries = week.Days.SelectMany(d => d.Entries).ToList();
+        entries.Should().ContainSingle().Which.EmployeeId.Should().Be(karim.Id);
     }
 
     // ADR 0013 — a salesperson may not add a roster entry → 403.

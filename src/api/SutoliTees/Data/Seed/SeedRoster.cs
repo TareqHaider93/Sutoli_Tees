@@ -4,10 +4,8 @@ using SutoliTees.Domain.Shifts;
 namespace SutoliTees.Data.Seed;
 
 /// <summary>
-/// Bolt 003's seed (ADR 0022). The two shifts are exactly the rows the brief names (AC13.1), so they
-/// are stored here and nowhere else. The roster week and the leave fixture need the employee rows
-/// the demo seed creates (ADR 0022 GR-024/GR-025); the ids are fixed here so the employee seed can
-/// reference the same shifts.
+/// The two shifts are exactly the rows the brief names (AC13.1), so they are stored here and
+/// nowhere else. The ids are fixed so the employee seed can reference the same shifts.
 /// </summary>
 public sealed partial class Seeder
 {
@@ -17,7 +15,7 @@ public sealed partial class Seeder
     /// <summary>16:00-22:00 Dhaka = 10:00-16:00 UTC (ADR 0016 GR-027).</summary>
     public static readonly Guid SecondShiftId = new("22222222-2222-4222-8222-222222222222");
 
-    private async Task SeedRosterAsync(CancellationToken cancellationToken)
+    private async Task SeedShiftsAsync(CancellationToken cancellationToken)
     {
         // Only the two shifts: no third row, and a repeated run adds nothing (AC13.1).
         if (!await db.Shifts.AnyAsync(cancellationToken))

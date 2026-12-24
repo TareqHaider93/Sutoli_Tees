@@ -30,30 +30,27 @@ public sealed class RosterEntryRepository(SutoliTeesDbContext db)
 
     /// <summary>
     /// The entries of the ISO week Monday–Sunday, narrowed by the scope branch in the data-access
-    /// layer (ADR 0012, ADR 0013 GR-020). Ordered by day, then by shift start as a proposal.
+    /// layer (ADR 0012, ADR 0013 GR-020), with the person's name; not paged (ADR 0025). Ordered
+    /// by day, then by shift start, then by employee id.
     /// </summary>
-    public async Task<PageResult<RosterEntry>> ListVisibleForWeekAsync(
+    public async Task<List<RosterEntryWithName>> ListVisibleForWeekAsync(
         Caller caller,
         DateOnly weekMonday,
-        PageQuery page,
         CancellationToken cancellationToken = default)
     {
         var weekEnd = weekMonday.AddDays(6);
         var visible = db.RosterEntries.AsNoTracking()
             .VisibleTo(db.Employees, caller)
             .Where(r => r.Day >= weekMonday && r.Day <= weekEnd)
-            .Join(db.Shifts, r => r.ShiftId, s => s.Id, (r, s) => new { Entry = r, s.StartAt });
+            .Join(db.Shifts, r => r.ShiftId, s => s.Id, (r, s) => new { Entry = r, s.StartAt })
+            .Join(db.Employees, x => x.Entry.EmployeeId, e => e.Id, (x, e) => new { x.Entry, x.StartAt, EmployeeName = e.Name });
 
-        var items = await visible
+        return await visible
             .OrderBy(x => x.Entry.Day)
             .ThenBy(x => x.StartAt)
-            .ThenBy(x => x.Entry.Id)
-            .Skip(page.Skip)
-            .Take(page.Size)
-            .Select(x => x.Entry)
+            .ThenBy(x => x.Entry.EmployeeId)
+            .Select(x => new RosterEntryWithName(x.Entry.Day, x.Entry.EmployeeId, x.EmployeeName, x.Entry.ShiftId))
             .ToListAsync(cancellationToken);
-
-        return new PageResult<RosterEntry>(items, page.Page, page.Size, await visible.CountAsync(cancellationToken));
     }
 
     /// <summary>
@@ -65,17 +62,19 @@ public sealed class RosterEntryRepository(SutoliTeesDbContext db)
     /// boundary is not ruled. The half-open shape — start &lt;= now &lt; end — is the design's
     /// proposal, not a ruling.
     /// </remarks>
-    public Task<bool> HasEntryForRunningShiftAsync(
+    public async Task<bool> HasEntryForRunningShiftAsync(
         Guid employeeId,
         DateOnly dhakaDay,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken = default)
     {
-        var now = nowUtc.ToUniversalTime();
-
-        return db.RosterEntries.AsNoTracking()
+        var shifts = await db.RosterEntries.AsNoTracking()
             .Where(r => r.EmployeeId == employeeId && r.Day == dhakaDay)
             .Join(db.Shifts, r => r.ShiftId, s => s.Id, (r, s) => s)
-            .AnyAsync(s => s.StartAt <= now && now < s.EndAt, cancellationToken);
+            .ToListAsync(cancellationToken);
+
+        // The shift's stored UTC instants are its time of day; the interval is placed on the
+        // Dhaka date asked for (a stored 2026-01-01 04:00Z shift runs 04:00Z-10:00Z on any date).
+        return shifts.Any(s => s.RunsAt(dhakaDay, nowUtc));
     }
 }

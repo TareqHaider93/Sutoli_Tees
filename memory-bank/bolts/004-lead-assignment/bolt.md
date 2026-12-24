@@ -15,7 +15,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T13:58:00Z'
 completed: null
-current_stage: implement
+current_stage: model
 stages_completed:
   - name: model
     completed: '2026-12-23T13:58:00Z'
@@ -26,6 +26,12 @@ stages_completed:
   - name: adr
     completed: '2026-12-23T14:05:00Z'
     artifact: none
+  - name: implement
+    completed: '2026-12-24T00:03:00Z'
+    artifact: src/api/SutoliTees/
+  - name: test
+    completed: '2026-12-24T00:03:00Z'
+    artifact: ddd-03-test-report.md
 requires_bolts:
   - 002-leads-and-lifecycle
   - 003-shifts-roster-leave-attendance
@@ -84,8 +90,8 @@ that moves a stale lead to the next eligible salesperson and tells the manager.
 - [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0010 and 0015–0022 → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **4. implement**: Complete (pass 1) → src/api/
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
 
 ## Dependencies
 

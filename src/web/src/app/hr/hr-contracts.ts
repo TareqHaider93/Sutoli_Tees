@@ -1,15 +1,15 @@
 /**
- * ASSUMED response and request shapes. The brief names these endpoints but no source states
- * their fields (GR-054), and the API does not serve them yet. The owner of units 003 and 005
- * confirms or corrects them here; the screens read the fields from nowhere else.
+ * The response and request shapes the API serves (ADR 0025): the server's contracts in
+ * src/api/SutoliTees/Contracts/ (RosterContracts.cs, AttendanceContracts.cs, TargetContracts.cs).
+ * The screens read the fields from nowhere else.
  *
- * No request carries the caller's identity: sign-in is not connected (docs/adr/0011), and how
- * the server knows the caller until then is not decided.
+ * The caller's identity rides in the HttpOnly cookie set by POST /auth/login (ADR 0023);
+ * no request carries an employee id or any other identity field.
  */
 
 export interface Shift {
   id: string;
-  /** Wall-clock text such as "10:00", shown as sent — GR-027 leaves its zone open. */
+  /** Dhaka wall-clock text such as "10:00" (ADR 0016 GR-027), shown as sent. */
   startsAt: string;
   endsAt: string;
 }

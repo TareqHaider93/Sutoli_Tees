@@ -6,9 +6,10 @@ public sealed class Lead
 {
     private readonly List<OwnershipChange> _history = [];
 
-    private Lead(Guid customerId, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset now)
+    private Lead(Guid customerId, string customerName, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset now)
     {
         CustomerId = customerId;
+        CustomerName = customerName;
         Quantity = quantity;
         Sizes = sizes;
         Colours = colours;
@@ -27,6 +28,11 @@ public sealed class Lead
     public DateTimeOffset StageChangedAt { get; private set; }
 
     public Guid CustomerId { get; private set; }
+
+    // The customer's name as the caller gave it, trimmed (ADR 0025). Kept transiently so a lead
+    // that is only constructed (never stored, as in tests) still answers with its customer name;
+    // a stored lead's response resolves the name from the customers table.
+    public string CustomerName { get; private set; }
 
     // The employee the lead belongs to, not the owner role. Null for a waiting lead nobody eligible
     // could take (GR-049, ADR 0017).
@@ -56,6 +62,9 @@ public sealed class Lead
     // A nullable calendar date, no default (GR-067, ADR 0020). No route writes it yet.
     public DateOnly? NextFollowUpDate { get; private set; }
 
+    /// <summary>Whether the lead is still open (new, contacted or quotation — GR-035).</summary>
+    public bool IsOpen => Stages.Open.Contains(Stage, StringComparer.Ordinal);
+
     public IReadOnlyList<OwnershipChange> History => _history;
 
     public static Lead Create(
@@ -65,7 +74,8 @@ public sealed class Lead
         string? sizes,
         string? colours,
         DateOnly? deadline,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? customerName = null)
     {
         var missing = new List<ApiErrorField>();
 
@@ -104,7 +114,7 @@ public sealed class Lead
             throw new ApiException(StatusCodes.Status422UnprocessableEntity, missing);
         }
 
-        var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value, now);
+        var lead = new Lead(customerId, (customerName ?? string.Empty).Trim(), quantity!.Value, sizes!, colours!, deadline!.Value, now);
 
         // A waiting lead nobody eligible can take has no owner and no history row until assigned.
         if (ownerEmployeeId is { } owner)
@@ -121,6 +131,21 @@ public sealed class Lead
         {
             RecordOwner(ownerEmployeeId, now);
         }
+    }
+
+    /// <summary>
+    /// A lead whose owner passed its deadline and has nobody else eligible waits with no owner
+    /// (ADR 0017 GR-037; GR-049). No history row is written: the history is the changes of owner.
+    /// </summary>
+    public void WaitForOwner()
+    {
+        OwnerEmployeeId = null;
+    }
+
+    /// <summary>The stored customer name when a lead is built without one (bolt 002 and 003 tests).</summary>
+    public void NameCustomer(string customerName)
+    {
+        CustomerName = customerName.Trim();
     }
 
     public void MoveTo(string? stage, string? reason, decimal? amount, DateTimeOffset now)
@@ -178,7 +203,7 @@ public sealed class Lead
 
         if (stage == Stages.Contacted && FirstContactedAt is null)
         {
-            FirstContactedAt = now;
+            FirstContactedAt = now.ToUniversalTime();
         }
     }
 

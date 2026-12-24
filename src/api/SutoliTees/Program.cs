@@ -11,7 +11,14 @@ using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Data;
 using SutoliTees.Data.Seed;
+using SutoliTees.Domain.Assignment;
+using SutoliTees.Domain.Attendance;
+using SutoliTees.Domain.Employees;
+using SutoliTees.Domain.Leave;
+using SutoliTees.Domain.Roster;
+using SutoliTees.Domain.Shifts;
 using SutoliTees.Endpoints;
+using SutoliTees.Jobs;
 
 // The `openapi` argument writes the committed document and exits without serving. The flag is
 // read here, but the writer runs after the services are registered, because the document is
@@ -167,11 +174,33 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+// ---- Bolt 004: assignment engine, notices and the per-minute job ---------------
+builder.Services.AddScoped<EmployeeRepository>();
+builder.Services.AddScoped<RosterEntryRepository>();
+builder.Services.AddScoped<AttendanceRepository>();
+builder.Services.AddScoped<LeaveRequestRepository>();
+builder.Services.AddScoped<ShiftRepository>();
+builder.Services.AddScoped<AtWorkRule>();
+builder.Services.AddScoped<EligibilityQuery>();
+builder.Services.AddScoped<Ranking>();
+builder.Services.AddScoped<NoticeWriter>();
+builder.Services.AddScoped<ILeadAssignmentService, AssignmentService>();
+builder.Services.AddScoped<LeadDeadlineDuties>();
+
+// The per-minute job is registered outside the Testing environment only: the tests call
+// LeadDeadlineDuties directly with a pinned clock (ADR 0002).
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<LeadDeadlineJob>();
+}
+
 builder.Services.AddScoped<Seeder>();
 builder.Services.AddLeadEndpoints();
 builder.Services.AddLeaveRequestEndpoints();
 builder.Services.AddAttendanceEndpoints();
 builder.Services.AddRosterEndpoints();
+builder.Services.AddReportEndpoints();
+builder.Services.AddTargetEndpoints();
 
 // ---- Pipeline ---------------------------------------------------------------
 
@@ -197,6 +226,8 @@ app.MapLeadEndpoints();
 app.MapLeaveRequestEndpoints();
 app.MapAttendanceEndpoints();
 app.MapRosterEndpoints();
+app.MapReportEndpoints();
+app.MapTargetEndpoints();
 
 // The document is written from the built application, so the routes above are the routes the
 // document describes. Nothing is seeded and no database is touched: the document is about the

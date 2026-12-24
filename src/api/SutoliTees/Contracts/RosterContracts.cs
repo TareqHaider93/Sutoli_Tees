@@ -1,25 +1,22 @@
-using SutoliTees.Domain.Roster;
-
 namespace SutoliTees.Contracts;
 
 /// <summary>
-/// The body of <c>POST /roster-entries</c>. Read as strings so a malformed value answers 422 naming
+/// The body of <c>POST /roster-entries</c> — the screen's <c>NewRosterEntry</c> (ADR 0025): the
+/// field is <c>date</c>, not <c>day</c>. Read as strings so a malformed value answers 422 naming
 /// the field rather than a model-binding 400.
 /// </summary>
-public sealed record CreateRosterEntry(string? EmployeeId, string? Day, string? ShiftId);
+public sealed record CreateRosterEntry(string? EmployeeId, string? Date, string? ShiftId);
 
-public sealed record RosterEntryResponse(Guid Id, Guid EmployeeId, DateOnly Day, Guid ShiftId)
-{
-    public static RosterEntryResponse From(RosterEntry entry) => new(entry.Id, entry.EmployeeId, entry.Day, entry.ShiftId);
-}
+public sealed record ShiftResponse(Guid Id, string StartsAt, string EndsAt);
+
+public sealed record RosterEntryResponse(Guid EmployeeId, string EmployeeName, Guid ShiftId);
+
+public sealed record RosterDayResponse(DateOnly Date, IReadOnlyList<RosterEntryResponse> Entries);
 
 /// <summary>
-/// The week read: the Monday asked for (yyyy-MM-dd) and the entries in scope. Page fields are those
-/// of the shared <c>PageQuery</c>/<c>PageResult</c>.
+/// The week read (ADR 0025): the two shifts with their Dhaka times and every day of the requested
+/// Monday–Sunday week in order (empty entries kept). Not paged.
 /// </summary>
 public sealed record RosterWeekResponse(
-    DateOnly Week,
-    int Page,
-    int Size,
-    int Total,
-    IReadOnlyList<RosterEntryResponse> Entries);
+    IReadOnlyList<ShiftResponse> Shifts,
+    IReadOnlyList<RosterDayResponse> Days);

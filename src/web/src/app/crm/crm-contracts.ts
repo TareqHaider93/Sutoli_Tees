@@ -1,7 +1,7 @@
 /**
- * ASSUMED response and request shapes. The brief names these endpoints but no source states
- * their fields (GR-054), and the API does not serve them yet. The owners of units 002, 004 and
- * 005 confirm or correct them here; the screens read the fields from nowhere else.
+ * The response and request shapes the API serves (ADR 0025): the server's contracts in
+ * src/api/SutoliTees/Contracts/ (LeadContracts.cs, ReportContracts.cs, TargetContracts.cs).
+ * The screens read the fields from nowhere else.
  */
 
 export const STAGES = ['new', 'contacted', 'quotation', 'won', 'lost'] as const;
@@ -58,6 +58,6 @@ export interface LeadReport {
   /** YYYY-MM */
   month: string;
   salespeople: { name: string; won: number; open: number; lost: number }[];
-  /** Ready-made text, because GR-036 leaves its start point and unit open. null: never contacted. */
+  /** Ready-made text: working hours from assignment to first contact (ADR 0025). null: never contacted. */
   firstContacts: { leadId: string; customerName: string; speed: string | null }[];
 }

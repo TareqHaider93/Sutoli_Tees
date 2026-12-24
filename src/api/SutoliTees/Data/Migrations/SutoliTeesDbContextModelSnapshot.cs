@@ -487,6 +487,54 @@ namespace SutoliTees.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("LeadId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("lead_id");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("read_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "CreatedAt")
+                        .HasDatabaseName("ix_notifications_employee_id_created_at");
+
+                    b.HasIndex("LeadId")
+                        .HasDatabaseName("ix_notifications_lead_id");
+
+
+                    b.ToTable("notifications", (string)null);
+                });
+
             modelBuilder.Entity("SutoliTees.Domain.Roster.RosterEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -547,6 +595,40 @@ namespace SutoliTees.Data.Migrations
                     b.ToTable("shifts", null, t =>
                         {
                             t.HasCheckConstraint("ck_shifts_name", "name IN ('10:00-16:00', '16:00-22:00')");
+                        });
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Targets.Target", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("Month")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(7)")
+                        .HasColumnName("month");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ux_targets_employee_id_month");
+
+                    b.ToTable("targets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_targets_month", "month LIKE '[0-9][0-9][0-9][0-9]-[0-9][0-9]'");
                         });
                 });
 
@@ -656,6 +738,20 @@ namespace SutoliTees.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SutoliTees.Domain.Notifications.Notification", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SutoliTees.Domain.Leads.Lead", null)
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SutoliTees.Domain.Roster.RosterEntry", b =>
                 {
                     b.HasOne("SutoliTees.Domain.Employees.Employee", null)
@@ -667,6 +763,15 @@ namespace SutoliTees.Data.Migrations
                     b.HasOne("SutoliTees.Domain.Shifts.Shift", null)
                         .WithMany()
                         .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SutoliTees.Domain.Targets.Target", b =>
+                {
+                    b.HasOne("SutoliTees.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

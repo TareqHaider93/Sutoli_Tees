@@ -5,8 +5,10 @@ using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Employees;
 using SutoliTees.Domain.Leave;
 using SutoliTees.Domain.Leads;
+using SutoliTees.Domain.Notifications;
 using SutoliTees.Domain.Roster;
 using SutoliTees.Domain.Shifts;
+using SutoliTees.Domain.Targets;
 
 namespace SutoliTees.Data;
 
@@ -54,6 +56,10 @@ public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> op
 
     public DbSet<Attendance> Attendance => Set<Attendance>();
 
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<Target> Targets => Set<Target>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -62,5 +68,12 @@ public sealed class SutoliTeesDbContext(DbContextOptions<SutoliTeesDbContext> op
         // from the assembly. Keeping it out of this method stops this file growing into the
         // whole model.
         builder.ApplyConfigurationsFromAssembly(typeof(SutoliTeesDbContext).Assembly);
+
+        // ADR 0025: targets.month is yyyy-MM. SQL Server checks it with LIKE; SQLite's LIKE has no
+        // bracket classes, so the test provider reads the same shape with GLOB.
+        var monthCheck = Database.IsSqlServer()
+            ? "month LIKE '[0-9][0-9][0-9][0-9]-[0-9][0-9]'"
+            : "month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'";
+        builder.Entity<Target>().ToTable("targets", table => table.HasCheckConstraint("ck_targets_month", monthCheck));
     }
 }

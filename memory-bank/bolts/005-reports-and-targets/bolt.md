@@ -11,7 +11,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T14:06:08Z'
 completed: null
-current_stage: implement
+current_stage: model
 stages_completed:
   - name: model
     completed: '2026-12-23T14:06:08Z'
@@ -22,6 +22,12 @@ stages_completed:
   - name: adr
     completed: '2026-12-23T14:15:26Z'
     artifact: none
+  - name: implement
+    completed: '2026-12-24T00:03:00Z'
+    artifact: src/api/SutoliTees/
+  - name: test
+    completed: '2026-12-24T00:03:00Z'
+    artifact: ddd-03-test-report.md
 requires_bolts:
   - 002-leads-and-lifecycle
   - 004-lead-assignment
@@ -71,8 +77,8 @@ figure, and a target view that states "no target set" rather than showing a misl
 - [x] **1. model**: Complete → ddd-01-domain-model.md
 - [x] **2. design**: Complete → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped — no ADR-worthy decision (the rulings are in ADRs 0006, 0012, 0013, 0016, 0018, 0019, 0023; the stage-last-changed moment is waiting on a ruling, not decided here) → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **4. implement**: Complete (pass 1) → src/api/
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
 
 ## Dependencies
 

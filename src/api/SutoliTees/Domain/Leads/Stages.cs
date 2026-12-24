@@ -12,4 +12,7 @@ public static class Stages
     public const string Lost = "lost";
 
     public static readonly IReadOnlyList<string> All = [New, Contacted, Quotation, Won, Lost];
+
+    // A lead is open while its stage is new, contacted or quotation (GR-035; ADR 0017; ADR 0025).
+    public static readonly IReadOnlyList<string> Open = [New, Contacted, Quotation];
 }

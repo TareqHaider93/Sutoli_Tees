@@ -95,11 +95,13 @@ public sealed class SigningInAndRouteChecksTests(SqliteApiFactory factory) : ICl
     {
         await SeedShiftsAsync();
         var rostered = await SeedEmployeeAsync("Karim", Roles.Salesperson);
+        int leaveCountBefore;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SutoliTeesDbContext>();
             await new RosterEntryRepository(db).AddAsync(
                 RosterEntry.Create(rostered.Id, new DateOnly(2027, 1, 4), Seeder.FirstShiftId));
+            leaveCountBefore = await db.LeaveRequests.AsNoTracking().CountAsync();
         }
 
         var roster = await SendAsync(HttpMethod.Get, "/roster?week=2027-01-04", body: null, cookie: null);
@@ -124,7 +126,9 @@ public sealed class SigningInAndRouteChecksTests(SqliteApiFactory factory) : ICl
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SutoliTeesDbContext>();
-            (await db.LeaveRequests.AsNoTracking().CountAsync()).Should().Be(0);
+            // The refused write stored nothing: the count is what it was before the call (the
+            // seed's own approved leave stays, ADR 0025).
+            (await db.LeaveRequests.AsNoTracking().CountAsync()).Should().Be(leaveCountBefore);
         }
     }
 

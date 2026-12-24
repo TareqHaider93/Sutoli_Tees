@@ -68,6 +68,9 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.CreatedAt).HasColumnName("created_at");
         builder.Property(l => l.StageChangedAt).HasColumnName("stage_changed_at");
 
+        // The name belongs to the customers table (ADR 0025); the lead's property is transient.
+        builder.Ignore(l => l.CustomerName);
+
         // Reached only through its lead: no DbSet, so nothing else writes a history row.
         builder.HasMany(l => l.History).WithOne().HasForeignKey(h => h.LeadId).OnDelete(DeleteBehavior.Restrict);
 

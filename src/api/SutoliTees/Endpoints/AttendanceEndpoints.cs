@@ -1,6 +1,7 @@
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Domain.Access;
+using SutoliTees.Domain.Assignment;
 using SutoliTees.Domain.Attendance;
 using SutoliTees.Domain.Employees;
 using SutoliTees.Domain.Roster;
@@ -41,6 +42,7 @@ public static class AttendanceEndpoints
         CallerResolver callers,
         AttendanceRepository attendance,
         RosterEntryRepository roster,
+        ILeadAssignmentService assignment,
         IClock clock,
         CompanyTimeZone zone,
         CancellationToken cancellationToken)
@@ -63,12 +65,9 @@ public static class AttendanceEndpoints
             throw ApiException.Unprocessable("employeeId", "not_rostered_now", "You are not rostered for a shift that is running now.");
         }
 
-        var record = Attendance.CheckIn(caller.EmployeeId, now);
-        await attendance.AddAsync(record, cancellationToken);
-
-        // Seam to bolt 004 (docs/work-distribution.md §2a; ADR 0017 GR-050/GR-051): release the
-        // waiting leads inside the same SERIALIZABLE assignment transaction — this bolt writes no
-        // assignment rule. Left for bolt 004's ILeadAssignmentService to be called here.
+        // Bolt 004 seam (ADR 0017 GR-050/GR-051): the attendance row and the release of waiting
+        // leads are one SERIALIZABLE transaction inside the assignment service.
+        var record = await assignment.CheckInAndReleaseAsync(caller.EmployeeId, now, cancellationToken);
 
         return Results.Created($"/attendance/{record.Id}", AttendanceResponse.From(record));
     }

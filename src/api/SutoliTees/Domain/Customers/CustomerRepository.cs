@@ -50,10 +50,14 @@ public sealed class CustomerRepository(SutoliTeesDbContext db)
         return new PageResult<Customer>(items, page.Page, page.Size, await matches.CountAsync(cancellationToken));
     }
 
-    // A name holding %, _ or [ is searched for literally, not as a wildcard.
-    private static string EscapeLike(string text) =>
+    // A name holding %, _ or [ is searched for literally, not as a wildcard. Public so the lead
+    // list's customer-name search escapes the same way (ADR 0025).
+    public static string EscapeLike(string text) =>
         text.Replace(LikeEscape, LikeEscape + LikeEscape)
             .Replace("%", LikeEscape + "%")
             .Replace("_", LikeEscape + "_")
             .Replace("[", LikeEscape + "[");
+
+    /// <summary>The LIKE escape character the provider accepts with <see cref="EscapeLike"/>.</summary>
+    public const string LikeEscapeCharacter = LikeEscape;
 }

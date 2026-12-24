@@ -27,9 +27,8 @@ public static class RosterEndpoints
             .RequireAuthorization(RoutePolicies.AllRoles)
             .WithTags("Roster")
             .WithName("GetRosterWeek")
-            .WithSummary("The roster for one ISO week (Monday–Sunday, Dhaka), narrowed to the caller's scope.")
+            .WithSummary("The roster for one ISO week (Monday–Sunday, Dhaka): the shifts and every day's entries, narrowed to the caller's scope.")
             .Produces<RosterWeekResponse>(StatusCodes.Status200OK)
-            .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound)
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
         app.MapPost("/roster-entries", AddEntryAsync)
@@ -46,10 +45,9 @@ public static class RosterEndpoints
 
     private static async Task<IResult> GetWeekAsync(
         [FromQuery] string? week,
-        [FromQuery] int? page,
-        [FromQuery] int? size,
         CallerResolver callers,
         RosterEntryRepository entries,
+        ShiftRepository shifts,
         IClock clock,
         CompanyTimeZone zone,
         CancellationToken cancellationToken)
@@ -60,14 +58,28 @@ public static class RosterEndpoints
         // read the same instant.
         var todayDhaka = zone.CompanyDate(clock.UtcNow);
         var monday = RosterWeek.ParseMonday(week, todayDhaka);
-        var result = await entries.ListVisibleForWeekAsync(caller, monday, PageQuery.From(page, size, null), cancellationToken);
+        var weekEntries = await entries.ListVisibleForWeekAsync(caller, monday, cancellationToken);
+        var allShifts = await shifts.ListAllAsync(cancellationToken);
 
-        return Results.Ok(new RosterWeekResponse(
-            monday,
-            result.Page,
-            result.Size,
-            result.Total,
-            result.Items.Select(RosterEntryResponse.From).ToList()));
+        // ADR 0025: the whole week is not paged; every day Monday–Sunday is present in order, with
+        // empty entries kept.
+        var days = Enumerable.Range(0, 7)
+            .Select(offset => monday.AddDays(offset))
+            .Select(day => new RosterDayResponse(
+                day,
+                weekEntries.Where(e => e.Day == day)
+                    .Select(e => new RosterEntryResponse(e.EmployeeId, e.EmployeeName, e.ShiftId))
+                    .ToList()))
+            .ToList();
+
+        var shiftRows = allShifts
+            .Select(s => new ShiftResponse(
+                s.Id,
+                zone.ToCompany(s.StartAt).ToString("HH:mm", CultureInfo.InvariantCulture),
+                zone.ToCompany(s.EndAt).ToString("HH:mm", CultureInfo.InvariantCulture)))
+            .ToList();
+
+        return Results.Ok(new RosterWeekResponse(shiftRows, days));
     }
 
     private static async Task<IResult> AddEntryAsync(
@@ -86,10 +98,10 @@ public static class RosterEndpoints
 
         var targetEmployeeId = ParseGuid(request?.EmployeeId, "employeeId");
         var shiftId = ParseGuid(request?.ShiftId, "shiftId");
-        var day = ParseDay(request?.Day);
+        var day = ParseDay(request?.Date);
 
         // The person must exist; a missing target answers 404 like the caller lookup.
-        _ = await employees.FindAsync(targetEmployeeId, cancellationToken) ?? throw NoSuchEmployee();
+        var target = await employees.FindAsync(targetEmployeeId, cancellationToken) ?? throw NoSuchEmployee();
 
         // `shiftId` must be one of the two stored shifts (AC13.1); out_of_range is the contract word.
         if (!await shifts.ExistsAsync(shiftId, cancellationToken))
@@ -106,7 +118,9 @@ public static class RosterEndpoints
         var entry = RosterEntry.Create(targetEmployeeId, day, shiftId);
         await entries.AddAsync(entry, cancellationToken);
 
-        return Results.Created($"/roster-entries/{entry.Id}", RosterEntryResponse.From(entry));
+        return Results.Created(
+            $"/roster-entries/{entry.Id}",
+            new RosterEntryResponse(entry.EmployeeId, target.Name, entry.ShiftId));
     }
 
     private static Guid ParseGuid(string? raw, string field)
@@ -128,12 +142,12 @@ public static class RosterEndpoints
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
-            throw ApiException.Unprocessable("day", "required", "The day is required.");
+            throw ApiException.Unprocessable("date", "required", "The date is required.");
         }
 
         if (!DateOnly.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
         {
-            throw ApiException.Unprocessable("day", "out_of_range", "The day must be yyyy-MM-dd.");
+            throw ApiException.Unprocessable("date", "out_of_range", "The date must be yyyy-MM-dd.");
         }
 
         return day;
