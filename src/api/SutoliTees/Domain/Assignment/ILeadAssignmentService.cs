@@ -1,4 +1,3 @@
-using SutoliTees.Domain.Attendance;
 using SutoliTees.Domain.Leads;
 
 namespace SutoliTees.Domain.Assignment;
@@ -22,7 +21,9 @@ public interface ILeadAssignmentService
     /// take — longest waiting first, one lead per salesperson per call — inside one SERIALIZABLE
     /// transaction (ADR 0017 GR-050/GR-051; AC18.4–AC18.6).
     /// </summary>
-    Task<Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default);
+    // Fully qualified: from inside SutoliTees.Domain.Assignment the bare name Attendance resolves
+    // to the SutoliTees.Domain.Attendance namespace, not to the class of the same name in it.
+    Task<SutoliTees.Domain.Attendance.Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Moves one due lead (stage new, deadline passed) to another eligible salesperson, excluding
