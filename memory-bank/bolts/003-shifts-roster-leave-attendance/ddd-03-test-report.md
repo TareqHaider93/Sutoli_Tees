@@ -2,26 +2,25 @@
 
 ## Status
 
-**Run 2026-12-23 on the working tree.** Every number below is a measurement, taken with the
-`sutoli_tees-test` image against a copy of the tree at
-`C:\Users\BS-01220\AppData\Local\Temp\sutoli-final3-4d36e909`. Two compile fixes were applied **in that
-copy only** — `using System.Text;` in `OpenApiWriter.cs` and the `SutoliTees.` qualification in
-`Program.cs`. Both files are Tareq's, and `HEAD` does not compile without them.
+**Run 2026-12-24 on the host, at `ff84113`.** Every number below is a measurement taken with
+.NET SDK 10.0.405 on this machine against the committed tree — the two compile fixes are now in
+`HEAD` (`08772a4`), so no throwaway copy was needed.
 
 | Measure | Value |
 |---|---|
 | Stories implemented | 5 of 5 — code written and running; the bolt is not closed |
 | Acceptance criteria with a test | 29 of 30; AC11.7 is not provable, and AC12.6 is proved only as far as the existing routes reach |
-| Tests written | 25 in this bolt's five unit files, 33 in its three API files |
+| Tests written | 25 in this bolt's five unit files, 39 in its three API files |
 | Unit suite | 79 passed, 0 failed, 0 skipped (the whole project, not this bolt alone) |
-| This bolt's API classes | 33 passed, 0 failed, 0 skipped |
-| Full API suite | 48 passed, 8 skipped, 2 failed — 58 total |
+| This bolt's API classes | 39 passed, 0 failed, 0 skipped |
+| Full API suite | 54 passed, 8 skipped, 2 failed — 64 total |
 | Build, warnings as errors | 0 warnings, 0 errors, all three projects |
 | `dotnet format --verify-no-changes` | clean, all three projects |
-| `dotnet ef migrations has-pending-model-changes` | no changes |
-| `node scripts/guard-scope.mjs --all` | no drift |
+| `dotnet ef migrations has-pending-model-changes` | no changes — tool restored from `.config/dotnet-tools.json`, EF Core 10.0.16, process-local design-time connection string |
+| `node scripts/guard-scope.mjs --all` | 305 files, no drift |
 | `node scripts/guard-scope.mjs --selftest` | 17 cases, every rule bites |
-| API coverage | not measured — see "What was not run" |
+| API coverage, this bolt's own files | 100% — every line of the four entities, four configurations, the contracts, the three endpoint files and the three repositories is hit by a test |
+| API coverage, whole API | 84.25% of lines across both suites, 88.03% once the exclusions in `coverlet.runsettings` are applied; the 80% target is GR-076's open question, so this is a measurement and not a verdict |
 
 The 8 skips need `ConnectionStrings__Sutoli` and belong to bolts 001 and 002. The 2 failures are both
 in `OpenApiDocumentTests`, which is not this bolt's test:
@@ -70,22 +69,29 @@ with the rule deleted is not written.
 | AC14.3 | An entry on a different day is accepted | `the_same_person_on_a_different_day_is_accepted` (API) |
 | AC14.4 | A refused entry answers with a status the module rules permit | asserted in AC13.3 and AC14.1 — 409 and 422, both ruled by GR-045 |
 
-Four further API tests prove rules the criteria do not carry: `a_week_written_in_another_format_answers_422_naming_the_week_field`
+Ten further API tests prove rules the criteria do not carry: `a_week_written_in_another_format_answers_422_naming_the_week_field`
 (GR-030), `the_week_read_returns_one_page_of_entries` and `the_leave_list_returns_one_page_of_requests`
-(GR-079), and `an_entry_for_an_employee_that_does_not_exist_answers_422_naming_the_field`
-(§Build item 8).
+(GR-079), `an_entry_for_an_employee_that_does_not_exist_answers_422_naming_the_field`
+(§Build item 8), and — added on 2026-12-24, because no test proved them —
+`an_entry_on_a_weekend_day_is_refused_with_422_naming_the_date_field` (GR-028),
+`an_entry_without_an_employee_answers_422_naming_the_employee_field`,
+`an_entry_without_a_shift_answers_422_naming_the_shift_field`,
+`an_entry_for_a_shift_that_does_not_exist_answers_422_naming_the_shift_field` and
+`an_entry_without_a_date_answers_422_naming_the_date_field` (§Build item 8).
+
+Without the four field checks a malformed body reaches the database and the foreign key fails, which
+is a 500 rather than a 422 naming the field. The same pass deleted
+`LeaveRequestRepository.GetVisibleForUpdateAsync`: no caller used it, and the approval path reads
+through `GetForApprovalAsync`.
 
 ## What was not run
 
-- **Coverage.** No coverage report was produced, so the 80% API target remains a target and not a
-  measurement. Whether the target is binding is GR-076.
 - **The SQL Server fixtures.** `SqlServerApiFactory` skips unless `ConnectionStrings__Sutoli` is set,
   and it was not. The E03 tests ran on SQLite only.
-- **The .NET half of the commit gate.** `dotnet` is not on PATH on the machine these numbers were
-  taken on, so the pre-commit hook refuses any commit that stages this bolt's code, and the format and
-  build gates have not run against it through the hook. The hook's scope-guard step and secret scan
-  did run on the records that accompany this report. The `scope` CI job has not run — nothing has
-  been pushed.
+- **The 8 skipped tests.** They belong to bolts 001 and 002 and need the same connection string. A
+  green run with skips is not evidence that they pass.
+- **The `scope` CI job.** It has not run — nothing has been pushed. The pre-commit hook's scope,
+  secret, format and warning-as-error gates did run on every commit in this bolt.
 
 ## What the coverage will not cover
 
