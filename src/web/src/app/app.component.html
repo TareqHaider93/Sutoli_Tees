@@ -7,14 +7,20 @@
   <nav aria-label="Main">
     <div role="group" aria-label="CRM">
       <span aria-hidden="true">CRM</span>
-      <a routerLink="/app/leads" routerLinkActive="current" ariaCurrentWhenActive="page">Leads</a>
-      <a routerLink="/app/lead-report" routerLinkActive="current" ariaCurrentWhenActive="page">Lead report</a>
+      @if (shows('lead-list')) {
+        <a routerLink="/app/leads" routerLinkActive="current" ariaCurrentWhenActive="page">Leads</a>
+      }
     </div>
     <div role="group" aria-label="HR">
       <span aria-hidden="true">HR</span>
       <a routerLink="/app/roster" routerLinkActive="current" ariaCurrentWhenActive="page">Roster</a>
       <a routerLink="/app/attendance" routerLinkActive="current" ariaCurrentWhenActive="page">Check-in and check-out</a>
-      <a routerLink="/app/target" routerLinkActive="current" ariaCurrentWhenActive="page">My target</a>
+      @if (shows('target')) {
+        <a routerLink="/app/target" routerLinkActive="current" ariaCurrentWhenActive="page">My target</a>
+      }
+    </div>
+    <div role="group" aria-label="Account">
+      <a routerLink="/app/sign-in" routerLinkActive="current" ariaCurrentWhenActive="page">Sign in</a>
     </div>
   </nav>
 </header>

@@ -2,7 +2,7 @@ import { DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 
-import { ApiFieldError, readApiErrors } from './api-error';
+import { ApiFieldError, readApiErrors } from '../core/api/api-error';
 
 /** One write at a time, never retried by the screen, because GR-052 leaves duplicates undecided. */
 export class Submission {
