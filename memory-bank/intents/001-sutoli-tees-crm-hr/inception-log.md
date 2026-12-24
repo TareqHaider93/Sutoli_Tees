@@ -43,7 +43,7 @@ rows.
 | # | Decision | Source | Recorded in |
 |---|---|---|---|
 | 1 | .NET 10 minimal API + EF Core 10 + SQL Server 2022 in Docker | human ruling 2026-12-22 | ADR 0008 |
-| 2 | Angular 19 front end, served by nginx from the same origin | human ruling 2026-12-22 | ADR 0008 |
+| 2 | Angular 22.3.4 front end, served by nginx from the same origin | human ruling 2026-12-22 | ADR 0008 |
 | 3 | JWT bearer with ASP.NET Core Identity — **set up, not connected** | human ruling 2026-12-22 | ADR 0011 |
 | 4 | Pre-commit hook + local SonarQube as the lint gate | human ruling 2026-12-22 | `Makefile`, `.githooks/pre-commit` |
 | 5 | The assignment lock is a `SERIALIZABLE` transaction | human ruling 2026-12-22 | ADR 0010, closes GR-048 |
@@ -66,21 +66,19 @@ recorded in `aidlc-docs/audit.md` and GR-082, not hidden.
 
 ## Open questions carried into Construction
 
-`aidlc-docs/gap-register.md` — 88 rows, 7 answered, **81 open**.
+`aidlc-docs/gap-register.md` — 90 rows, 85 answered (2026-12-22 and 2026-12-23), 3 in part, **2 open** (GR-080, GR-088).
 
-**Blocking unit 004 — the project's key rule — and not a developer's call:**
+The 2026-12-23 rulings closed every E04 blocker in `docs/adr/0016`, `0017` and `0018`, and then the sign-in route and
+credential in `docs/adr/0023`. **Unit 004 is unblocked; the connecting commit is unblocked.**
+
+**Still open:**
 
 | ID | Question |
 |---|---|
-| GR-027 | Are the shift times Dhaka wall-clock or UTC instants? |
-| GR-036 | Does the 2-working-hour clock start at lead creation or at assignment? |
-| GR-037 | What is "the next eligible salesperson" when the next candidate is also unavailable? |
-| GR-038 | Does the 2-hour reassignment repeat indefinitely, or stop? |
-| GR-049 | Which status code when nobody eligible is checked in? |
-| GR-053 | The in-app notice mechanism — storage, delivery, read state, retention |
-| GR-087 | Which stage transitions are legal — may a lead move backwards? |
+| GR-080 | The submission deadline and the results date — left open by ruling |
+| GR-088 | The OKR target bands — left open by ruling |
 
-**Units 001, 002, 003 and 006 proceed without them. Unit 004 cannot.**
+GR-010, GR-054 and GR-079 are answered in part.
 
 ## Commands that need authorisation
 

@@ -38,5 +38,13 @@ public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .IsRequired()
             .IsUnicode()
             .HasMaxLength(LoginMaxLength);
+
+        // ADR 0012 (GR-014): a manager's team is every employee whose nullable manager column
+        // names that manager. On employees, so no table is added; no cascade, as elsewhere.
+        builder.Property(e => e.ManagerEmployeeId).HasColumnName("manager");
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(e => e.ManagerEmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

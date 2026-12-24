@@ -2,9 +2,10 @@
 
 ## What exists
 
-A repository scaffold. **Nothing has been built, installed, run or committed.** Every command
-below is one a developer will run; none has been run by an agent, and the command policy in
-`PUKU.md` means each needs the human to trigger it.
+A repository scaffold, plus a committed front end and browser tests. **No build, test suite, lint,
+install or coverage run has been performed.** Every command below is one a developer will run; none
+has been run by an agent, and the command policy in `PUKU.md` means each needs the human to trigger
+it.
 
 ## The shape
 
@@ -52,7 +53,7 @@ nginx serves the SPA and proxies the API's own paths to `http://api:8080`:
 
 ```
 /leads  /leave-requests  /attendance  /roster  /roster-entries
-/targets  /reports  /health  /swagger
+/targets  /reports  /health  /swagger  /auth
 ```
 
 **No CORS, and no token handling in JavaScript.** Every screen route lives under `/app` so a
@@ -101,7 +102,7 @@ analysis on `main`.
 | API | 80% | `coverage/**/*.opencover.xml` and `coverage/**/*.cobertura.xml` |
 | Web | 65% | `src/web/coverage/lcov.info`, `coverage/web/lcov.info` |
 
-**These are targets, not measurements** (`aidlc-docs/qa-checkpoints.md` §6). Nothing has been run.
+**These are targets, not measurements** (`aidlc-docs/qa-checkpoints.md` §6). No coverage run has been performed.
 
 `coverlet.runsettings` emits **both** `cobertura` and `opencover` — SonarQube's C# analyser
 ingests OpenCover only, so a Cobertura-only run leaves the dashboard with no coverage at all. It
@@ -124,7 +125,6 @@ sign-in endpoint are not. **Every route is open and answers without a token.**
 | Missing | Why it matters |
 |---|---|
 | `docs/api/openapi.yaml` | `make openapi` generates it. A drift test compares the committed document with the code |
-| `src/web/package-lock.json`, `e2e/package-lock.json` | §Code and Git item 7 requires a lock file with every dependency. Needs `npm install`, which is a human-triggered command |
 | `aidlc-docs/operations/deployment-plan.md` | Post-build. Nothing to plan around yet |
 | Any migration | The model does not exist yet |
 

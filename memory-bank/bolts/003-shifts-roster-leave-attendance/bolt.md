@@ -3,7 +3,7 @@ id: 003-shifts-roster-leave-attendance
 unit: 003-shifts-roster-leave-attendance
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 010-an-employee-requests-leave-and-it-is-approved
   - 011-leave-is-counted-in-working-days
@@ -11,10 +11,25 @@ stories:
   - 013-the-roster-refuses-a-person-on-approved-leave
   - 014-the-roster-refuses-two-shifts-at-the-same-time
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T13:43:27Z'
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: model
+stages_completed:
+  - name: model
+    completed: '2026-12-23T13:45:00Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T13:51:16Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T13:51:16Z'
+    artifact: none
+  - name: implement
+    completed: '2026-12-23T14:06:21Z'
+    artifact: src/api/
+  - name: test
+    completed: '2026-12-23T17:54:20Z'
+    artifact: ddd-03-test-report.md
 requires_bolts:
   - 001-access-and-reference
 enables_bolts:
@@ -63,11 +78,11 @@ even mid-shift.**
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0012–0022 → adr-{n}-{slug}.md — optional, zero or more
+- [x] **4. implement**: Complete (pass 1) → src/api/
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
 
 ## Dependencies
 

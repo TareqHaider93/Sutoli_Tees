@@ -1,0 +1,82 @@
+<section class="panel" aria-labelledby="report-heading">
+  <div class="page-head">
+    <h3 id="report-heading">The report for the month</h3>
+    <p>
+      <label for="month">Month</label>
+      <input id="month" type="month" [value]="month()" (change)="pickMonth($event)" />
+    </p>
+  </div>
+
+  @if (report.hasValue()) {
+    @let current = report.value();
+
+    <p>{{ formatMonth(current.month) }}</p>
+    <div class="tiles">
+      @for (total of totals(); track total.label) {
+        <p>
+          {{ total.label }}
+          <span class="figure">{{ total.count }}</span>
+        </p>
+      }
+    </div>
+
+    @if (current.salespeople.length) {
+      <div class="table-scroll" role="region" aria-label="Salespeople" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Salesperson</th>
+              <th scope="col">Won</th>
+              <th scope="col">Open</th>
+              <th scope="col">Lost</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (person of current.salespeople; track $index) {
+              <tr>
+                <th scope="row">{{ person.name }}</th>
+                <td>{{ person.won }}</td>
+                <td>{{ person.open }}</td>
+                <td>{{ person.lost }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-state-empty><p>No salespeople to report on</p></app-state-empty>
+    }
+
+    <h4>How fast each lead was first contacted</h4>
+    @if (current.firstContacts.length) {
+      <div class="table-scroll" role="region" aria-label="First-contact speed" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Customer</th>
+              <th scope="col">First contacted after</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (contact of current.firstContacts; track contact.leadId) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/app/leads', contact.leadId]">{{ contact.customerName }}</a>
+                </th>
+                <td>{{ contact.speed ?? 'Not contacted yet' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-state-empty><p>No leads this month</p></app-state-empty>
+    }
+  } @else if (report.error(); as error) {
+    <app-load-failure [error]="error" (retry)="report.reload()" />
+  } @else {
+    <app-state-loading>
+      <p role="status">Loading the report…</p>
+    </app-state-loading>
+  }
+</section>

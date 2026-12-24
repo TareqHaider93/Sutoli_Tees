@@ -4,14 +4,13 @@ bolt: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T09:33:55Z'
+updated: '2026-12-23T13:55:00Z'
 ---
 
 # Technical design — bolt 001-access-and-reference
 
 **Pass 1 of 4: story 001 only.** This designs the employee record from `ddd-01-domain-model.md`.
-Stories 003, 004 and 002 are designed in later passes. Their sections are kept at the end,
-unchanged in intent.
+Stories 003, 004 and 002 are designed in their own passes (see the end of this file).
 
 **Stack** (ADR 0008): .NET 10 minimal API, EF Core 10.0.16, SQL Server 2022.
 **Sign-in** (ADR 0011): set up but not connected.
@@ -323,9 +322,176 @@ GR-014 and GR-013 are ruled.
   requires an explicit parameter, but doesn't say which.
 - **Customer scope:** `customers` has no owner column.
 
+## Pass 4: story 002, sign-in, the cookie and the route checks
+
+Designs the pass 4 section of `ddd-01-domain-model.md`. Unlike passes 1–3, this pass **connects**
+what ADR 0011 deferred: ADR 0014 supersedes ADR 0011, ADR 0023 fixes the route and the cookie,
+ADR 0013 fixes the matrix, ADR 0018 fixes the codes. No endpoint of the brief's ten is added here;
+the one new route is `POST /auth/login`, infrastructure like `/health` (ADR 0023).
+
+**Sources:** ADR 0013, ADR 0014, ADR 0018, ADR 0023, ADR 0012. `docs/guard-rails.md` rows 2 and 6.
+No source file is read or changed in this stage.
+
+### Layer placement
+
+| Piece | Where | Why there |
+|---|---|---|
+| `POST /auth/login` mapping | `Endpoints/AuthEndpoints.cs` (new) | Infrastructure route; maps the route only |
+| `CallerResolver` | `Domain/Access/CallerResolver.cs` (existing, bolt 002) | **Only the resolver changes.** It reads the `employee_id` claim from the cookie-borne principal instead of the `X-Employee-Id` header, loads the `Employee`, builds `Caller` from the record (pass 3 decision 1) |
+| Endpoint policy constants | with the route that uses them | One policy per distinct allowed-role set of ADR 0013's matrix |
+| Pipeline | `Program.cs` | The connecting commit |
+
+### Authentication pipeline in `Program.cs`
+
+Before endpoints are mapped, in this order:
+
+1. `app.UseAuthentication()` — the existing JWT bearer scheme, unchanged, configured so the handler
+   reads the token **from the cookie** (ADR 0023). No `Authorization` header path is added.
+2. `app.UseAuthorization()` — evaluates each route's requirement policy.
+
+`/health` stays open. `POST /auth/login` is the only anonymous route. Every business route carries
+`.RequireAuthorization(...)`; guard rule 6 begins refusing a business route without one once
+`UseAuthentication()` is called (ADR 0023, `docs/guard-rails.md` row 6). Rule 2's
+`ALLOWED_ROUTES` gains `/auth/login` → `POST` in its own commit with a `--selftest` case (ADR 0023).
+
+### API: `POST /auth/login`
+
+| Item | Value | Source |
+|---|---|---|
+| Exposure | `POST /auth/login`, no `/v1` prefix, anonymous | ADR 0023 |
+| Request | `{ "email": "...", "password": "..." }` — the employee's email address and password | ADR 0023, ADR 0014. The two JSON field names are this design's; the ADR names the two inputs |
+| Verification | ASP.NET Core Identity against the email as unique login identifier (`RequireUniqueEmail = true`) | ADR 0014, ADR 0023 |
+| 200 | Signed in; token set in the cookie below. Body: the signed-in employee's `employeeId`, `name`, `role` so the shell knows who is signed in. **No token in the body** | ADR 0023. A body shape is not named by the ADR; this is the design's, reviewed at checkpoint |
+| Wrong password **or** unknown email | **401**, the same status and the same body for both | ADR 0023, AC2.5 |
+| Missing or malformed input | **422**, naming the fields | ADR 0018, SRS-089 |
+| Locked account (5 failed attempts) | **401**, the same body as a failed sign-in | ADR 0014 (the count). The locked-account answer is not named by an ADR; it is treated as a failed sign-in so it reveals nothing (Invariant 2). Lockout duration is waiting on GR-010 |
+| A signed-in caller re-posting to the route | allowed; issues a fresh cookie | Not ruled. Recorded at checkpoint |
+
+- **No information leak.** The 401 body is identical for an unknown email and a wrong password
+  (Invariant 2). The route logs no email, password or token (SRS-096).
+- **Sign-out has no route.** `POST /auth/logout` is not added (ADR 0023). Signing out is the cookie
+  cleared client-side by expiry; the server treats an absent cookie as no credential, so the next
+  call answers 401. The Angular side is unit 006's.
+
+### The cookie (GR-090, ADR 0023)
+
+| Attribute | Value | Source |
+|---|---|---|
+| Carries | The JWT the committed `JwtTokenService` issues; the JWT bearer handler reads the token from it | ADR 0023. The service and its claim names are cited as ADR 0011 and ADR 0023 name them; the file is not read in this stage |
+| `HttpOnly` | yes — no JavaScript reads the token | ADR 0023 |
+| `SameSite` | `Strict` | ADR 0023 |
+| `Secure` | yes on the deployed host where nginx terminates TLS | ADR 0023 |
+| Set on | successful `POST /auth/login` only | ADR 0023 |
+| Absent | no credential → 401 on any business route | ADR 0023, ADR 0018 |
+| Cookie name and path | **not named by ADR 0023**; fixed at implement, matching the handler configuration | — |
+
+### The JWT claims
+
+| Claim | Value | Source |
+|---|---|---|
+| `employee_id` | The employee's identity (a GUID key, ADR 0015), matching `ApplicationUser.EmployeeId` | ADR 0023; ADR 0014 ("the token's claim") |
+| `role` | Exactly one of `owner`, `sales manager`, `salesperson`, `operator`, spelled as pass 1 spells them | ADR 0011: "a bearer token carrying the user id and role". The key name `role` is this design stage's, per the model's open note; no ADR names the key |
+
+No other claim is designed. The role is **also read from the stored employee** when `Caller` is
+built (pass 3 decision 1) — the claim is the identity, the record stays the source of the role.
+
+### The role-to-action check (ADR 0013)
+
+ADR 0013 rules the matrix; it does not name an enforcement mechanism. This design uses **one
+named authorization policy per distinct allowed-role set**, and each endpoint carries the policy of
+its row via `.RequireAuthorization(policy)`:
+
+| Row (ADR 0013) | Allowed roles | Policy set |
+|---|---|---|
+| `POST /leads` | owner, sales manager, salesperson | owner + manager + salesperson |
+| `PATCH /leads/{id}/stage` | owner, sales manager, salesperson | same as `POST /leads` |
+| `POST /leave-requests`, `POST /attendance/check-in`, `POST /attendance/check-out` | all four | any of the four |
+| `GET /roster` | all four | any of the four |
+| `POST /leave-requests/{id}/approve` | owner, sales manager | owner + manager |
+| `POST /roster-entries` | owner, sales manager | owner + manager |
+| `GET /targets/me` | sales manager, salesperson | sales manager + salesperson |
+| `GET /reports/leads` | owner, sales manager | owner + manager |
+
+- **The policy decides only `allow` vs `deny`.** It checks the `role` claim is in the row's allowed
+  set. `deny` → **403** (ADR 0018). `allow (own …)` is **not** in the policy: the scope filter
+  (`VisibleTo`, pass 3) narrows the records, and a record outside scope answers **404**.
+- **The check runs before any query.** Authorization middleware runs before the endpoint body, so
+  a denied call never reaches the data (AC2.4, AC2.6).
+- **Policies live with the endpoint that uses them**, not in `Auth/`. The matrix is transcribed
+  into the policy's allowed-role list; the guard's role vocabulary (row 3) still holds.
+- **The sign-in route is not in the matrix** (ADR 0013). It is anonymous.
+- These ten routes span bolts 002, 003, 005; each bolt attaches its own row's policy where the
+  route lives. This pass designs the mechanism and wires the login route.
+
+### 401, 403, 404 (ADR 0018)
+
+| Situation | Code | Body |
+|---|---|---|
+| No cookie, expired or invalid token | **401** | No data returned (AC2.3) |
+| Role not allowed the route by ADR 0013 | **403** | Refused before the data (AC2.4) |
+| Role allowed, record outside the caller's scope | **404**, indistinguishable from a missing record | Pass 3's one not-found answer |
+| Bad input | **422**, naming the fields | ADR 0018 |
+
+### Retirement of `X-Employee-Id`
+
+- The `X-Employee-Id` header is retired (ADR 0023, ADR 0014). Every explicit caller-identity
+  parameter and the comment ADR 0011 required are removed.
+- `CallerResolver` becomes: read the `employee_id` claim from `HttpContext.User` (the cookie-borne
+  principal) → load the `Employee` → build `Caller` from the record. Endpoints that consume
+  `Caller` do not change.
+- The old "header missing or not a GUID → 422" path is gone; its case is now **no credential →
+  401** from the authorization middleware, before the endpoint runs.
+- An `employee_id` claim that names no stored employee: no valid credential → **401**. This is a
+  design decision, not an ADR line; recorded at checkpoint.
+
+### Data Model
+
+No change. No new table or column. `employees.login` (pass 1, `nvarchar(256)`) now carries the
+employee's email address; Identity already holds the email on `ApplicationUser` with unique email
+enforced (ADR 0014). No migration is added by pass 4.
+
+### Security Design
+
+| Concern | Approach |
+|---|---|
+| Who is asking | The cookie-borne principal's `employee_id` claim; role from the stored record |
+| Credential at rest | Hashed by Identity's own hasher; algorithm name waiting on GR-010 |
+| Token exposure | HttpOnly, SameSite=Strict; no JavaScript token store, no `Authorization` header (ADR 0023) |
+| Sign-in leak | One 401 body for unknown email and wrong password (AC2.5) |
+| Route denial | ADR 0013 policy before the endpoint runs; 403 never names a record (ADR 0018) |
+| Logging | No email, password or token is logged (SRS-096) |
+| Guard | Rule 6 flips to enforcing once `UseAuthentication()` is called; rule 2 admits `/auth/login` in its own commit (ADR 0023) |
+
+### Tests (pass 4, planned)
+
+ADR 0023: tests needing a signed-in caller **log in through `POST /auth/login` and carry the
+cookie**. The 401 path returns to the API tests (ADR 0014, ADR 0018).
+
+| AC | Test | Proves |
+|---|---|---|
+| AC2.1 | `every_role_signs_in_and_the_server_knows_its_role` (one seeded identity per role) | A 200 sets the cookie; a following call is answered with that role |
+| AC2.2 | `the_stored_login_is_not_the_plain_password` | The stored value differs from the submitted password (algorithm name waiting on GR-010) |
+| AC2.3 | `a_call_with_no_cookie_answers_401_with_no_data` | 401 and an empty body |
+| AC2.4 | `a_role_the_matrix_denies_is_refused_with_403_before_the_data` | ADR 0013's `deny` rows, e.g. operator on `POST /leads` |
+| AC2.5 | `a_wrong_password_and_an_unknown_email_answer_identically` | Same status and body bytes |
+| AC2.6 | `the_same_call_without_a_browser_is_refused_identically` | The server, not the browser, checks |
+
+- Existing bolt 002/003 API tests that send `X-Employee-Id` log in instead and carry the cookie.
+- The SQLite fixture is safe here: the rule is a claim check, no Unicode column or lock involved.
+- Each test is named after its criterion (`coding-standards.md` §Testing).
+
+### Waiting on ruling (pass 4)
+
+- **GR-010 remainder** — token lifetime (the committed default is not a ruled value), lockout
+  duration, the hashing algorithm's name; refresh behaviour unstated. No time value is invented.
+- Locked-account response and re-login when already signed in: not named by an ADR; noted at the
+  checkpoint, not decided here.
+- ADR → skipped: every decision is already ruled by ADR 0012, 0013, 0014, 0018 and 0023; no new
+  ADR-worthy choice is made.
+
 ## Later passes
 
 - **Bolt 002:** `CustomerHistoryReader` and AC3.3's test, once `leads` exists. Pass 3's `Caller`,
   `VisibleTo`, `OrNotFound` and the three story 004 tests, with `LeadRepository`.
-- **Pass 4, story 002:** the credential, sign-in and the 401 and route checks, in ADR 0011's
-  connecting commit (GR-010, GR-011, GR-012).
+- **Pass 4, story 002:** designed above. Implement and test remain; the connecting commit lands
+  with pass 4 (ADR 0014, ADR 0023).

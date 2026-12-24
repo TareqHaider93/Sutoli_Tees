@@ -1,0 +1,93 @@
+<div class="page-head">
+  <h2>Leads</h2>
+  <a class="button primary" routerLink="/app/leads/new">Create a lead</a>
+</div>
+
+<form class="panel" #filters (submit)="narrow($event, filters)">
+  <div>
+    <label for="search">Customer name</label>
+    <input id="search" name="search" type="search" [value]="search() ?? ''" />
+  </div>
+  <div>
+    <label for="stage">Stage</label>
+    <select id="stage" name="stage">
+      <option value="">All stages</option>
+      @for (option of stages; track option) {
+        <option [value]="option" [selected]="option === stage()">{{ option }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      <option value="">Usual order</option>
+      <option value="deadline" [selected]="sort() === 'deadline'">Deadline</option>
+      <option value="quantity" [selected]="sort() === 'quantity'">Quantity</option>
+    </select>
+  </div>
+  <button type="submit">Show leads</button>
+  @if (narrowed()) {
+    <a routerLink="/app/leads">Clear the search</a>
+  }
+</form>
+
+@if (leads.hasValue()) {
+  @let current = leads.value();
+
+  @if (current.items.length) {
+    <div class="panel table-scroll" role="region" aria-label="Leads" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Customer</th>
+            <th scope="col">Pieces</th>
+            <th scope="col">Stage</th>
+            <th scope="col">Deadline</th>
+            <th scope="col">Salesperson</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lead of current.items; track lead.id) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/app/leads', lead.id]">{{ lead.customerName }}</a>
+              </th>
+              <td>{{ lead.quantity }}</td>
+              <td><span class="badge" [attr.data-stage]="lead.stage">{{ lead.stage }}</span></td>
+              <td>{{ formatDate(lead.deadline) }}</td>
+              <td>
+                @if (lead.ownerName) {
+                  {{ lead.ownerName }}
+                } @else {
+                  <span class="badge">Waiting</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav aria-label="Pages of leads">
+      @if (current.page > 1) {
+        <a class="button" [routerLink]="[]" [queryParams]="{ page: current.page - 1 }" queryParamsHandling="merge">Previous page</a>
+      }
+      <span role="status">Page {{ current.page }} of {{ current.totalPages }}, {{ current.total }} leads</span>
+      @if (current.page < current.totalPages) {
+        <a class="button" [routerLink]="[]" [queryParams]="{ page: current.page + 1 }" queryParamsHandling="merge">Next page</a>
+      }
+    </nav>
+  } @else {
+    <app-state-empty>
+      <p class="panel" role="status">{{ narrowed() ? 'No leads match' : 'No leads yet' }}</p>
+    </app-state-empty>
+  }
+} @else if (leads.error(); as error) {
+  <app-load-failure [error]="error" (retry)="leads.reload()" />
+} @else {
+  <app-state-loading>
+    <p class="loading" role="status">Loading leads…</p>
+  </app-state-loading>
+}
+
+<app-lead-report />

@@ -6,10 +6,10 @@ namespace SutoliTees.Auth;
 /// The token settings, bound from configuration.
 /// </summary>
 /// <remarks>
-/// **Sign-in is set up but not connected.** See <c>docs/adr/0011-auth-deferred.md</c>. This
-/// type, <see cref="JwtTokenService"/> and the Identity packages are committed so the
-/// connecting commit is a wiring change; no route reads a token today and every route answers
-/// without one.
+/// Sign-in is connected (ADR 0014, ADR 0023): <see cref="JwtTokenService"/> issues the token
+/// and <c>POST /auth/login</c> sets it in an HttpOnly cookie. <see cref="AccessTokenMinutes"/>
+/// is the committed default; the token lifetime is still PENDING GR-010 (ADR 0023), so no ruling
+/// value replaces it.
 /// </remarks>
 public sealed class JwtOptions
 {

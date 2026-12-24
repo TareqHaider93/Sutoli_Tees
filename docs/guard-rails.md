@@ -3,7 +3,7 @@
 The brief is `project-2-sutoli-tees.md`, 63 lines, read-only. `instructions.md` is 247 lines, read-only. Everything
 else in this repository is derived from those two and from the human rulings of 2026-12-22.
 
-Divergence is not a style problem here. This project has **88 open questions and 141 acceptance criteria**, and the
+Divergence is not a style problem here. This project has **90 registered questions and 141 acceptance criteria**, and the
 single most likely failure is an agent — or a tired developer at 2 a.m. — picking a value no source supplies: a status
 code, a money type, a month boundary, a fifth role. A plausible guess reads exactly like a correct answer, and by the
 time it is found it is load-bearing in three files.
@@ -43,12 +43,12 @@ question, it says so — the guard's job is to keep a question open, not to answ
 
 | # | Rule | Source | What it refuses |
 |---|---|---|---|
-| 1 | **Ten tables, no eleventh** | `project-2-sutoli-tees.md:45` — `customers, leads, lead_owner_history, employees, shifts, roster_entries, leave_requests, attendance, targets, notifications` | a `DbSet<T>` or `ToTable("…")` for anything else, including `orders`. The 2026-12-22 ruling counts **won leads** for the monthly target because the brief names no order concept and puts point of sale out of scope |
-| 2 | **Ten endpoints, no version prefix** | `project-2-sutoli-tees.md:46`; `memory-bank/project/conventions.md:87`; ADR 0008 | a route the brief does not name, a method the brief does not give that route, and `/v1/…`. `GET /leads` and `GET /leave-requests` are allowed as the paged reads `AGENTS.md:69` already names |
-| 3 | **Four roles, spelled as the brief spells them** | `project-2-sutoli-tees.md:44` — `owner, sales manager, salesperson, operator` | `"administrator"`, `"admin"`, `"supervisor"`, `"staff"`, `"viewer"`, `"editor"`, `"sales"`, and `"manager"` — the brief says **sales manager**. It guards the vocabulary only: what each role may *do* is **GR-012** and is not ruled |
-| 4 | **Five lead stages** | `aidlc-docs/srs.md:60` — `new, contacted, quotation, won, lost` | a sixth stage or a synonym. Whether a lead may move **backwards** is **GR-087** and is not ruled — the guard does not decide it |
+| 1 | **Eleven tables, no twelfth** | `project-2-sutoli-tees.md:45` — `customers, leads, lead_owner_history, employees, shifts, roster_entries, leave_requests, attendance, targets, notifications`; **ADR 0015 adds `customer_notes`** | a `DbSet<T>` or `ToTable("…")` for anything else, including `orders`. The 2026-12-22 ruling counts **won leads** for the monthly target because the brief names no order concept and puts point of sale out of scope |
+| 2 | **Ten endpoints, no version prefix** | `project-2-sutoli-tees.md:46`; `memory-bank/project/conventions.md:87`; ADR 0008 | a route the brief does not name, a method the brief does not give that route, and `/v1/…`. `GET /leads` and `GET /leave-requests` are allowed as the paged reads `AGENTS.md:69` already names; `POST /auth/login` is allowed as infrastructure (ADR 0023) |
+| 3 | **Four roles, spelled as the brief spells them** | `project-2-sutoli-tees.md:44` — `owner, sales manager, salesperson, operator` | `"administrator"`, `"admin"`, `"supervisor"`, `"staff"`, `"viewer"`, `"editor"`, `"sales"`, and `"manager"` — the brief says **sales manager**. It guards the vocabulary only: what each role may *do* is **ADR 0013**. A `HasColumnName("manager")` maps **ADR 0012**'s self-referencing `manager` column and is not a role, so that line is allowed |
+| 4 | **Five lead stages** | `aidlc-docs/srs.md:60` — `new, contacted, quotation, won, lost` | a sixth stage or a synonym. The legal transitions are **ADR 0021**: forward only, `won` and `lost` terminal (GR-087) |
 | 5 | **Dhaka time, UTC stored** | `AGENTS.md`; ADR 0002 | `DateTime.Now`, `DateTimeOffset.Now`, and any zone but `Asia/Dhaka` in the API. The clock is the injected `IClock` in `Common/Clock.cs`, so a test can move time |
-| 6 | **Sign-in stays disconnected** | ADR 0011; `AGENTS.md` | `UseAuthentication()`, `UseAuthorization()`, `.RequireAuthorization()`, `[Authorize]`, `MapSignInEndpoints`. The packages, `Auth/` and `JwtOptions` are committed; the wiring is not. Every route is open so all four developers can build. One later commit connects it and changes every endpoint and every test |
+| 6 | **Sign-in is connected — every business route is checked** | ADR 0014, which supersedes ADR 0011; `instructions.md` §Build item 7; ADR 0023 | a business route mapped with no `.RequireAuthorization()`. Only `/health` and `/auth/login` are open — the sign-in route is infrastructure like `/health` (ADR 0023). While `Program.cs` does not yet call `UseAuthentication()` the rule notes a missing check instead of refusing it — GR-089 and GR-090 are ruled by ADR 0023, so the connecting commit is unblocked |
 | 7 | **Never switch a rule off** | `instructions.md` §Code and Git item 4 | `#pragma warning disable`, `<NoWarn>`, `[SuppressMessage]`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `sonar.issue.ignore`, `sonar.exclusions`, a `.editorconfig` severity downgrade — each **only in the file type its tool reads**, so this document's own table of names is not a violation |
 | 8 | **A gap row closes only with a ruling and a date** | `AGENTS.md` — *"Never invent a threshold, status code, role, enum or time value the brief does not supply"* | a new `GR-nnn` row that no section of the register defines, and an `answered` row with no `YYYY-MM-DD` |
 
@@ -84,8 +84,9 @@ gets disabled. So:
 ## 4. Why there is a self-test
 
 A rule that has quietly stopped firing is worse than no rule: it teaches the team that drift is safe, and the drift
-arrives anyway. `--selftest` feeds 17 cases to the rules — 15 drift-beside-the-legal-line pairs, plus 2 that prove
-rule 7's file gate in both directions — and fails if a rule either misses the drift or refuses the legal one.
+arrives anyway. `--selftest` feeds 21 cases to the rules — 15 drift-beside-the-legal-line pairs, 2 that prove
+rule 7's file gate in both directions, and 4 that prove rule 6 after ADR 0014 — and fails if a rule either
+misses the drift or refuses the legal one.
 
 It has already earned its place. The first run reported **five real defects** in the guard itself:
 
@@ -105,7 +106,7 @@ types where its tool can actually read it: `#pragma` and `[SuppressMessage]` to 
 the severity downgrade to `.editorconfig`. The two gate cases in the self-test exist so a future rule cannot silently
 lose or over-reach its gate.
 
-The full-tree run is clean: **186 source files checked, no drift.** That is a statement about the tree, not about the
+The full-tree run is clean: **284 source files checked, no drift.** That is a statement about the tree, not about the
 rules — which is exactly why the self-test runs first in CI.
 
 ---
@@ -131,20 +132,19 @@ in both directions. A path exclusion is different: it says "not here", and it ca
 
 ## 6. What is still open, and who may close it
 
-The guard keeps these open. **No agent closes one.**
+The guard keeps these open. **No agent closes one.** The rulings of 2026-12-23 closed 78 of the 90 rows; these two
+remain, and neither blocks code:
 
 | ID | Question | Blocks |
 |---|---|---|
-| **GR-027** | Are the shift times 10:00–16:00 / 16:00–22:00 Dhaka wall-clock or UTC instants? | every timestamp, all of E03 and E04 |
-| **GR-036** | Does the 2-working-hour clock start at lead creation or at assignment? | the deadline, what the per-minute job stores |
-| **GR-037** | Who is "the next eligible salesperson" when the next candidate is also unavailable? | the job, `lead_owner_history`, the manager notice |
-| **GR-038** | Does the 2-hour reassignment repeat indefinitely or stop? | `uml.md`'s deliberately undefined `ownNext` |
-| **GR-049** | Which status code when nobody eligible is checked in? | `POST /leads`'s error path and its API test |
-| **GR-053** | The in-app notice mechanism — storage, delivery, read state, retention | requirements 9, 10 and 11 all end in a notice; the `notifications` table has no owner |
-| **GR-057** | The numeric type and rounding rule for money | every taka amount; ADR 0007 fixes the currency and decides neither |
-| **GR-087** | Which stage transitions are legal — may a lead move backwards? | `PATCH /leads/{id}/stage`, story 006 |
+| **GR-080** | The submission deadline and the results date | the schedule — left open by ruling |
+| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria — left open by ruling |
 
-**81 of 88 rows are open.** Seven were closed by the human rulings of 2026-12-22: GR-001…GR-004, GR-048, GR-072, GR-082.
+GR-010, GR-054 and GR-079 are answered in part; the remainder of each stays open.
+
+**2 of 90 rows are open.** The 2026-12-22 rulings closed GR-001…GR-004, GR-048, GR-072 and GR-082; the 2026-12-23
+rulings are held in `docs/adr/0012` … `0024` and in bolt 002's checkpoint. The sign-in route (`POST /auth/login`) and
+the HttpOnly cookie are ADR 0023, so the connecting commit is unblocked.
 
 ---
 

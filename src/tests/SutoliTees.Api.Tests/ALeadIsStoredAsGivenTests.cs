@@ -47,4 +47,29 @@ public sealed class ALeadIsStoredAsGivenTests : IAsyncLifetime
             Deadline = new DateOnly(2027, 1, 14),
         });
     }
+
+    // AC5.5 (ruling: GR-067, ADR 0020): leads.next_follow_up_date is a nullable date with no
+    // default, so a stored lead reads back with none.
+    [SqlServerFact]
+    public async Task a_stored_lead_reads_back_with_no_follow_up_date()
+    {
+        var owner = Employee.Create("Karim", Roles.Salesperson, isSenior: true, login: $"karim-{Guid.NewGuid():N}");
+        var customer = Customer.Create("Dhaka Garments Ltd");
+        await using (var seedDb = SqlServerDatabase.NewContext())
+        {
+            await new EmployeeRepository(seedDb).AddAsync(owner);
+            await new CustomerRepository(seedDb).AddAsync(customer);
+        }
+
+        var stored = Lead.Create(customer.Id, owner.Id, 300, "M, L", "white", new DateOnly(2027, 1, 14), DateTimeOffset.UnixEpoch);
+        await using (var writeDb = SqlServerDatabase.NewContext())
+        {
+            await new LeadRepository(writeDb).AddAsync(stored);
+        }
+
+        await using var readDb = SqlServerDatabase.NewContext();
+        var read = await new LeadRepository(readDb).GetVisibleAsync(stored.Id, Caller.Of(owner));
+
+        read.NextFollowUpDate.Should().BeNull();
+    }
 }

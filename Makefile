@@ -29,7 +29,7 @@ TEST := $(COMPOSE) --profile test
 DOTNET := $(TEST) run --rm --entrypoint dotnet test
 SONAR_SCANNER := sonarsource/sonar-scanner-cli
 
-.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web guard openapi hooks sonar sonar-up sonar-down clean
+.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web guard openapi hooks sonar sonar-up sonar-down clean stack stack-start stack-stop stack-restart stack-status stack-logs stack-reset stack-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -56,6 +56,31 @@ down: ## Stop the containers, keeping the database volume
 
 reset: ## Stop the containers and delete the database volume
 	$(COMPOSE) --profile test --profile sonar down -v
+
+# The same operations through ONE entry point, so a machine without make can start and stop the
+# stack too. scripts/stack.mjs wraps compose and nothing else; the targets below only forward.
+stack: stack-start ## Start the whole stack (the same as `node scripts/stack.mjs start`)
+
+stack-start: ## Start api, web and db, wait for the API, then print the URLs
+	node scripts/stack.mjs start
+
+stack-stop: ## Stop the containers, keeping the database volume
+	node scripts/stack.mjs stop
+
+stack-restart: ## Stop, then start again
+	node scripts/stack.mjs restart
+
+stack-status: ## Show the containers and probe the API's health endpoint
+	node scripts/stack.mjs status
+
+stack-logs: ## Follow the logs — `make stack-logs SERVICE=api` for one service
+	node scripts/stack.mjs logs $(SERVICE)
+
+stack-reset: ## Stop and DELETE the database volume (asks first; `YES=1` skips the question)
+	node scripts/stack.mjs reset $(if $(YES),--yes,)
+
+stack-test: ## Run every suite through the `test` profile
+	node scripts/stack.mjs test
 
 migrate: ## Apply database migrations by hand (the app also applies them at start)
 	$(DOTNET) ef database update --project src/api/SutoliTees

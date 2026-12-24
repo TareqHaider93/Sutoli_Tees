@@ -9,7 +9,7 @@ ADR — none is a default, and none was picked by an agent.
 ## Languages
 
 C# on .NET 10 with nullable reference types enabled and warnings treated as errors; TypeScript
-on Angular 19 with `strict` and `strictTemplates`.
+on Angular 22.3.4 with `strict` and `strictTemplates`.
 
 **Rationale.** `dotnet` and `angular` are both permitted stack names in `instructions.md`
 §Hand in item 3. `TreatWarningsAsErrors` makes the compiler the first reviewer, which is what
@@ -54,7 +54,7 @@ See [ADR 0008](../../../docs/adr/0008-stack-and-database.md).
 
 ## Front end
 
-Angular 19, built to static files and served by nginx.
+Angular 22.3.4, built to static files and served by nginx.
 
 **Rationale.** Six authenticated surfaces with paged, sortable, filterable lists and a notice
 area are the shape Angular's typed forms and router handle without hand-rolled plumbing. One

@@ -15,14 +15,15 @@ else is a source. Not FleetManagement, not CRM_Quotation_Tool, not any other rep
 
 ## 1. Where the project actually is
 
-**No business code exists. None may be written yet.** `instructions.md` §Plan before code: "Code starts after the plan
-and design are approved." Root tooling, the solution, the Docker files and the test projects carry no rule from the
-brief, so they may be written now; any file that encodes a business rule may not.
+**The API carries no business code.** `src/api` maps only `GET /health`, and
+`SutoliTeesDbContext` declares no `DbSet`, so no business table exists. `instructions.md` §Plan before code:
+"Code starts after the plan and design are approved." The front end and its browser tests are committed and
+carry no rule from the brief; any file that encodes a business rule may not be written.
 
-**Seven human rulings landed on 2026-12-22.** `aidlc-docs/a2-answers.md` is still absent and no agent may create one —
-the rulings live in `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11, `brd.md` §6 and `prd.md` §7. **81 of the 88 rows**
-in `aidlc-docs/gap-register.md` are still `open`. Every `Answer` cell in `brd.md` §7, `srs.md` §12 and `personas.md` §9
-is still blank.
+**Rulings landed on 2026-12-22 and 2026-12-23.** `aidlc-docs/a2-answers.md` is still absent and no agent may create one —
+the rulings live in `docs/adr/0012`…`0022` (and, for the first seven, `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11,
+`brd.md` §6 and `prd.md` §7). **10 of the 90 rows** in `aidlc-docs/gap-register.md` are still `open`. Every `Answer`
+cell in `brd.md` §7, `srs.md` §12 and `personas.md` §9 is still blank.
 
 **The stack is chosen.** Human rulings on 2026-12-22 turned `docs/adr/0008-stack-and-database.md` and
 `docs/adr/0009-repo-layout.md` to `Decided`: **.NET 10 minimal API + EF Core + SQL Server 2022 in Docker**, an
@@ -30,15 +31,15 @@ is still blank.
 `docs/adr/0010-serializable-assignment-lock.md` and `docs/adr/0011-auth-deferred.md` — settle the assignment lock and
 the deferred sign-in.
 
-**What is still not chosen is just as binding.** 81 of the 88 rows in `aidlc-docs/gap-register.md` are `open`, and
-seven were answered. Do not pick a value "temporarily" — a temporary pick becomes the answer the moment code exists.
+**What is still not chosen is just as binding.** 10 of the 90 rows in `aidlc-docs/gap-register.md` are `open` and
+three are answered in part. Do not pick a value "temporarily" — a temporary pick becomes the answer the moment code exists.
 
 | Act | Phase | Status |
 |---|---|---|
 | 1 — BMad | A1 Bootstrap | done — `_bmad/`, `AGENTS.md` |
 | 1 — BMad | A2 Analysis | done — brief and `instructions.md` ingested |
 | 1 — BMad | A3 Business documents | done in `.md` — BRD, personas, SRS, PRD, epics, 24 stories, QA-01…QA-141, 9 ADRs, 4 diagrams |
-| 1 — BMad | A4 Gap consolidation | done — `gap-register.md`, 88 rows; 7 answered 2026-12-22, 81 `open` |
+| 1 — BMad | A4 Gap consolidation | done — `gap-register.md`, 90 rows; 77 answered, 3 in part, 10 `open` |
 | — | **Human ruling gate** | **partly passed** — seven rulings landed 2026-12-22; the E04 blockers are still open |
 | 2 — Build | Construction | not started |
 | 2 — Build | Test / QA / UAT | not started |
@@ -111,22 +112,19 @@ crash.
 
 ## 4. What is not settled — do not guess
 
-The full list is `aidlc-docs/gap-register.md`. These seven cost the most per wrong guess:
+The full list is `aidlc-docs/gap-register.md`. The 2026-12-22 and 2026-12-23 rulings closed 85 of the 90 rows; these
+two are still open, and neither blocks code:
 
 | ID | Question | Why guessing is expensive |
 |---|---|---|
-| ~~GR-001…004~~ | **Answered 2026-12-22** — .NET 10 + EF Core + SQL Server, Angular, Playwright, three parts. See ADR-0008 and ADR-0009. | — |
-| **GR-027** | Storage and display zones; are shift times wall-clock or UTC instants | The 21:30 Thu → 11:30 Sun example silently stops reproducing and every deadline test fails like an off-by-one |
-| ~~GR-048~~ | **Answered 2026-12-22** — a `SERIALIZABLE` transaction. See ADR-0010. **Its tests must run against SQL Server: SQLite serialises writes, so the test would pass with no lock at all.** | — |
-| **GR-049** | Status code when nobody eligible is checked in | The checker's API tests assert status codes; a wrong one is a visible contract break |
-| **GR-037** | Who "the next eligible salesperson" is when the next one is also unavailable | The lead either stalls forever or circulates forever — the exact failure the brief was written to stop |
-| **GR-036** | Whether the 2-hour clock starts at creation or at assignment | The demo scenario does not replay |
-| **GR-053** | The in-app notice mechanism | Requirements 9, 10 and 11 each end in a notice; drop the delivery half and the demo shows a lead moving with nobody told |
+| **GR-080** | The submission deadline and the results date | The schedule — left open by ruling |
+| **GR-088** | The OKR target bands | PRD §8; the UAT exit criteria — left open by ruling |
+
+GR-010, GR-054 and GR-079 are answered in part; the remainder of each stays open.
 
 **GR-072 is answered.** The brief's single `You decide` item — whether the target counts won leads or confirmed orders —
 was ruled on 2026-12-22: **won leads**, with the reason written at `aidlc-docs/srs.md` §11 as §Plan before code item 6
-requires. Two questions survive it and are still open: which month a lead counts in (GR-029, GR-030) and what a lead's
-money amount is (OQ-18).
+requires. Which month a lead counts in is GR-029 and a lead's money amount is GR-056, both ruled 2026-12-23 in ADR 0019.
 
 **If your work hits one: stop and ask.** Do not pick the easier reading.
 
@@ -145,14 +143,13 @@ scaffold landed and is false now.
 | **`aidlc-docs/construction/qa/`** — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
 | **`aidlc-docs/operations/deployment-plan.md`** | §Deploy item 1 |
 | **`docs/api/openapi.yaml`** + Postman collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
-| **`src/web/package-lock.json` and `e2e/package-lock.json`** | §Code and Git — "keep the lock file committed". **Both are absent, and `Dockerfile:81`, `:108`, `:123` each `COPY` them before `npm ci`, so the front-end half of the stack cannot build at all.** Create them with `npm install` in each folder |
 | **`README.md`** (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
 | **`presentation/` as a PDF** | §Present item 1 |
 
-**Two of these block `make test` on a fresh clone** — the OpenAPI document and the two lock files.
-The API half is not blocked by either: the `sdk` stage copies no lock file and deliberately does not
+**One of these blocks `make test` on a fresh clone** — the OpenAPI document.
+The API half is not blocked by it: the `sdk` stage deliberately does not
 `COPY` `docs/api/openapi.yaml` (`Dockerfile:31` says why), so `make test-unit` and the non-drift
-API tests run. See `docs/work-distribution.md` §3, items 0.10 and 0.11.
+API tests run. See `docs/work-distribution.md` §3, item 0.11.
 
 **What now exists, and is no longer on this list:** `Makefile`, `Dockerfile`, `docker-compose.yml`,
 `.env.example`, `.gitignore`, `.gitattributes` (with `*.md text eol=lf`, verified `eol: lf` on
@@ -219,18 +216,19 @@ The gate before any code:
 3. The `You decide` item is answered, with its reason, in the SRS.
 4. The plan and design are approved by a human.
 
-Until all four hold, `src/` stays absent.
+Until all four hold, no file that encodes a business rule may be written.
 
 ### 6.4 Build, test, install, commit — ask first, every time
 
 **Never run a build, a test, an install, a lint, a typecheck, a migration, a docker command or a commit without
 explicit human authorisation.** The scaffold exists — `src/api`, `src/tests`, `src/web`, `e2e`, the `Makefile`, the
-`Dockerfile`, the compose file and the pre-commit hook are all on disk — but **nothing has been built, installed or
-run**, and the 80% / 65% coverage figures are **targets**, not measurements.
+`Dockerfile`, the compose file and the pre-commit hook are all on disk, and the front end with its
+browser tests is committed — but **no build, test suite, lint or coverage run has been performed**,
+and the 80% / 65% coverage figures are **targets**, not measurements.
 
-**Two files must exist before `make test` can pass on a fresh clone:** `docs/api/openapi.yaml` (created by
-`make openapi`) and the two `package-lock.json` files (created by `npm install` in `src/web` and in `e2e`).
-Both are on §5. The API unit tests are not blocked by either.
+**One file must exist before `make test` can pass on a fresh clone:** `docs/api/openapi.yaml` (created by
+`make openapi`). It is on §5. The two `package-lock.json` files now exist and are committed. The API unit
+tests are not blocked by either.
 
 **`make install` writes `core.hooksPath` into the local git config** — a per-machine setting, never committed. It is
 the one command that changes your machine rather than the repo, so it is worth saying out loud before it runs.
@@ -247,6 +245,11 @@ rules about how a command reaches a container break confusingly if you fight the
 **Three compose profiles** keep the one-shot services out of `docker compose up`: default is `api`, `web`, `db`;
 `test` adds `test`, `web-test`, `e2e`; `sonar` adds `sonarqube`. A 2 GB analysis server is not part of
 "one command starts the app".
+
+**One entry point starts and stops the stack.** `node scripts/stack.mjs start` and `node scripts/stack.mjs stop` wrap
+compose, so a machine without `make` runs the same thing; `make stack-start`, `make stack-stop`, `make stack-restart`,
+`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `stack-reset` deletes
+the database volume and asks first. The table is `docs/getting-started.md` §4.1.
 
 **The full per-part getting-started is `docs/getting-started.md`.**
 

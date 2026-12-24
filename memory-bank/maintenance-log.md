@@ -91,7 +91,7 @@ and from the seven human rulings of 2026-12-22. No value was invented; every one
 
 | Artifact | Status | Why |
 |---|---|---|
-| Every story | `draft`, `assigned_bolt: null`, `implemented: false` | Nothing has been built |
+| Every story | `draft`, `assigned_bolt: null`, `implemented: false` | The API has no business code — the front end and its browser tests are committed, but they render rules the five units have not written |
 | Every bolt | `planned`, `started: null`, `completed: null`, `current_stage: null`, `stages_completed: []` | Construction has not started |
 | Every unit | `stories-defined` | The validator expects it for a unit whose bolts are all `planned` |
 | The intent | `units-defined` | The validator expects it when no unit is complete or in-progress |

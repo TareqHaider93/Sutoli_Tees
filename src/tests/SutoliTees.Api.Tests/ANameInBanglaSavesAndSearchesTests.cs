@@ -30,7 +30,7 @@ public sealed class ANameInBanglaSavesAndSearchesTests : IAsyncLifetime
         const string reason = "অন্য প্রিন্টার কম দামে দিয়েছে";
         var (owner, customers) = await SeedAsync("Dhaka Garments Ltd");
         var lead = Lead.Create(customers[0].Id, owner.Id, 300, "M, L", "white", Deadline, DateTimeOffset.UnixEpoch);
-        lead.MoveTo(Stages.Lost, reason, DateTimeOffset.UnixEpoch);
+        lead.MoveTo(Stages.Lost, reason, null, DateTimeOffset.UnixEpoch);
         await using (var writeDb = SqlServerDatabase.NewContext())
         {
             await new LeadRepository(writeDb).AddAsync(lead);

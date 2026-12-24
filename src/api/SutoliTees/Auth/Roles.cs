@@ -5,9 +5,8 @@ namespace SutoliTees.Auth;
 /// salesperson, operator. No role is added and none is renamed.
 /// </summary>
 /// <remarks>
-/// **Which actions each role may take is open — GR-012.** The brief names the roles and
-/// instructions.md §Build item 7 requires each role to be allowed only its own actions, but no
-/// role-to-action matrix is given. Nothing here asserts one.
+/// Which actions each role may take is ruled by ADR 0013 (GR-012) and enforced by the named
+/// policies in <c>Endpoints/RoutePolicies.cs</c>.
 /// </remarks>
 public static class Roles
 {

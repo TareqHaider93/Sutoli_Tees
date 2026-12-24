@@ -1,0 +1,59 @@
+<h3>Move to another stage</h3>
+
+<form [formGroup]="form" (ngSubmit)="move()">
+  <div>
+    <label for="stage">New stage</label>
+    <select
+      id="stage"
+      formControlName="stage"
+      aria-describedby="stage-error"
+      [attr.aria-invalid]="!!submission.errorFor('stage')"
+    >
+      <option value="">Choose a stage</option>
+      @for (stage of stages; track stage) {
+        <option [value]="stage">{{ stage }}</option>
+      }
+    </select>
+    <p id="stage-error" class="error" role="alert">{{ submission.errorFor('stage') }}</p>
+  </div>
+
+  @if (form.controls.stage.value === 'lost') {
+    <div>
+      <label for="reason">Reason it was lost</label>
+      <textarea
+        id="reason"
+        rows="3"
+        formControlName="reason"
+        aria-describedby="reason-error"
+        [attr.aria-invalid]="!!submission.errorFor('reason')"
+      ></textarea>
+      <p id="reason-error" class="error" role="alert">{{ submission.errorFor('reason') }}</p>
+    </div>
+  }
+
+  @if (form.controls.stage.value === 'won') {
+    <div>
+      <label for="amount">Amount in taka</label>
+      <input
+        id="amount"
+        type="number"
+        inputmode="decimal"
+        formControlName="amount"
+        aria-describedby="amount-error"
+        [attr.aria-invalid]="!!submission.errorFor('amount')"
+      />
+      <p id="amount-error" class="error" role="alert">{{ submission.errorFor('amount') }}</p>
+    </div>
+  }
+
+  <div role="alert">
+    @for (error of submission.errorsOutside(fields); track $index) {
+      <p class="error">{{ error.message }}</p>
+    }
+  </div>
+
+  <button type="submit" class="primary" [attr.aria-disabled]="submission.working()">
+    {{ submission.working() ? 'Moving…' : 'Move the lead' }}
+  </button>
+  <p class="success" role="status">{{ saved() ? 'The lead was moved' : '' }}</p>
+</form>

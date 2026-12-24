@@ -90,6 +90,6 @@ The seed data must make this replayable on a fresh clone.
 
 **Transcribe, never re-decide.** A value is written only if `project-2-sutoli-tees.md` states
 it, `instructions.md` states it, or a human rules it. Everything else is a `GR-nnn` in
-`aidlc-docs/gap-register.md` — 88 rows, 7 answered by the 2026-12-22 rulings, **81 still open**.
+`aidlc-docs/gap-register.md` — 90 rows, 85 answered by the 2026-12-22 and 2026-12-23 rulings, 3 in part, **2 still open**.
 
 A blank is not permission to pick a value.

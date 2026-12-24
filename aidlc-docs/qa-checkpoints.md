@@ -538,7 +538,7 @@ These are the module's numbers, quoted verbatim. They are not this project's cho
 | **API** | `src/api` + `src/tests` | xUnit | `dotnet test SutoliTees.slnx --collect:"XPlat Code Coverage" --settings:coverlet.runsettings` | **80%** |
 | **Web** | `src/web` | Karma + Jasmine | `npm --prefix src/web run test:coverage` | **65%** |
 
-The targets are the module's own numbers, quoted verbatim, and are not adjustable. **They are still targets, not measurements** — no coverage report has been produced yet, because nothing has been built or run.
+The targets are the module's own numbers, quoted verbatim, and are not adjustable. **They are still targets, not measurements** — no coverage report has been produced, because no build, test suite, lint or coverage run has been performed.
 
 Also required by §Test item 8: **before hand-in, every test passes and the linter reports no errors.** And §Code and Git item 3: each function's complexity is **15 or less**, and under **5%** of the code is duplicated.
 

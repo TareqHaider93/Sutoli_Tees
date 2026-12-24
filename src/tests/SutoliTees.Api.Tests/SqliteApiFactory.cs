@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SutoliTees.Common;
 using SutoliTees.Data;
 
 namespace SutoliTees.Api.Tests;
@@ -26,6 +28,12 @@ namespace SutoliTees.Api.Tests;
 /// </remarks>
 public sealed class SqliteApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>
+    /// The clock the application reads. A test moves time with <see cref="FixedClock.Set"/>; it
+    /// never reads the wall clock (ADR 0002).
+    /// </summary>
+    public FixedClock Clock { get; } = new();
+
     private readonly string _databaseName = $"sutoli-tests-{Guid.NewGuid():N}";
 
     // A shared in-memory SQLite database is dropped when its last connection closes, and the
@@ -53,6 +61,57 @@ public sealed class SqliteApiFactory : WebApplicationFactory<Program>
             // never see each other's data.
             services.AddDbContext<SutoliTeesDbContext>(options =>
                 options.UseSqlite(ConnectionString));
+
+            // The injected clock (Common/Clock.cs) is replaced by a fixed one so a rule that
+            // reads "now" is provable at an exact instant.
+            var clockDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IClock));
+            if (clockDescriptor is not null)
+            {
+                services.Remove(clockDescriptor);
+            }
+
+            services.AddSingleton<IClock>(Clock);
+
+            // A token is issued at the injected clock (JwtTokenService reads IClock), but the JWT
+            // bearer handler checks its lifetime against the wall clock: IdentityModel 8.19 keeps
+            // TokenValidationParameters.TimeProvider internal, so no public setting reaches it.
+            // A token issued at this fixture's pinned instant (UnixEpoch until a test moves the
+            // clock) would therefore be "expired" and every signed-in call would answer 401.
+            // Point lifetime validation at the same clock the application reads — in production
+            // IClock is the system clock, so this is the same rule, not a weaker one.
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, parameters) =>
+                {
+                    if (!parameters.ValidateLifetime)
+                    {
+                        return true;
+                    }
+
+                    if (!expires.HasValue && parameters.RequireExpirationTime)
+                    {
+                        return false;
+                    }
+
+                    if (notBefore.HasValue && expires.HasValue && notBefore.Value > expires.Value)
+                    {
+                        return false;
+                    }
+
+                    var now = Clock.UtcNow.UtcDateTime;
+                    if (notBefore.HasValue && notBefore.Value > now + parameters.ClockSkew)
+                    {
+                        return false;
+                    }
+
+                    if (expires.HasValue && expires.Value < now - parameters.ClockSkew)
+                    {
+                        return false;
+                    }
+
+                    return true;
+                };
+            });
         });
     }
 

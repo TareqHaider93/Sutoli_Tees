@@ -12,7 +12,7 @@ stories:
 created: '2026-12-22T00:00:00Z'
 started: '2026-12-23T07:22:38Z'
 completed: null
-current_stage: design
+current_stage: model
 stages_completed:
   - name: model
     completed: '2026-12-23T07:34:49Z'
@@ -50,6 +50,27 @@ stages_completed:
   - name: design (pass 3, story 004)
     completed: '2026-12-23T09:34:52Z'
     artifact: ddd-02-technical-design.md
+  - name: implement (pass 3, story 004)
+    completed: '2026-12-23T13:40:12Z'
+    artifact: src/api/SutoliTees/
+  - name: test (pass 3, story 004)
+    completed: '2026-12-23T13:45:00Z'
+    artifact: ddd-03-test-report.md
+  - name: model (pass 4, story 002)
+    completed: '2026-12-23T13:48:13Z'
+    artifact: ddd-01-domain-model.md
+  - name: design (pass 4, story 002)
+    completed: '2026-12-23T13:55:00Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr (pass 4, story 002)
+    completed: '2026-12-23T13:55:07Z'
+    artifact: none
+  - name: implement (pass 4, story 002)
+    completed: '2026-12-23T14:20:21Z'
+    artifact: src/api/SutoliTees/
+  - name: test (pass 4, story 002)
+    completed: '2026-12-23T20:42:53Z'
+    artifact: ddd-03-test-report.md
 requires_bolts: []
 enables_bolts:
   - 002-leads-and-lifecycle
@@ -82,7 +103,8 @@ The bolt also delivers the two contracts every other bolt consumes: the typed er
 
 Deliver the employee and customer reference data, the four roles, the per-user and per-manager-team
 scope applied in the data-access layer, the 404 rule, the typed error contract, and the migration and
-seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
+seed — with sign-in connected by ADR 0014: `POST /auth/login` (ADR 0023) and the role-to-action
+matrix (ADR 0013).
 
 ## Stories Included
 
@@ -102,7 +124,7 @@ seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
 - [x] **2. design**: Complete (pass 1, story 001) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADRs; the GR-023 ruling is in the gap register → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1, story 001) → src/api/
-- [x] **5. test**: Complete (pass 1, story 001). Passes 2-4 (stories 003, 004, 002) restart at model → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1, story 001; pass 2, story 003; pass 3, story 004). Pass 4 (story 002) restarts at model; model and design complete → ddd-03-test-report.md
 
 ## Dependencies
 
@@ -132,20 +154,17 @@ seed — with sign-in wired only as far as ADR 0011 allows, which is not at all.
 
 ## Notes
 
-- **Sign-in is set up but not connected** — ADR 0011. Every route answers without a token, and no
-  code may read a caller identity from a token claim, so the scope filter takes the caller identity
-  from an explicit parameter until the connecting commit lands.
+- **Sign-in is connected by ADR 0014, superseding ADR 0011** — `POST /auth/login` (ADR 0023) issues
+  the JWT in an HttpOnly, SameSite=Strict cookie; every route carries a check from ADR 0013's
+  matrix; 401, 403 and 404 follow ADR 0018. The connecting commit lands with pass 4.
 - **The 404 rule is the hard part, because it is a negative.** A body that differs in any way between
   "does not exist" and "not yours" leaks that a record is there — and a salesperson who could read a
   colleague's lead list would see how many open leads each colleague holds, which is the very number
   the assignment rule ranks on.
-- **The scope boundary cannot be fully drawn yet.** What defines a manager's team is GR-014, whether
-  the owner sees every record is GR-013, and whether the roles' actions are enumerated is GR-012.
-  Six acceptance criteria across the four stories carry a `Blocked:` marker; each waits on a human
-  ruling and no agent resolves one.
-- **Six criteria of this bolt are blocked on values no developer may pick** — SRS OQ-30 (page size),
-  SRS OQ-06 twice (authentication mechanism, hashing algorithm), SRS OQ-25 (which actions each role
-  may take), BRD OQ-37 (what a customer's history contains), BRD OQ-27 (what defines a team) and
-  SRS OQ-26 (the owner's scope).
+- **The scope boundary is ruled** — ADR 0012 (GR-013, GR-014): the owner sees every record; a
+  manager's team is the `manager` column. ADR 0013 (GR-012) rules the role-to-action matrix.
+- **Criteria still blocked** — SRS OQ-30 (AC1.5), BRD OQ-37 (AC3.2); AC2.1, AC2.2 and AC2.4 are
+  closed by ADR 0014, ADR 0013 and ADR 0023. GR-010's remaining parts (lockout duration, hashing
+  algorithm, token lifetime) stay open.
 - **The seed is a deliverable, not a fixture.** The migration and the seed must produce the four
   roles, 5 salespeople of whom 2 are senior, and 6 operators.

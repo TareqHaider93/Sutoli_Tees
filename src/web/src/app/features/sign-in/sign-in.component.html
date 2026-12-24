@@ -1,0 +1,43 @@
+<div class="page-head">
+  <h2>Sign in</h2>
+</div>
+
+<!-- PENDING: the exact wording of every label is GR-070 — the bootstrap English label set. -->
+<form class="panel" [formGroup]="form" (ngSubmit)="signIn()">
+  <div>
+    <label for="email">Email address</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="username"
+      formControlName="email"
+      aria-describedby="email-error"
+      [attr.aria-invalid]="!!submission.errorFor('email')"
+    />
+    <p id="email-error" class="error" role="alert">{{ submission.errorFor('email') }}</p>
+  </div>
+
+  <div>
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      formControlName="password"
+      aria-describedby="password-error"
+      [attr.aria-invalid]="!!submission.errorFor('password')"
+    />
+    <p id="password-error" class="error" role="alert">{{ submission.errorFor('password') }}</p>
+  </div>
+
+  <!-- One message for a wrong password and for an unknown email (QA-11): never "unknown email". -->
+  <div role="alert">
+    @for (error of submission.errorsOutside(fields); track $index) {
+      <p class="error">{{ error.message }}</p>
+    }
+  </div>
+
+  <button type="submit" class="primary" [attr.aria-disabled]="submission.working()">
+    {{ submission.working() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>

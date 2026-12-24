@@ -1,0 +1,58 @@
+<p><a routerLink="/app/leads">Back to all leads</a></p>
+
+@if (lead(); as current) {
+  <div class="page-head">
+    <h2>{{ current.customerName }}</h2>
+  </div>
+
+  <div class="split">
+    <div>
+      <section class="panel" aria-labelledby="order">
+        <h3 id="order">The order</h3>
+        <dl>
+          <dt>Stage</dt>
+          <dd><span class="badge" [attr.data-stage]="current.stage">{{ current.stage }}</span></dd>
+          @if (current.lostReason) {
+            <dt>Reason it was lost</dt>
+            <dd>{{ current.lostReason }}</dd>
+          }
+          <dt>Salesperson</dt>
+          <dd>{{ current.ownerName ?? 'Waiting for someone eligible to check in' }}</dd>
+          <dt>Pieces</dt>
+          <dd>{{ current.quantity }}</dd>
+          <dt>Sizes</dt>
+          <dd>{{ current.sizes || 'Not given' }}</dd>
+          <dt>Colours</dt>
+          <dd>{{ current.colours || 'Not given' }}</dd>
+          <dt>Deadline</dt>
+          <dd>{{ formatDate(current.deadline) }}</dd>
+          <dt>Next follow-up</dt>
+          <dd>{{ current.nextFollowUp ? formatDate(current.nextFollowUp) : 'Not set' }}</dd>
+        </dl>
+      </section>
+
+      <section class="panel" aria-labelledby="owners">
+        <h3 id="owners">Who has had this lead</h3>
+        @if (current.owners.length) {
+          <ol>
+            @for (change of current.owners; track $index) {
+              <li>{{ change.ownerName }}, from {{ change.changedAt | dhakaDate }}</li>
+            }
+          </ol>
+        } @else {
+          <p>No one yet</p>
+        }
+      </section>
+    </div>
+
+    <app-stage-form class="panel" [leadId]="current.id" (moved)="found.reload()" />
+  </div>
+} @else if (found.error(); as error) {
+  <app-load-failure missing="lead" [error]="error" (retry)="found.reload()" />
+} @else if (found.hasValue()) {
+  <app-state-not-found label="This lead does not exist" />
+} @else {
+  <app-state-loading>
+    <p role="status">Loading the stage, the salesperson and the history…</p>
+  </app-state-loading>
+}

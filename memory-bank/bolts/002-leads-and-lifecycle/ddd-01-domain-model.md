@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: model
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:30:24Z'
+updated: '2026-12-23T13:43:19Z'
 ---
 
 # Domain model — bolt 002-leads-and-lifecycle
@@ -385,8 +385,43 @@ column** (raised in bolt 001 pass 2). AC9.3 and AC9.4 say "a person within scope
 **Blocked on:** GR-066 (no customer endpoint), GR-068
 (cross-script search and printing).
 
+## Pass 5: reconciliation of the 2026-12-23 rulings (model stage, documentation only)
+
+**No source code was read, analysed or modified in this pass, and no story file was edited.** It
+records, for the criteria that carried a `Blocked:` marker, the gap row answered on 2026-12-23 and
+the ADR that closes it, and flags the statements earlier passes made that a ruling now supersedes.
+
+### The blocked criteria, now unblocked by ruling
+
+| Criterion | Was blocked on | Gap row answered 2026-12-23 | Closed by | What the model now states |
+|---|---|---|---|---|
+| **AC5.1** who may create a lead | SRS OQ-40 | **GR-016** | ADR 0013 | `POST /leads` is allowed to `owner`, `sales manager` and `salesperson`; an `operator` is denied (403, ADR 0018). Creating a lead does not make the creator its owner — the assignment decision stays bolt 004's |
+| **AC5.1** shape of `sizes` and `colours` | SRS OQ-34 | **GR-055** (ruled in pass 1) | Recorded in this model, pass 1 | Free text, one required field each, `nvarchar`; the server checks presence only |
+| **AC5.5** next follow-up date | SRS OQ-08 | **GR-067** | ADR 0020 | `leads.next_follow_up_date` is a nullable calendar date, set by the salesperson. Not required at creation and no default. When it passes with the lead still open, a manager notice is written (GR-053, one row per sales manager) — checked by the per-minute job, once per lead-date pair |
+| **AC8.5** reason on a history row | SRS OQ-38 | **GR-061** | ADR 0020 | `lead_owner_history` stores the new owner and the moment only — no reason column and no previous-owner column. Pass 3's "to only" reading is confirmed; there is no field for AC8.5's reason |
+| **AC9.5** a Bangla name prints unchanged | SRS OQ-29 | **GR-068** | ADR 0021 | Every free-text field accepts Bangla and English; search matches case-insensitively with the collation bolt 002 already uses; printing is the browser's print of a page — no server-side document is generated. GR-069: the interface is English only for now |
+
+### Statements in earlier passes that a ruling supersedes
+
+| Earlier statement | Ruling | Now |
+|---|---|---|
+| Pass 1: `value` not modelled; the money question cited as GR-018 | **GR-056** (ADR 0019). GR-018 is the leave-states row; the money question is GR-056 | `leads.amount` is nullable while the lead is open and must be present before the stage becomes `won`; a move to `won` with no amount is 422 naming `amount`. A `lost` lead carries no amount requirement. Type `decimal(18,2)` (GR-057), sign `৳` (GR-058) |
+| Pass 1: base scope rule, own records only, failing closed, "until GR-013 and GR-014 are ruled" | **GR-013, GR-014** — ADR 0012 | The `owner` role sees every record; a manager's team is every employee whose `manager` column names that manager; everyone else sees their own |
+| Pass 2: any of the five stages to any of the five; a lead may leave `lost` and its reason is cleared | **GR-087** — ADR 0021 | Forward only: `new → contacted → quotation → won`, and any open stage → `lost`. `won` and `lost` are terminal; a closed lead never moves again. The reason-dropping path is deleted |
+| Pass 2: a sales manager moving another's lead fails closed (404) | **GR-021** — ADR 0013 | A sales manager may move a lead's stage, narrowed to their own team |
+| Pass 2: "which stages count as open", GR-035 open | **GR-035** — ADR 0017 | Open is `new`, `contacted` or `quotation`; closed is `won` or `lost` |
+| Pass 1: quantity "no bound", GR-046 open | **GR-046, GR-047** — ADR 0017 | Quantity is a whole number of 1 or more, with no maximum; the 100-piece seniority gate reads `leads.quantity` as a whole |
+| Pass 3: a lead with no owner is not modelled | **GR-049** — ADR 0017 | A lead nobody can take is stored with no owner and `POST /leads` answers 201; a waiting lead is the one exception to "one owner per open lead" |
+| Pass 4: cross-script search and printing open (GR-068) | **GR-068, GR-069, GR-066** — ADR 0021 | Bangla and English accepted in every free-text field; search follows the existing collation; printing is the browser's; the API stays ten endpoints plus `/health`, no customer endpoint |
+| Pass 3: AC8.5 reason "not stored"; history retention GR-062 open | **GR-061, GR-062** — ADR 0020 | Confirmed: new owner and moment only; history is kept forever, never deleted or trimmed |
+
+**Still open on this bolt's rows:** GR-079 (default sort; page size ruled 20/100), GR-059, GR-088.
+
 ## Later passes
 
-- **`POST /leads`:** when bolt 004's assignment exists. GR-016 (who may create a lead) still open.
+- **`POST /leads`:** when bolt 004's assignment exists (ADR 0017). The rulings above close the
+  model's questions; the owner-side design and code follow in the design and implement stages of
+  pass 5.
 
-**Blocked on:** GR-013, GR-014, GR-016, GR-018, GR-035, GR-046, GR-047, GR-067, GR-087.
+**Blocked on:** nothing listed above remains open; GR-079 (default sort) is the only row still open
+against a lead list.

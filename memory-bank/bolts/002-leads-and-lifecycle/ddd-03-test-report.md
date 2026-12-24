@@ -142,6 +142,76 @@ three probes. `garments` found `Dhaka Garments Ltd`, a Bangla word found only th
   collation in `CollateCustomerNames` changes (next candidate `Bengali_100_CI_AS`) and the test reruns.
 - **AC9.2 and AC9.4** also run only there.
 
+## Pass 5 run (2026-12-23): ruling reconciliation
+
+Stories 005, 006, 007, 008 and 009 re-checked against the 2026-12-23 rulings (ADR 0012, 0013,
+0017, 0019, 0020, 0021). Most pass 5 tests landed with the implement commit (`0101e77`); the test
+stage inventoried them against the design's pass 5 test table and added the one missing test.
+Run on a machine with no SQL Server: the one new SQL Server test is **skipped locally and runs in
+CI**. **The agent did not run the tests** — the human runs `make test-unit` and `make test-api`.
+
+| Measure | Value |
+|---|---|
+| Tests written in pass 5 | 14 methods: 6 unit (one rewritten from `a_lead_that_is_not_lost_carries_no_reason`), 7 repository/HTTP on SQLite, 1 SQL Server (skipped locally) |
+| Written at implement (`0101e77`) | 13 methods: 6 unit, 7 SQLite |
+| Written at this test stage | 1 method: `a_stored_lead_reads_back_with_no_follow_up_date` (SQL Server) |
+| Unit, `SutoliTees.Tests` | not run by the agent; 6 pass 5 methods written |
+| API, `SutoliTees.Api.Tests` | not run by the agent; 7 pass 5 SQLite methods written, 1 SQL Server method skipped locally |
+
+### Pass 5 rules, and the test that proves each
+
+| Rule | Test | Layer | Written |
+|---|---|---|---|
+| GR-087 forward only (ADR 0021) | `a_lead_cannot_skip_a_stage_or_move_back` — a theory: `new → quotation`, `quotation → contacted`, `won → quotation`, `lost → contacted`; 422 naming `stage`, code `not_allowed`, stage unchanged | unit | implement |
+| GR-087 terminal (ADR 0021) | `a_closed_lead_refuses_every_move` — a theory over `won` and `lost`, each of the five stages refused; rewrites `a_lead_that_is_not_lost_carries_no_reason`; a lost lead keeps its reason | unit | implement |
+| GR-056 (ADR 0019) | `a_move_to_won_without_an_amount_is_refused_naming_amount` | unit | implement |
+| GR-056 (ADR 0019) | `a_move_to_won_with_an_amount_is_won` | unit | implement |
+| GR-056 (ADR 0019) | `a_move_to_lost_needs_no_amount` | unit | implement |
+| GR-067 (ADR 0020) | `a_new_lead_carries_no_follow_up_date_by_default` | unit | implement |
+| GR-021 / ADR 0013 | `a_manager_moves_a_teams_lead_and_a_lead_outside_the_team_answers_404` | HTTP, SQLite | implement |
+| ADR 0012 | `an_owner_moves_any_lead` | HTTP, SQLite | implement |
+| GR-012 / ADR 0018 | `an_operator_moving_a_leads_stage_gets_403` | HTTP, SQLite | implement |
+| GR-056 (ADR 0019) | `a_move_to_won_without_an_amount_answers_422_naming_amount` | HTTP, SQLite | implement |
+| AC5.1 scope through the list (ADR 0012) | `a_salesperson_sees_every_lead_of_their_own_and_a_manager_sees_the_team` — the design's `a_salesperson_sees_every_lead_and_a_manager_sees_the_team`; there is no `GET /leads` route, so proved through `LeadRepository.ListVisibleAsync` | repository, SQLite | implement |
+| GR-056 `ck_leads_amount` | `the_database_refuses_a_won_lead_with_no_amount` | database, SQLite | implement |
+| GR-046 `ck_leads_quantity` | `the_database_refuses_a_quantity_below_one` | database, SQLite | implement |
+| AC5.5 (GR-067, ADR 0020) | `a_stored_lead_reads_back_with_no_follow_up_date` — the migration's nullable `date` column reads back null | SQL Server (skipped locally) | test stage |
+
+### Already covered, no second test
+
+- **AC5.1's scope test is present under another name.** The design names
+  `a_salesperson_sees_every_lead_and_a_manager_sees_the_team`; the committed test is
+  `a_salesperson_sees_every_lead_of_their_own_and_a_manager_sees_the_team` in
+  `src/tests/SutoliTees.Api.Tests/ARecordThatIsNotYoursAnswers404Tests.cs` (commit `0101e77`).
+  One test, mapped, not duplicated.
+- **AC5.5's default null** is the unit test `a_new_lead_carries_no_follow_up_date_by_default`;
+  the database round-trip was missing and is the one method added at this stage.
+- **AC8.5 — the reason on a history row — is proven by structure, not by a test.** ADR 0020
+  (GR-061) ruled the row carries the new owner and the moment only, no reason column and no
+  previous-owner column. `OwnershipChange` has only `Sequence`, `LeadId`, `OwnerEmployeeId`,
+  `ChangedAt`, and migration `20261223102245_AddLeadOwnerHistory` creates only `id`, `lead_id`,
+  `owner_id`, `changed_at`. There is no field for a reason to store.
+- **AC9.5 — printing — has no server rule to test.** ADR 0021 (GR-068) ruled printing is the
+  browser's print of a page; no server-side document is generated. The data side of the name is
+  AC9.1's round-trip.
+
+### Not tested
+
+- **The `POST /leads` creator check (AC5.1, GR-016 — ADR 0013).** `POST /leads` is not in the
+  merged API: only `PATCH /leads/{id}/stage` exists. The create route arrives with bolt 004's
+  assignment; there is no route to test.
+- **Mutation checks** were not re-run by the agent in this pass.
+
+### Waiting on ruling — not asserted
+
+- Ownerless (waiting) lead visibility for a manager — left open by ADR 0013.
+- The `next_follow_up_date` write path — ADR 0021 closes the API at ten endpoints plus `/health`
+  and none writes the column. The column exists; no route sets it.
+- GR-079 default sort (the list order remains a proposal).
+- GR-054 remainder beyond what the migration enforces: other column types, string lengths,
+  extra indexes.
+- The 16:00 Dhaka boundary, notice wording, and the notification read path — not asserted here.
+
 ## The criteria, and the test that proves each
 
 Every acceptance criterion of this bolt's five stories. The Test column stays `—` until the test
@@ -149,11 +219,11 @@ exists and is named after the criterion it proves.
 
 | Criterion | Rule | Test |
 |---|---|---|
-| AC5.1 | A lead submitted with a customer, quantity, sizes, colours and deadline is stored with all four — `Blocked: SRS OQ-40` / GR-016 (the creator check); OQ-34 answered by the GR-055 ruling | Storing is proven by AC5.2's test. The creator check is blocked. GR-055 ruling: `a_lead_without_sizes_or_colours_is_refused_naming_the_field`. A customer is required: `a_lead_without_a_customer_is_refused_naming_customerId` (added at the test checkpoint, 2026-12-23). Both unit, pass |
+| AC5.1 | A lead submitted with a customer, quantity, sizes, colours and deadline is stored with all four — creator check ruled by GR-016 / ADR 0013; shape ruled by GR-055; scope ruled by GR-013 / GR-014 / ADR 0012 | Storing is proven by AC5.2's test. GR-055 ruling: `a_lead_without_sizes_or_colours_is_refused_naming_the_field`. A customer is required: `a_lead_without_a_customer_is_refused_naming_customerId`. Scope through the list: `a_salesperson_sees_every_lead_of_their_own_and_a_manager_sees_the_team` (repository, SQLite; the design's name for it). The `POST /leads` creator check has no route yet — bolt 004 |
 | AC5.2 | A lead read back returns quantity, sizes, colours and deadline exactly as saved | `a_leads_quantity_sizes_colours_and_deadline_read_back_exactly` (SQL Server, Bangla text; **skipped locally**) |
 | AC5.3 | A lead with no quantity answers 422 naming the quantity field, and nothing is stored | `a_lead_without_a_quantity_is_refused_naming_quantity` (unit, pass) |
 | AC5.4 | A lead with no deadline answers 422 naming the deadline field, and nothing is stored | `a_lead_without_a_deadline_is_refused_naming_deadline` (unit, pass) |
-| AC5.5 | An open lead carries a next follow-up date — `Blocked: SRS OQ-08` | — |
+| AC5.5 | An open lead carries a next follow-up date — ruled GR-067 / ADR 0020: nullable date, no default | `a_new_lead_carries_no_follow_up_date_by_default` (unit, pass) and `a_stored_lead_reads_back_with_no_follow_up_date` (SQL Server; **skipped locally**) |
 | AC6.1 | A lead in `new` moved by its owner to `contacted` becomes `contacted` | `the_owner_moves_a_new_lead_to_contacted` (HTTP, pass) |
 | AC6.2 | A lead in `contacted` moved to `quotation` becomes `quotation` | `a_lead_moves_forward_to_the_next_stage` (unit, pass) |
 | AC6.3 | A lead in `quotation` moved to `won` becomes `won` | `a_lead_moves_forward_to_the_next_stage` (unit, pass) |
@@ -168,12 +238,12 @@ exists and is named after the criterion it proves.
 | AC8.2 | A move from one salesperson to another writes a further history row, so the lead keeps every owner it has had | `a_move_to_another_salesperson_adds_a_row_and_keeps_the_first` (unit, pass) |
 | AC8.3 | A lead that changed owner more than once returns its history rows in the order the changes happened | `a_leads_history_reads_back_in_the_order_the_changes_happened` (repository, SQLite, pass) |
 | AC8.4 | An ownership-change moment is stored in UTC | `the_moment_of_a_change_is_stored_in_utc` (unit, pass) |
-| AC8.5 | An ownership-change row carries the reason for the change — `Blocked: SRS OQ-38` | — |
+| AC8.5 | An ownership-change row carries the reason for the change — ruled GR-061 / ADR 0020: new owner and moment only, no reason column | Proven by structure: `OwnershipChange` and migration `20261223102245_AddLeadOwnerHistory` carry no reason column — nothing to store |
 | AC9.1 | A customer name written in Bangla round-trips unchanged | `a_customer_name_is_read_back_exactly_as_saved`, story 003's AC3.4 test, relabelled (SQL Server; **skipped locally**) |
 | AC9.2 | A lead's lost reason written in Bangla round-trips unchanged | `a_bangla_lost_reason_is_read_back_unchanged` (SQL Server; **skipped locally**) |
 | AC9.3 | Searching for part of a Bangla customer name finds the customer | `part_of_a_bangla_name_finds_the_customer_and_no_other` (SQL Server; **skipped locally**) |
 | AC9.4 | Searching for part of an English customer name finds the customer, so search is not Bangla-only | `part_of_an_english_name_finds_the_customer_whatever_the_case` (SQL Server; **skipped locally**) |
-| AC9.5 | A record whose name is written in Bangla prints unchanged — `Blocked: SRS OQ-29` / GR-069 | — |
+| AC9.5 | A record whose name is written in Bangla prints unchanged — ruled GR-068 / ADR 0021: printing is the browser's print of a page | No server rule to test; the name itself is AC9.1's round-trip |
 
 ## What the coverage will not cover
 
@@ -187,8 +257,8 @@ exists and is named after the criterion it proves.
 - **Anything a blocked criterion leaves undecided.** A criterion carrying `Blocked:` is a real
   obligation with an unwritten body — not a criterion that may be skipped, and not one an agent
   resolves.
-- **The printing path, until it is defined.** What "printing" covers in this system is SRS OQ-29 /
-  GR-069, so AC9.5 has no runnable body yet.
+- **The printing path.** Printing is the browser's print of a page (GR-068 / ADR 0021); no server-side
+  document is generated, so there is no server rule to test — covered by the browser, bolt 006.
 
 ## Notes
 

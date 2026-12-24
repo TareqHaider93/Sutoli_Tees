@@ -3,7 +3,7 @@ id: 004-lead-assignment
 unit: 004-lead-assignment
 intent: 001-sutoli-tees-crm-hr
 type: ddd-construction-bolt
-status: planned
+status: in-progress
 stories:
   - 015-a-new-lead-goes-only-to-an-eligible-salesperson
   - 016-a-lead-of-100-pieces-or-more-goes-only-to-a-senior-salesperson
@@ -13,10 +13,25 @@ stories:
   - 020-the-two-working-hour-clock-counts-shift-hours-on-working-days
   - 021-the-per-minute-job-moves-a-lead-past-its-deadline
 created: '2026-12-22T00:00:00Z'
-started: null
+started: '2026-12-23T13:58:00Z'
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: model
+stages_completed:
+  - name: model
+    completed: '2026-12-23T13:58:00Z'
+    artifact: ddd-01-domain-model.md
+  - name: design
+    completed: '2026-12-23T14:05:00Z'
+    artifact: ddd-02-technical-design.md
+  - name: adr
+    completed: '2026-12-23T14:05:00Z'
+    artifact: none
+  - name: implement
+    completed: '2026-12-24T00:03:00Z'
+    artifact: src/api/SutoliTees/
+  - name: test
+    completed: '2026-12-24T00:03:00Z'
+    artifact: ddd-03-test-report.md
 requires_bolts:
   - 002-leads-and-lifecycle
   - 003-shifts-roster-leave-attendance
@@ -72,11 +87,11 @@ that moves a stale lead to the next eligible salesperson and tells the manager.
 
 ## Stages
 
-- [ ] **1. model**: Not started → ddd-01-domain-model.md
-- [ ] **2. design**: Not started → ddd-02-technical-design.md
-- [ ] **3. adr**: Not started → adr-{n}-{slug}.md — optional, zero or more
-- [ ] **4. implement**: Not started → src/api/
-- [ ] **5. test**: Not started → ddd-03-test-report.md
+- [x] **1. model**: Complete (pass 1) → ddd-01-domain-model.md
+- [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
+- [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0010 and 0015–0022 → adr-{n}-{slug}.md — optional, zero or more
+- [x] **4. implement**: Complete (pass 1) → src/api/
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
 
 ## Dependencies
 

@@ -2,7 +2,7 @@
 unit: 003-shifts-roster-leave-attendance
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-22T00:00:00Z'
+last_updated: '2026-12-23T13:51:16Z'
 ---
 
 # Construction Log: 003-shifts-roster-leave-attendance
@@ -27,7 +27,10 @@ last_updated: '2026-12-22T00:00:00Z'
 
 ## Execution History
 
-No bolt has started. Construction for this unit has not begun, so there is no execution to record.
+- **2026-12-23T13:43:27Z**: 003-shifts-roster-leave-attendance started — Stage 1: model.
+- **2026-12-23T13:51:16Z**: 003-shifts-roster-leave-attendance stage-complete — model → design → adr (skipped, no ADR-worthy decision) → implement. Design records the six routes, four tables (GR-054 remainder proposed for confirmation), validation codes, scope checks, working-day calendar, IClock Dhaka/UTC handling, error contract and sequences; the model's waiting-on-ruling values stay waiting (16:00 shift boundary, manager's roster write outside their team, refused/cancelled leave routes), plus four design-stage questions raised for confirmation. Human checkpoint reached; stopped.
+- **2026-12-23T14:06:21Z**: 003-shifts-roster-leave-attendance stage-complete — implement → test. API code: four tables (shifts, roster_entries, leave_requests, attendance) with EF configurations, one migration and SeedRoster shifts; six routes with .RequireAuthorization() (POST /leave-requests, POST /leave-requests/{id}/approve, POST /attendance/check-in, POST /attendance/check-out, GET /roster?week=, POST /roster-entries); WorkingDayCalendar, RosterWeek, AtWorkRule, RosterRefusalCheck, RoleGate; Dhaka/UTC via IClock and CompanyTimeZone; 422/403/404/409 split per ADR 0018. PENDING comments left for waiting-on-ruling items (16:00 boundary proposal, check-out with no open record, approve non-pending, checked-in literal, manager roster write outside team, leave end-before-start code word); bolt 004 release seam left as comment. Guard passed, no drift. Human checkpoint reached; stopped before test stage.
+- **2026-12-23T17:54:20Z**: 003-shifts-roster-leave-attendance stage-complete — test → model (next pass). Tests written, not run by the agent (human runs the suite): 19 methods, 23 cases across unit (working days, end-before-start), SQLite repository (only approved leave absent; away mid-shift; shift-end close idempotent) and HTTP (leave request/approve, check-in/out, roster week and refusals, 403s, two-shift seed); 29 of 30 ACs named, AC12.6 has no route; waiting-on-ruling values unasserted. Fixed FixedClock.Set. Human checkpoint reached; stopped.
 
 ## Notes
 

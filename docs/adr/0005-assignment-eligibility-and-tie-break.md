@@ -60,14 +60,20 @@ These are the brief's own rules and are not team choices.
 
 - **The in-app notice mechanism.** The brief says "in-app notice" and names a `notifications` table. It does not say how
   a notice is stored, delivered or read, or whether delivery is polled or pushed. Recorded in the SRS as OQ-07.
-- **Two check-ins racing for one waiting lead.** Requirement 10 says a waiting lead "is given out at the next check-in"
-  and is silent on two check-ins arriving together. The lock of ADR 0004 serialises them, but which salesperson wins
-  under requirement 9's ordering — or whether the lead goes to the first check-in — is not stated. Recorded in the SRS
-  as OQ-22.
-- **The "one owner per open lead" check and a waiting lead.** The brief's key checks say one owner per open lead, and
-  requirement 10 says a lead waits with nobody eligible. Whether a waiting lead is "open" for the purposes of that
-  check, and how it is represented before it has an owner, is not stated. Recorded in the SRS as OQ-37.
-- **"The sales manager".** Whether the sales manager of requirements 10 and 11 is the `sales manager` role in the
-  tech-spec role list, and whether there is exactly one such person. Recorded in the SRS as OQ-17.
-- **"Waited longest since their last lead".** What the wait is measured from when a salesperson has never held a lead,
-  and whether the tie-break reads the lead's arrival time or its assignment time. Recorded in the SRS as OQ-41.
+  **Still open** — GR-053, and [ADR 0018](0018-status-codes-leave-and-attendance.md) sharpens it: with several managers,
+  a notice's recipient is a set.
+- **Two check-ins racing for one waiting lead.** — **closed.** ADR 0010's `SERIALIZABLE` transaction serialises them:
+  one runs to completion, then the other. Waiting leads are given out longest-waiting first, and every waiting lead is
+  retried on every check-in. [ADR 0017](0017-the-assignment-engine.md), GR-050 and GR-051.
+- **The "one owner per open lead" check and a waiting lead.** — **closed.** A waiting lead is stored with a null owner
+  and `POST /leads` answers 201; the check treats a `new` lead with a null owner as waiting, not as a violation.
+  [ADR 0017](0017-the-assignment-engine.md), GR-043 and GR-049.
+- **"The sales manager".** — **closed.** Exactly one `owner` and any number of `sales manager` role holders; "the sales
+  manager" of requirements 10 and 11 means every holder of the role, and a manager notice goes to all of them.
+  [ADR 0018](0018-status-codes-leave-and-attendance.md), GR-022.
+- **"Waited longest since their last lead".** — **closed.** Measured from the `created_at` of the lead that salesperson
+  most recently received; a salesperson who has never held a lead is treated as having waited longest.
+  [ADR 0017](0017-the-assignment-engine.md), GR-039.
+- **What "open" means, and what "next eligible" means.** — **closed.** Open is `new`, `contacted` or `quotation`; the
+  next eligible salesperson is the same ordering minus the person who just lost the lead, and the lead waits with no
+  owner when nobody else is eligible. [ADR 0017](0017-the-assignment-engine.md), GR-035 and GR-037.

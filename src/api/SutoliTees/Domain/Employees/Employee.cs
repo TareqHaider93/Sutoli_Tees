@@ -5,12 +5,13 @@ namespace SutoliTees.Domain.Employees;
 
 public sealed class Employee
 {
-    private Employee(string name, string role, bool isSenior, string login)
+    private Employee(string name, string role, bool isSenior, string login, Guid? managerEmployeeId)
     {
         Name = name;
         Role = role;
         IsSenior = isSenior;
         Login = login;
+        ManagerEmployeeId = managerEmployeeId;
     }
 
     public Guid Id { get; private set; }
@@ -23,7 +24,11 @@ public sealed class Employee
 
     public string Login { get; private set; }
 
-    public static Employee Create(string name, string? role, bool isSenior, string login)
+    // Nullable and self-referencing: an employee whose manager column names a sales manager is in
+    // that manager's team; one with no manager is in no team (ADR 0012, GR-014).
+    public Guid? ManagerEmployeeId { get; private set; }
+
+    public static Employee Create(string name, string? role, bool isSenior, string login, Guid? managerEmployeeId = null)
     {
         if (string.IsNullOrWhiteSpace(role))
         {
@@ -39,6 +44,6 @@ public sealed class Employee
                 "The role must be owner, sales manager, salesperson or operator.");
         }
 
-        return new Employee(name, role, isSenior, login);
+        return new Employee(name, role, isSenior, login, managerEmployeeId);
     }
 }

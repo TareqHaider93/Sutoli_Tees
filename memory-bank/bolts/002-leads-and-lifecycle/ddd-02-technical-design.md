@@ -4,7 +4,7 @@ bolt: 002-leads-and-lifecycle
 intent: 001-sutoli-tees-crm-hr
 stage: design
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-23T10:30:48Z'
+updated: '2026-12-23T13:50:00Z'
 ---
 
 # Technical design — bolt 002-leads-and-lifecycle
@@ -42,9 +42,9 @@ Follows the approved model (`ddd-01-domain-model.md` pass 1) and bolt 001 pass 3
 
 These keep to AGENTS.md's no-dead-code rule. Each part is added back when something needs it.
 
-1. **`Caller` holds the employee identity only, not the role.** Nothing reads the role until GR-013
-   or GR-014 is ruled. It is still built only by `Caller.Of(employee)`, so a bare `Guid` can't pose
-   as a caller.
+1. **`Caller` holds the employee identity and the role** (pass 5: GR-013 and GR-014 are ruled —
+   ADR 0012; GR-021 — ADR 0013). The scope rule and the route check read the role. It is still
+   built only by `Caller.Of(employee)`, so a bare `Guid` can't pose as a caller.
 2. **No `IOwnedRecord` interface yet.** Leads are its only user. `VisibleTo` is written for leads,
    and becomes generic when leave or attendance (unit 003) needs it. It's one shared piece then, not
    a copy.
@@ -69,7 +69,8 @@ DateOnly? deadline)`
 | `deadline` | `null` | `required` |
 
 - **The record owner is not validated here.** Bolt 004's assignment supplies it, never the client.
-  It's still required: a non-null column with a foreign key.
+  Pass 5: the column is **nullable** — a lead nobody eligible can take is stored with no owner
+  (GR-049, ADR 0017).
 - Text is stored exactly as given: no trimming (invariant 3).
 - **Assumption, checked at implement:** `ApiException` can carry more than one error, because the
   contract body is `{"errors":[...]}`. If it carries one, implement adds a many-error form there.
@@ -81,8 +82,8 @@ DateOnly? deadline)`
 |---|---|---|---|
 | `id` | `uniqueidentifier` | no | primary key |
 | `customer_id` | `uniqueidentifier` | no | FK → `customers.id`, **no cascade delete** |
-| `owner_id` | `uniqueidentifier` | no | FK → `employees.id`, no cascade delete. Property `OwnerEmployeeId`, so code never says a bare "owner" |
-| `quantity` | `int` | no | no check constraint (GR-046 open) |
+| `owner_id` | `uniqueidentifier` | yes (pass 5) | FK → `employees.id`, no cascade delete. Nullable for the waiting lead (GR-049, ADR 0017). Property `OwnerEmployeeId`, so code never says a bare "owner" |
+| `quantity` | `int` | no | check constraint `quantity >= 1`, no maximum (GR-046, ADR 0017) |
 | `sizes` | `nvarchar(max)` | no | Unicode: free text may be Bangla |
 | `colours` | `nvarchar(max)` | no | Unicode |
 | `deadline` | `date` | no | `DateOnly`. GR-031 ruling |
@@ -95,9 +96,11 @@ DateOnly? deadline)`
 
 ### Scope and the 404
 
-- `VisibleTo(this IQueryable<Lead> q, Caller caller)` is
-  `q.Where(l => l.OwnerEmployeeId == caller.EmployeeId)`. It's the same rule for every role, failing
-  closed.
+- `VisibleTo(this IQueryable<Lead> q, Caller caller)` has **three branches** (pass 5; GR-013 and
+  GR-014 — ADR 0012): the `owner` role is not filtered; a `sales manager` is filtered to leads whose
+  owner is an employee whose `manager` column names the caller; everyone else to
+  `OwnerEmployeeId == caller.EmployeeId`. What a manager sees of an ownerless lead is left open by
+  ADR 0013.
 - `GetVisibleAsync(Guid id, Caller caller)` is
   `db.Leads.AsNoTracking().VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id)`, then
   `?? throw ApiException.NotFound(...)`. It throws one message for both cases. **The message names
@@ -179,12 +182,13 @@ Follows the approved model (`ddd-01-domain-model.md` pass 2). **The first endpoi
 
 ### Endpoint: `PATCH /leads/{id}/stage`
 
-**Request:**
+**Request (pass 5 shape):**
 
 ```
 PATCH /leads/{id}/stage
 X-Employee-Id: <the caller's employee id>
 { "stage": "lost", "reason": "Chose a cheaper printer" }
+{ "stage": "won", "amount": 500000.00 }
 ```
 
 **Caller parameter: the `X-Employee-Id` header** (ADR 0011's explicit parameter).
@@ -195,48 +199,72 @@ X-Employee-Id: <the caller's employee id>
 - **It's trusted as given.** Anyone can claim any employee. ADR 0011 accepts that until sign-in
   connects, and the endpoint carries the comment ADR 0011 requires.
 
-**Answers:**
+**Answers (pass 5):**
 
 | Case | Status | Body |
 |---|---|---|
-| Moved | **200** | The lead: `id`, `customerId`, `quantity`, `sizes`, `colours`, `deadline`, `stage`, `lostReason`, `firstContactedAt` |
+| Moved | **200** | The lead: `id`, `customerId`, `quantity`, `sizes`, `colours`, `deadline`, `stage`, `lostReason`, `firstContactedAt`, `amount`, `nextFollowUpDate` |
+| Caller's role may not call the route — an `operator` (GR-012, GR-021 — ADR 0013; ADR 0018) | **403** | Typed error body |
 | Header missing or not a GUID | 422 | `X-Employee-Id`, `required` |
 | `stage` missing | 422 | `stage`, `required` |
 | `stage` not one of the five (AC6.4) | 422 | `stage`, `out_of_range` |
+| `stage` is behind the current stage, or from `won`/`lost` (GR-087 — ADR 0021) | 422 | `stage`, `not_allowed` (code proposed: no ruling names one) |
 | `lost` without a reason (AC7.2) | 422 | `reason`, `required` |
-| No such lead, **or not the caller's lead, or no such caller** | **404** | One body (AC4.1, AC4.2) |
+| `won` without an amount (GR-056 — ADR 0019) | 422 | `amount`, `required` (code proposed: the ruling names the field, not the code) |
+| No such lead, **or outside the caller's scope, or no such caller** | **404** | One body (AC4.1, AC4.2; GR-015 — ADR 0018) |
 
 - **200 with the lead, not 204.** The brief names no read-by-id endpoint, so the PATCH answer is how
   a client sees the stored stage and reason (AC7.3).
 - **An unknown caller gets the lead's 404**, not a 401: someone who doesn't exist can see no lead,
   and a 401 would say sign-in is connected when it isn't.
-- **Order of checks:** caller header (422), then the lead lookup (404), then the move (422). So a
-  caller can't learn whether a lead exists by sending a bad stage.
+- **Route check and scope are two different answers** (ADR 0018): the role-to-action matrix
+  (ADR 0013) denies the route to an `operator` (403), and the scope filter (ADR 0012) answers 404
+  for a lead outside the caller's scope — a sales manager moving a lead outside their team gets
+  404, not 403. The route check lives in the endpoint; the scope filter lives in the data-access
+  layer (coding-standards).
+- **Order of checks:** caller header (422), then the role check (403), then the lead lookup (404),
+  then the move (422). So a caller can't learn whether a lead exists by sending a bad stage.
 
-### `Lead.MoveTo(stage, reason, now)`
+### `Lead.MoveTo(stage, reason, amount, now)` (pass 5)
 
 1. `stage` blank → 422 `required`. Not in `Stages.All`, ordinal → 422 `out_of_range`.
-2. `stage` is `lost` and `reason` is blank → 422 `reason` `required`.
-3. Set `Stage`. `LostReason` = `reason` if `lost`, otherwise `null` (the model: cleared on leaving,
-   ignored for other stages).
-4. `stage` is `contacted` and `FirstContactedAt` is null → `FirstContactedAt = now`.
+2. **Forward only (GR-087 — ADR 0021):** `new → contacted → quotation → won`, and any open stage →
+   `lost`. A closed lead (`won` or `lost`) refuses every move; a move to the same stage or an
+   earlier one is refused 422 `stage`. No exception.
+3. `stage` is `lost` and `reason` is blank → 422 `reason` `required`.
+4. `stage` is `won` and neither the request nor the lead carries an amount → 422 `amount`
+   `required` (GR-056 — ADR 0019). A `lost` move needs no amount.
+5. Set `Stage`. `LostReason` = `reason` when the move is to `lost` (the only way into `lost` is
+   from an open stage, whose `LostReason` is null). **The reason-dropping path — clearing
+   `LostReason` on a move back out of `lost` — is deleted** (ADR 0021): `lost` is terminal, so
+   that branch is unreachable. `Amount` is set when the request carries one; a `won` lead keeps it.
+6. `stage` is `contacted` and `FirstContactedAt` is null → `FirstContactedAt = now`.
 
 All checks happen before anything is set, so a refusal changes nothing (invariant 2). `now` comes
 from the scaffold's `IClock` (`Common/Clock.cs`), passed in by the endpoint.
 
-### Table `leads`: three new columns
+### Table `leads`: new columns from pass 2 and pass 5
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `stage` | `nvarchar(9)` | no | default `'new'` for rows already stored. Length is the longest of the five |
 | `lost_reason` | `nvarchar(max)` | yes | Unicode: may be Bangla (story 009 proves it) |
 | `first_contacted_at` | `datetime2` | yes | UTC by convention (ADR 0002) |
+| `amount` | `decimal(18,2)` | yes | pass 5. Nullable while the lead is open; required before `won` (GR-056, GR-057 — ADR 0019). No float |
+| `next_follow_up_date` | `date` | yes | pass 5. A calendar date, no default (GR-067 — ADR 0020). `DateOnly` |
 
 **Check constraints**, so the database refuses what the model refuses:
 - `ck_leads_stage`: `stage` is one of the five, built from `Stages.All` as `ck_employees_role` is
   built from `Roles.All`.
 - `ck_leads_lost_reason`: (`stage = 'lost'` and `lost_reason` is not null) **or** (`stage <> 'lost'`
   and `lost_reason` is null).
+- `ck_leads_quantity`: `quantity >= 1`, no maximum (GR-046 — ADR 0017). Added at pass 5.
+- `ck_leads_amount`: `stage <> 'won'` or `amount is not null` (GR-056 — ADR 0019). Added at pass 5.
+
+**No endpoint sets `next_follow_up_date`.** ADR 0021 closes the API at the ten endpoints plus
+`/health`, and none of the ten edits a lead's follow-up date. The column exists and the ruling says
+the salesperson sets it; **the design records that no ruled route writes it and does not invent
+one.** Recorded as an open question against this bolt.
 
 ### Transactions
 
@@ -483,6 +511,145 @@ database are outside its scope. **The scope rule keeps the tests apart.**
 
 GR-066 (no customer endpoint), GR-068 (cross-script search, printing: AC9.5), GR-079 (default sort).
 
+## Pass 5: design reconciliation after the 2026-12-23 rulings
+
+Documentation only — no source code was read or modified. Follows the pass 5 reconciliation in
+`ddd-01-domain-model.md`. Where a design statement earlier in this file contradicts a ruling, the
+ruling governs; the contradicting statements are listed here so the implement stage of this pass
+knows what to change.
+
+### Design statements a ruling now supersedes
+
+| Section | Earlier design statement | Ruling | Design now |
+|---|---|---|---|
+| Pass 2, `MoveTo` step 3 | `LostReason` cleared on leaving `lost` | **GR-087** — ADR 0021 | Forward only; `won` and `lost` are terminal, so a lead never leaves `lost`. The reason-dropping path is deleted. The committed `a_lead_that_is_not_lost_carries_no_reason` test is rewritten to assert the terminal rule |
+| Pass 2, "Open" table | Any of the five stages to any of the five | **GR-087** — ADR 0021 | `new → contacted → quotation → won`, and any open stage → `lost`; a backward move or a move from `won`/`lost` is refused 422 naming `stage` |
+| Pass 2, "Who may move a lead" | A sales manager moving another's lead fails closed (404) | **GR-021** — ADR 0013 | `PATCH /leads/{id}/stage` is allowed to `owner`, `sales manager` (own team) and `salesperson` (own leads); an `operator` is denied 403 (ADR 0018). Scope is ADR 0012: owner all, manager their `manager` column team, else own |
+| Pass 1, scope | "The base rule applies to every role until GR-013 and GR-014 are ruled" | **GR-013, GR-014** — ADR 0012 | `VisibleTo` carries the three ADR 0012 branches |
+| Pass 1, `Lead.Create` | No `amount` parameter | **GR-056** — ADR 0019 | `leads.amount` is a nullable `decimal(18,2)` column while the lead is open; a move to `won` with no amount answers 422 naming `amount`; a `lost` lead carries no amount requirement |
+| Pass 1, `next_follow_up_date` | Blocked on SRS OQ-08 | **GR-067** — ADR 0020 | A nullable calendar date column set by the salesperson; when it passes with the lead open a manager notice is written (GR-053, one row per sales manager) |
+| Pass 3, `lead_owner_history` | Reason not stored; AC8.5 blocked | **GR-061** — ADR 0020 | Confirmed: new owner and moment only. The table needs no schema change. History is kept forever (GR-062) |
+| Pass 1, quantity | `int`, no check constraint (GR-046 open) | **GR-046 / GR-047** — ADR 0017 | A whole number of 1 or more, no maximum; the 100-piece gate reads `leads.quantity` as a whole |
+| Pass 4, `SearchAsync` / printing | Cross-script search and printing open (GR-068) | **GR-068 / GR-069** — ADR 0021 | Every free-text field accepts Bangla and English; search follows the existing collation; printing is the browser's print of a page; the interface is English only for now |
+| Pass 3, waiting lead | A lead with no owner not modelled | **GR-049** — ADR 0017 | A waiting lead is stored with no owner; `POST /leads` answers 201; the owner column becomes nullable for the waiting state |
+| Pass 2, endpoint set | No customer or notification endpoint yet | **GR-066** — ADR 0021 | Ten endpoints plus `GET /health`, nothing else; no customer, employee or notification endpoint |
+
+### Scope enforcement points (pass 5)
+
+ADR 0012's three branches live in one place — `ScopeQueries.VisibleTo(caller)` in the data-access
+layer — and every read and every scoped write goes through it. Nothing checks scope in an endpoint.
+
+| Point | Query | Branch that widens it |
+|---|---|---|
+| Lead by id, read or move | `db.Leads.VisibleTo(caller).SingleOrDefaultAsync(l => l.Id == id)` | owner: no filter; manager: owner in the team; else own |
+| Lead list | `db.Leads.VisibleTo(caller)` then `OrderBy(deadline).ThenBy(id)` | same |
+| Lead history | `db.Leads.VisibleTo(caller)` → this lead → `lead_owner_history` by `id` | same |
+| Customer search | `customers.Where(c => db.Leads.VisibleTo(caller).Any(l => l.CustomerId == c.Id))` | same, through the lead rule |
+
+- **A manager's team is the `manager` column on `employees`** (GR-014), nullable. A query must not
+  assume every employee has a manager.
+- **A record outside scope answers 404**, never 403 (GR-015, ADR 0018); a role that may not call the
+  route answers 403 (GR-012, ADR 0013).
+- **The `operator` role is denied both lead routes** (`POST /leads` and `PATCH /leads/{id}/stage`),
+  and every report and target path (ADR 0013).
+- **An ownerless (waiting) lead is nobody's** until bolt 004 assigns it; what a manager sees of one
+  is left open by ADR 0013 and not decided here.
+
+### The two new columns (pass 5)
+
+- **`leads.amount`** — nullable `decimal(18,2)` (GR-056, GR-057 — ADR 0019). Set on the move to
+  `won`; a `won` move with no amount is 422 naming `amount`; a `lost` lead carries no amount
+  requirement. `Lead.Create` has no `amount` parameter and keeps none: requiring it at creation
+  would refuse a real lead whose price is not yet known. No float or double.
+- **`leads.next_follow_up_date`** — nullable `date`, `DateOnly`, no default (GR-067 — ADR 0020).
+  Not required at creation. Set by the salesperson.
+- **`leads.owner_id` becomes nullable** — the waiting lead (GR-049 — ADR 0017): a lead nobody
+  eligible can take is stored with no owner, `POST /leads` answers 201. It is the one exception to
+  "one owner per open lead".
+- **`leads.quantity` gains `ck_leads_quantity` (`>= 1`)** (GR-046 — ADR 0017); no maximum.
+
+### The notice and the history writes (pass 5)
+
+- **`lead_owner_history` is unchanged** (GR-061 — ADR 0020): `id`, `lead_id`, `owner_id`,
+  `changed_at` — the new owner and the moment only. No reason column, no previous-owner column (the
+  previous owner is the preceding row). Kept forever (GR-062). Written by `Lead.AssignTo` inside
+  bolt 004's `SERIALIZABLE` transaction; this bolt writes the row, bolt 004 owns the transaction.
+- **No history row on a stage move.** A stage move changes no owner, so `MoveTo` writes none.
+- **`notifications` (GR-053 — ADR 0020):** one row per recipient — `id`, `employee_id`, `lead_id`
+  (nullable), `kind`, `body`, `created_at`, `read_at` (nullable). The client pulls on load;
+  marking read sets `read_at`; no delete. A manager notice to several managers writes one row per
+  manager (GR-022 — ADR 0018).
+- **No notice is written by this bolt's two endpoints.** The notices of requirements 9, 10 and 11
+  originate in bolt 004's assignment path. This bolt's follow-up notice (a manager notice when
+  `next_follow_up_date` passes with the lead open, once per lead-date pair) belongs to the
+  per-minute job (ADR 0006, ADR 0020) — not to `PATCH /leads/{id}/stage`.
+- **Notice writes follow the same rule the plan states:** after the change commits, never inside a
+  transaction that could roll the change back; bolt 004 writes its manager notice in the same
+  transaction as the stored waiting lead (GR-049).
+
+### What the implement stage of pass 5 changes
+
+| File / area | Change |
+|---|---|
+| `Domain/Leads/Lead.cs` | `MoveTo(stage, reason, amount, now)`: forward-only check, terminal refusal, `won` amount check; reason-dropping branch deleted. `Amount`, `NextFollowUpDate` properties |
+| `Domain/Access/Caller.cs` | holds the role; `Caller.Of(employee)` unchanged in shape |
+| `Domain/Access/ScopeQueries.cs` | `VisibleTo` three ADR 0012 branches |
+| `Domain/Leads/LeadRepository.cs` | ownerless-lead handling if the snapshot query needs it |
+| `Endpoints/LeadEndpoints.cs` | route check: `operator` 403; amount in the request; amount/nextFollowUpDate in the 200 body |
+| `Data/Configurations/LeadConfiguration.cs` | `amount` `decimal(18,2)`, `next_follow_up_date` `date`, `owner_id` nullable, two check constraints |
+| `Data/Migrations/<stamp>_AddLeadAmountAndFollowUp.cs` | The migration |
+| `src/tests/SutoliTees.Tests/ALeadCannotBeLostWithoutAReasonTests.cs` | `a_lead_that_is_not_lost_carries_no_reason` rewritten to the terminal rule (ADR 0021) |
+
+### Tests (fewest that prove the rules, pass 5)
+
+**Unit, `SutoliTees.Tests`:**
+
+| Rule | Test |
+|---|---|
+| GR-087 forward only | `a_lead_cannot_skip_a_stage_or_move_back` — a theory over `new → quotation`, `quotation → contacted`, `won → quotation`, `lost → contact` |
+| GR-087 terminal | `a_closed_lead_refuses_every_move` (replaces `a_lead_that_is_not_lost_carries_no_reason`) |
+| GR-056 | `a_move_to_won_without_an_amount_is_refused_naming_amount` |
+| GR-056 | `a_move_to_won_with_an_amount_is_won` |
+| GR-056 | `a_move_to_lost_needs_no_amount` |
+| GR-067 | `a_new_lead_carries_no_follow_up_date_by_default` |
+
+**HTTP, `SutoliTees.Api.Tests`:**
+
+| Rule | Test |
+|---|---|
+| GR-021 / ADR 0013 | `a_manager_moves_a_teams_lead_and_a_lead_outside_the_team_answers_404` |
+| ADR 0012 | `an_owner_moves_any_lead` |
+| GR-012 / ADR 0018 | `an_operator_moving_a_leads_stage_gets_403` |
+| GR-056 | `a_move_to_won_without_an_amount_answers_422_naming_amount` |
+| AC5.1 | `a_salesperson_sees_every_lead_and_a_manager_sees_the_team` (scope, through the list) |
+
+**Database:** `ck_leads_amount` and `ck_leads_quantity` are the constraints; the existing
+`the_database_refuses_a_stage_outside_the_five` pattern covers them — one test each.
+
+### Notices, follow-up and the seed (cited by ruling)
+
+- **Notices (GR-053, ADR 0020):** one `notifications` row per recipient — `id`, `employee_id`,
+  `lead_id` (nullable), `kind`, `body`, `created_at`, `read_at` (nullable); the client pulls on
+  load; marking read sets `read_at`; no delete. Written in the same transaction as the event; the
+  existing "notice is written after the commit" plan note for non-transactional callers stays as
+  it is.
+- **Seed (ADR 0022):** fictional and demo-shaped — one owner, one sales manager, five salespeople
+  (the first two by name order are senior), six operators split three and three across the shifts;
+  `example.com` addresses; the seeded leads, roster, leave and attendance replay the demo; each
+  seeded salesperson's target is ৳5,00,000 (ADR 0019, GR-073).
+
+### Open after pass 5
+
+GR-079 (default sort; page size ruled 20/100), GR-059 (closed by ADR 0024), GR-088. The blocked
+criteria AC5.1, AC5.5, AC8.5 and AC9.5 are closed by ADR 0013, ADR 0020 and ADR 0021 as recorded
+in the model.
+
+- **Open question, recorded not invented:** `next_follow_up_date` is set by the salesperson
+  (GR-067), yet ADR 0021 closes the API at ten endpoints plus `/health` and none of the ten writes
+  it. This design adds no route. A ruling is needed on how the date is written (the brief names no
+  edit endpoint); until then the column exists and no path sets it.
+- **GR-088** (OKR target bands) is not this bolt's row; left open by ADR 0019 and ADR 0022.
+
 ## The plan for later passes
 
 ## Endpoints
@@ -514,8 +681,9 @@ The stage will design the reads and writes against `leads` and `lead_owner_histo
 scope filter applied in the data-access layer. Column types, keys, indexes and constraints are
 GR-054. The migration is EF Core 10 against SQL Server 2022 — ADR 0008.
 
-Blocked on: GR-018 (where a lead's money amount is recorded), GR-057 (the money numeric type),
-GR-079 (the page size and default sort for the lead list).
+Blocked on: GR-079 (the default sort for the lead list). **Closed at pass 5:** the money amount is
+`leads.amount`, `decimal(18,2)` (GR-056, GR-057 — ADR 0019); the page size 20/100 is ruled. The
+money question is GR-056, not GR-018 (see the pass 5 table).
 
 ## Transactions
 
@@ -545,10 +713,16 @@ a 422 names the bad field for a missing quantity, a missing deadline, a stage ou
 a lost move with no reason — and how a record outside the caller's scope answers 404 with a body
 indistinguishable from a record that does not exist.
 
-Blocked on: GR-016 (who may create a lead), GR-049 (the status code `POST /leads` answers when
-nobody eligible is checked in), GR-087 (which stage transitions are legal).
+Closed at pass 5: GR-016 (ADR 0013), GR-049 (ADR 0017: `POST /leads` answers 201 for a waiting
+lead), GR-087 (ADR 0021: forward only, `won` and `lost` terminal). The 422 field names are the
+pass 2 and pass 5 tables above.
 
 ## Open Questions Blocking This Stage
+
+*The pass 1 list, kept as written. The pass 5 section above records which rows the 2026-12-23
+rulings closed (GR-013, GR-014, GR-016, GR-021, GR-027, GR-035, GR-036, GR-046, GR-047, GR-049,
+GR-053, GR-056, GR-057, GR-058, GR-061, GR-062, GR-067, GR-087 and SRS OQ-08, OQ-29, OQ-34,
+OQ-38). GR-054 (in part) and GR-079 (default sort) remain open.*
 
 - **GR-016 / SRS OQ-40** — who may create a lead is not stated, so `POST /leads`'s route check
   cannot be written.

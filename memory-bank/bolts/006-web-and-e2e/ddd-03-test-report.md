@@ -2,9 +2,12 @@
 
 ## Status
 
-**Not run — nothing is built.** This bolt is `planned` and no stage has started. Every number below
-is a placeholder, and every test name is absent on purpose: a test name is written when the test
-exists, not before.
+**Not run — no build, test suite, lint or coverage run has been performed.** This bolt is `planned`
+and no stage has started. The six surfaces and the browser specs are committed, but `crm.spec.ts`
+and `hr.spec.ts` stub the API with `page.route(...)` through `e2e/tests/answer.ts`, so they do not
+exercise a live back end; `smoke.spec.ts` reaches only the served front end and `GET /health`.
+Every number below is a placeholder, and every test name is absent on purpose: a test name is
+written when the test exists, not before.
 
 **This bolt owns no stories, so it owns no acceptance criteria of its own.** Its table therefore
 names the obligations a surface must prove, not `AC`-ids. The 141 checkpoints in
@@ -28,8 +31,8 @@ ultimately exercise.
 | Coverage target | 65% — a target, not a measurement |
 
 The coverage target is the module's own number from `aidlc-docs/qa-checkpoints.md` §6. **No coverage
-report has been produced, because nothing has been built or run.** Whether the targets are binding
-is GR-076.
+report has been produced, because no build, test suite, lint or coverage run has been performed.**
+Whether the targets are binding is GR-076.
 
 ## The criteria, and the test that proves each
 

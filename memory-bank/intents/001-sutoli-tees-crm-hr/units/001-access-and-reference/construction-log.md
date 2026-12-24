@@ -2,7 +2,7 @@
 unit: 001-access-and-reference
 intent: 001-sutoli-tees-crm-hr
 created: '2026-12-22T00:00:00Z'
-last_updated: '2026-12-23T09:52:01Z'
+last_updated: '2026-12-23T20:42:53Z'
 ---
 
 # Construction Log: Access and Reference
@@ -55,16 +55,21 @@ last_updated: '2026-12-23T09:52:01Z'
   Implement and test move to bolt 002 with `LeadRepository`; AC4.3 and AC4.5 wait on GR-014 and GR-013.
 - **2026-12-23T09:42:05Z**: story 004 implementation moved into bolt 002 pass 1, with story 005 (Kashfia, 2026-12-23).
 - **2026-12-23T09:52:01Z**: story 004 AC4.1, AC4.2, AC4.4 built and tested in bolt 002 pass 1. AC4.3 and AC4.5 still blocked.
+- **2026-12-23T13:40:12Z**: 001-access-and-reference pass 3 stage-complete - implement → test (story 004). ADR 0012 (GR-013, GR-014) and ADR 0018 (GR-015) applied: `VisibleTo` has the three branches (owner sees all, sales manager sees their team through the `manager` column, everyone else only their own) and `employees` gains the nullable self-referencing `manager` column; a record outside scope still answers 404.
+- **2026-12-23T13:45:00Z**: 001-access-and-reference pass 3 stage-complete (story 004) - test → model (pass 4, story 002). AC4.3 and AC4.5 tests written against ADR 0012 (`a_sales_manager_asking_for_a_record_outside_their_team_gets_404`, `the_owner_sees_a_record_belonging_to_another_person`). HUMAN checkpoint; the suite is run by the human.
+- **2026-12-23T13:48:13Z**: 001-access-and-reference pass 4 stage-complete (story 002) - model → design. ADR 0014 (GR-011, GR-010 in part), ADR 0013 (GR-012, GR-016, GR-017), ADR 0018 (GR-015) and ADR 0023 (GR-089, GR-090) transcribed: `POST /auth/login`, email identifier, ratified password policy, four-role matrix, 401/403/404, HttpOnly SameSite=Strict cookie with `employee_id` claim. AC2.1, AC2.2 and AC2.4 markers closed by those ADRs; GR-010 remainder open. HUMAN checkpoint.
+- **2026-12-23T13:55:00Z**: 001-access-and-reference pass 4 stage-complete (story 002) - design → adr. `POST /auth/login` request/response, HttpOnly SameSite=Strict cookie (GR-090), claims `employee_id` and `role`, pipeline order `UseAuthentication` then `UseAuthorization`, `X-Employee-Id` retired and CallerResolver reading the cookie-borne claim, per-role-set authorization policies from ADR 0013, 401/403/404 per ADR 0018, no logout route, tests log in and carry the cookie. GR-010 remainder (token lifetime, lockout duration, hashing algorithm) waiting-on-ruling. HUMAN checkpoint.
+- **2026-12-23T13:55:07Z**: 001-access-and-reference pass 4 stage-complete (story 002) - adr → implement. No ADR-worthy decisions: every decision is ruled by ADR 0012, 0013, 0014, 0018 and 0023. The `role` claim key and the cookie name and path are implementation-level within those ADRs' scope; the locked-account response is noted at the checkpoint, not decided. No new ADR is written. HUMAN checkpoint.
 
 ## Notes
 
-- **Six acceptance criteria carry a `Blocked:` marker** — SRS OQ-30 (AC1.5), SRS OQ-06 (AC2.1,
-  AC2.2), SRS OQ-25 (AC2.4), BRD OQ-37 (AC3.2), BRD OQ-27 (AC4.3) and SRS OQ-26 (AC4.5). Each waits
-  on a human ruling; no agent resolves one.
-- **Sign-in is set up but not connected** — ADR 0011. Every route answers without a token and no
-  code may read a caller identity from a token claim, so the unit's route checks and scope filters
-  take the caller identity from an explicit parameter until the connecting commit lands. §Build
-  item 7 is unsatisfied in that state.
-- **The scope boundary cannot be drawn yet** — what defines a manager's team is GR-014, whether the
-  owner is inside the scope is GR-013, and the 404-versus-403 question is still recorded as GR-015
-  even though ADR 0003 decides 404.
+- **Criteria still blocked** — SRS OQ-30 (AC1.5), BRD OQ-37 (AC3.2). AC2.1, AC2.2 and AC2.4 are
+  closed by ADR 0014, ADR 0013 and ADR 0023; AC4.3 and AC4.5 by ADR 0012. GR-010's remaining parts
+  (lockout duration, hashing algorithm, token lifetime) stay open.
+- **Sign-in is connected by ADR 0014**, superseding ADR 0011: `POST /auth/login` (ADR 0023) sets
+  the JWT in an HttpOnly, SameSite=Strict cookie; every business route carries a check from
+  ADR 0013's matrix; 401, 403 and 404 follow ADR 0018.
+- **The scope boundary is ruled by ADR 0012** — the owner sees every record; a manager's team is
+  the `manager` column; out-of-scope records answer 404 (ADR 0018).
+- **2026-12-23T14:20:21Z**: 001-access-and-reference pass 4 stage-complete (story 002) - implement → test. Connecting commit (ADR 0014, ADR 0023): `POST /auth/login` sets the JWT in an HttpOnly SameSite=Strict cookie (`sutoli_tees_auth`), JWT bearer handler reads the cookie, `UseAuthentication`/`UseAuthorization` wired, every business route carries its ADR 0013 policy (`RoutePolicies.cs`; `/health` and `/auth/login` open), `X-Employee-Id` retired (CallerResolver reads the `employee_id` claim), 401/403/404 per ADR 0018; tests log in via `/auth/login` and carry the cookie. Guard: rule 6 admits `/auth/login` (own commit), `--all` 321 files no drift, `--selftest` 21 cases. GR-010 remainder (token lifetime default 60 min, lockout duration, hashing algorithm) PENDING; HUMAN checkpoint.
+- **2026-12-23T20:42:53Z**: 001-access-and-reference pass 4 stage-complete (story 002) - test → model. Six tests written, one per criterion AC2.1–AC2.6 (`SigningInAndRouteChecksTests.cs`, SQLite, client with `HandleCookies = false`); `SqliteApiFactory.cs` now points the JWT lifetime check at the fixture clock (`LifetimeValidator` via `PostConfigure<JwtBearerOptions>`, IdentityModel's `TimeProvider` being internal) — not compiled or run by the agent. GR-010 remainder (token lifetime, lockout duration, hashing algorithm) and the locked-account / re-login answers stay waiting-on-ruling and are not asserted. HUMAN checkpoint; the suite is run by the human.
