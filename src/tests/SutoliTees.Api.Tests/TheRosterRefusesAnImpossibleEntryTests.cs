@@ -247,6 +247,23 @@ public sealed class TheRosterRefusesAnImpossibleEntryTests(SqliteApiFactory fact
         (await response.Content.ReadAsStringAsync()).Should().Contain("employeeId");
     }
 
+    // GR-028 — the roster covers Sunday to Thursday, so a Friday or a Saturday is not a roster
+    // day. The date field is invalid input and §Build item 8's 422 naming the field applies.
+    [Theory]
+    [InlineData("2027-01-15")] // Friday
+    [InlineData("2027-01-16")] // Saturday
+    public async Task an_entry_on_a_weekend_day_is_refused_with_422_naming_the_date_field(string date)
+    {
+        var (person, morning, _) = await SeedAsync();
+        var weekendDay = DateOnly.Parse(date);
+
+        var response = await AddEntryAsync(person, morning, weekendDay);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("date");
+        (await EntriesForAsync(person, weekendDay)).Should().BeEmpty();
+    }
+
     private Task<HttpResponseMessage> AddEntryAsync(Employee person, Shift shift, DateOnly date) =>
         _client.PostAsJsonAsync("/roster-entries", new CreateRosterEntryRequest(person.Id, shift.Id, date));
 
