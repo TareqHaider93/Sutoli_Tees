@@ -1,0 +1,16 @@
+meta {
+  name: Read a week that is not a Monday (422)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/roster?week=2027-01-05
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: week=2027-01-05 is a Tuesday, not the Monday of the week.
+  422 - {"errors":[{"field":"week","code":"not_a_monday","message":"The week must name the Monday of the week."}]}. A value that is not yyyy-MM-dd answers 422 with code out_of_range.
+}

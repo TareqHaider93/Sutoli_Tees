@@ -3,17 +3,24 @@ using SutoliTees.Auth;
 using SutoliTees.Common;
 using SutoliTees.Contracts;
 using SutoliTees.Data;
+using SutoliTees.Domain.Access;
 using SutoliTees.Domain.Employees;
 
 namespace SutoliTees.Endpoints;
 
 /// <summary>
-/// The sign-in route, <c>POST /auth/login</c> (ADR 0023, GR-089). Infrastructure like
-/// <c>/health</c>: anonymous, and it sets the JWT in the HttpOnly cookie. There is no logout
-/// route — the server treats an absent cookie as no credential (ADR 0023).
+/// The sign-in routes. <c>POST /auth/login</c> (ADR 0023, GR-089) and <c>POST /auth/logout</c>
+/// (ADR 0026) are infrastructure like <c>/health</c>: anonymous, and they set or clear the JWT's
+/// HttpOnly cookie. <c>GET /auth/me</c> (ADR 0026) answers who that cookie names, and carries the
+/// same check as every business route.
 /// </summary>
 public static class AuthEndpoints
 {
+    public static IServiceCollection AddAuthEndpoints(this IServiceCollection services) =>
+        services
+            .AddScoped<EmployeeRepository>()
+            .AddScoped<CallerResolver>();
+
     public static void MapAuthEndpoints(this WebApplication app)
     {
         app.MapPost("/auth/login", LoginAsync)
@@ -24,6 +31,46 @@ public static class AuthEndpoints
             .Produces<LoginResponse>(StatusCodes.Status200OK)
             .Produces<ApiErrorResponse>(StatusCodes.Status401Unauthorized)
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
+
+        app.MapPost("/auth/logout", Logout)
+            .AllowAnonymous()
+            .WithTags("Auth")
+            .WithName("Logout")
+            .WithSummary("Clears the sign-in cookie. Answers 204 whether or not anyone was signed in.")
+            .Produces(StatusCodes.Status204NoContent);
+
+        app.MapGet("/auth/me", MeAsync)
+            .RequireAuthorization(RoutePolicies.AllRoles)
+            .WithTags("Auth")
+            .WithName("Me")
+            .WithSummary("Who the cookie names: the signed-in employee's identifier, name and role. No token.")
+            .Produces<LoginResponse>(StatusCodes.Status200OK)
+            .Produces<ApiErrorResponse>(StatusCodes.Status401Unauthorized);
+    }
+
+    private static IResult Logout(IHttpContextAccessor http, IHostEnvironment environment)
+    {
+        // ADR 0026: the server clears the cookie, with the flags it was set with — a delete that
+        // names another path or another SameSite leaves the original cookie in place.
+        var secure = !environment.IsDevelopment() && !environment.IsEnvironment("Testing");
+        http.HttpContext!.Response.Cookies.Delete(
+            AuthCookie.Name, AuthCookie.Options(secure, DateTimeOffset.UnixEpoch));
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> MeAsync(
+        CallerResolver callers,
+        EmployeeRepository employees,
+        CancellationToken cancellationToken)
+    {
+        // ADR 0026: the token's employee_id claim names the employee and the stored record supplies
+        // the name and the role, exactly as sign-in does. No email, password or token is answered.
+        var caller = await callers.ResolveAsync(cancellationToken);
+        var employee = await employees.FindAsync(caller.EmployeeId, cancellationToken)
+            ?? throw ApiException.Unauthorized();
+
+        return Results.Ok(new LoginResponse(employee.Id, employee.Name, employee.Role));
     }
 
     private static async Task<IResult> LoginAsync(

@@ -41,6 +41,17 @@ export function addDays(date: string, days: number): string {
   return moved.toISOString().slice(0, 10);
 }
 
+/**
+ * The Monday of the ISO week holding a calendar date — the only value `week=` accepts
+ * (ADR 0016 GR-028/GR-030). A picker that sent the raw date would be refused with 422.
+ */
+export function mondayOf(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+
+  return day.toISOString().slice(0, 10);
+}
+
 const PAISA_DIGITS = 2;
 
 function toPaisa(amount: string): bigint {

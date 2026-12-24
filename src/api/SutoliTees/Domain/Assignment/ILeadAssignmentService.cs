@@ -21,8 +21,11 @@ public interface ILeadAssignmentService
     /// take — longest waiting first, one lead per salesperson per call — inside one SERIALIZABLE
     /// transaction (ADR 0017 GR-050/GR-051; AC18.4–AC18.6).
     /// </summary>
-    // Fully qualified: from inside SutoliTees.Domain.Assignment the bare name Attendance resolves
-    // to the SutoliTees.Domain.Attendance namespace, not to the class of the same name in it.
+    /// <remarks>
+    /// The return type is spelled out: inside this namespace the simple name <c>Attendance</c>
+    /// binds to the namespace <c>SutoliTees.Domain.Attendance</c> before any using directive,
+    /// which is CS0118.
+    /// </remarks>
     Task<SutoliTees.Domain.Attendance.Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     /// <summary>

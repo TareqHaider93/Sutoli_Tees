@@ -1,0 +1,18 @@
+meta {
+  name: Sign out
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: none
+  auth: none
+}
+
+docs {
+  Clears the sign-in cookie, so every later request answers 401 until you sign in again (docs/adr/0026-sign-out-and-the-signed-in-identity.md).
+  204 - no body, and the same answer whether or not anyone was signed in: a caller whose token already expired must still be able to clear the stale cookie.
+  The Set-Cookie header deletes sutoli_tees_auth with the flags it was set with (HttpOnly, SameSite=Strict, Path=/). No token is revoked server-side: the JWT is stateless and expires by itself.
+  Send no body and no Authorization header.
+}

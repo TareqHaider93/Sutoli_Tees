@@ -66,8 +66,8 @@ public sealed class AssignmentService(
         return await db.Leads.AsNoTracking().SingleAsync(l => l.Id == waitingFor.Value, cancellationToken);
     }
 
-    // Fully qualified: from inside SutoliTees.Domain.Assignment the bare name Attendance resolves
-    // to the SutoliTees.Domain.Attendance namespace, not to the class of the same name in it.
+    // The attendance type is spelled out: inside this namespace the simple name `Attendance`
+    // binds to the namespace SutoliTees.Domain.Attendance before any using directive (CS0118).
     public async Task<SutoliTees.Domain.Attendance.Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         var released = new List<(Guid LeadId, Guid OwnerId)>();

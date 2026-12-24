@@ -1,0 +1,16 @@
+meta {
+  name: My target as the owner (403)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/targets/me
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: the role. Sign in as the owner first (set signInEmail to the owner account and run Sign in), because a new sign-in replaces the cookie.
+  403 - {"errors":[{"field":"authorization","code":"forbidden","message":"This action is not allowed for your role."}]}. An operator answers the same.
+}

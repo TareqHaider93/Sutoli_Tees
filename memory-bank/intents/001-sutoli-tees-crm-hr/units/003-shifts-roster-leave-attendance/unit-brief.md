@@ -2,9 +2,9 @@
 unit: 003-shifts-roster-leave-attendance
 intent: 001-sutoli-tees-crm-hr
 phase: inception
-status: stories-defined
+status: in-progress
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-24T00:00:00Z'
 ---
 
 # Unit Brief: Shifts, Roster, Leave and Attendance

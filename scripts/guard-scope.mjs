@@ -31,7 +31,7 @@ function fail(rule, file, line, text, why) {
 
 function isSource(f) {
   return /\.(cs|csproj|slnx|ts|html|scss|json|ya?ml|props|runsettings|md)$/.test(f)
-    && !f.startsWith('docs/api/postman/')
+    && !f.startsWith('docs/api/bruno/')
     && !f.startsWith('coverage')
     && !f.includes('package-lock.json')
     && !f.startsWith('.specsmd/')
@@ -175,6 +175,10 @@ const ALLOWED_ROUTES = new Map([
   // ADR 0023: the sign-in route is infrastructure like /health — the brief names no sign-in
   // endpoint, and `instructions.md` §Build item 7 requires sign-in for every role.
   ['/auth/login', new Set(['POST'])],
+  // ADR 0026: sign-out and "who am I" are the same infrastructure as the sign-in route, added at
+  // source with their self-test cases — never as an exception.
+  ['/auth/logout', new Set(['POST'])],
+  ['/auth/me', new Set(['GET'])],
 ]);
 
 const ROUTE_VERBS = /Map(Get|Post|Put|Patch|Delete)\s*\(\s*\$?"([^"]+)"/;
@@ -336,7 +340,7 @@ function ruleAuthConnected(file, linesOrLine, connected = authConnected()) {
   const routes = lines
     .map((line) => ({ line, route: ROUTE_VERBS.exec(line.text) }))
     .filter((r) => r.route && r.route[2] !== '/health' && r.route[2] !== '/auth/login'
-      && !isComment(r.line.text));
+      && r.route[2] !== '/auth/logout' && !isComment(r.line.text));
   if (routes.length === 0) return;
 
   const checks = lines.filter((l) => !isComment(l.text) && /\.RequireAuthorization\(/.test(l.text)).length;
@@ -473,6 +477,12 @@ const SELF_TEST = [
   ['endpoints', 'src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
     'app.MapGet("/auth/login", () => Results.Ok());',
     'app.MapPost("/auth/login", () => Results.Ok());'],
+  ['endpoints', 'src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    'app.MapDelete("/auth/logout", () => Results.NoContent());',
+    'app.MapPost("/auth/logout", () => Results.NoContent());'],
+  ['endpoints', 'src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    'app.MapPost("/auth/me", () => Results.Ok());',
+    'app.MapGet("/auth/me", () => Results.Ok());'],
   ['roles', 'src/api/SutoliTees/Auth/Roles.cs',
     'public const string Admin = "administrator";',
     'public const string SalesManager = "sales manager";'],
@@ -567,6 +577,24 @@ function selftest() {
     broken.push('auth refused /auth/login — the sign-in route is infrastructure (ADR 0023)');
   }
   violations.length = 0;
+  ruleAuthConnected('src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    [{ n: 1, text: 'app.MapPost("/auth/logout", () => Results.NoContent());' }], true);
+  if (violations.length > 0) {
+    broken.push('auth refused /auth/logout — the sign-out route is infrastructure (ADR 0026)');
+  }
+  violations.length = 0;
+  ruleAuthConnected('src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    [{ n: 1, text: 'app.MapGet("/auth/me", () => Results.Ok());' }], true);
+  if (violations.length === 0) {
+    broken.push('auth did NOT refuse /auth/me with no .RequireAuthorization() — it is a business route');
+  }
+  violations.length = 0;
+  ruleAuthConnected('src/api/SutoliTees/Endpoints/AuthEndpoints.cs',
+    [{ n: 1, text: 'app.MapGet("/auth/me", () => Results.Ok()).RequireAuthorization(RoutePolicies.AllRoles);' }], true);
+  if (violations.length > 0) {
+    broken.push('auth refused a legal line: app.MapGet("/auth/me", …).RequireAuthorization(…);');
+  }
+  violations.length = 0;
 
   if (broken.length > 0) {
     console.error(`\n\x1b[31mguard-scope --selftest: ${broken.length} rule(s) are broken\x1b[0m\n`);
@@ -574,9 +602,9 @@ function selftest() {
     console.error('\nA rule that does not fire is a rule the team stops trusting.\n');
     process.exit(1);
   }
-  const total = SELF_TEST.length + GATE.length + 4;
+  const total = SELF_TEST.length + GATE.length + 7;
   console.log(`\x1b[36mguard-scope --selftest:\x1b[0m ${total} cases — ${SELF_TEST.length} rule cases, `
-    + `${GATE.length} file-gate cases and 4 auth cases — every rule refuses drift and accepts the legal line.`);
+    + `${GATE.length} file-gate cases and 7 auth cases — every rule refuses drift and accepts the legal line.`);
   process.exit(0);
 }
 

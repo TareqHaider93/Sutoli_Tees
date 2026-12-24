@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-12-23T00:00:00Z
-total_decisions: 25
+last_updated: 2026-12-24T00:00:00Z
+total_decisions: 26
 ---
 
 # Decision Index
@@ -19,6 +19,18 @@ That is the only way a decision changes.
 ---
 
 ## Decisions
+
+### ADR-0026: Sign-out and the signed-in identity
+- **Status**: Decided (decided by agent under user authorisation 2026-12-23)
+- **Date**: 2026-12-24
+- **Path**: `docs/adr/0026-sign-out-and-the-signed-in-identity.md`
+- **Summary**: `POST /auth/logout` clears the HttpOnly cookie and answers 204 whether or not anyone was signed
+  in; `GET /auth/me` answers `{ employeeId, name, role }` and carries the `all_roles` policy. The shell reads
+  `/auth/me` at start-up, so a reload keeps the identity, shows `name, role` and a **Sign out** button, and the
+  nav items the matrix denies stay hidden. Guard rule 2 gains both routes at source with self-test cases.
+  Amends ADR-0023's "no logout route".
+- **Read when**: changing the sign-in routes, the shell's account area, `SessionService`, the 401 interceptor, or
+  guard rule 2.
 
 ### ADR-0025: The demo happy path — lead moments, web-aligned shapes, notices and seed values
 - **Status**: Decided (decided by agent under user authorisation 2026-12-23)

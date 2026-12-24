@@ -1,0 +1,8 @@
+meta {
+  name: Auth
+  seq: 1
+}
+
+docs {
+  The sign-in routes. They are infrastructure like /health: POST /auth/login and POST /auth/logout are anonymous, and sign-in sets the cookie every other request needs. GET /auth/me carries the all_roles policy, because it reads a fact about the caller.
+}

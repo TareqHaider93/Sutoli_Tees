@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { SessionService } from '../../core/session/session.service';
 import { mayOpen } from '../../core/visibility';
-import { addDays, formatDay } from '../../shared/format';
+import { addDays, formatDay, mondayOf } from '../../shared/format';
 import { LoadFailureComponent } from '../../shared/load-failure.component';
 import { StateEmptyComponent } from '../../shared/state/state-empty.component';
 import { StateLoadingComponent } from '../../shared/state/state-loading.component';
@@ -50,7 +50,8 @@ export class RosterComponent {
   protected readonly loadingDays = Array.from({ length: DAYS_IN_WEEK }, (_, index) => index);
 
   protected pickWeek(event: Event): void {
-    this.week.set((event.target as HTMLInputElement).value);
+    const picked = (event.target as HTMLInputElement).value;
+    this.week.set(picked ? mondayOf(picked) : '');
   }
 
   protected moveWeek(direction: 1 | -1): void {

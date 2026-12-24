@@ -1,0 +1,17 @@
+meta {
+  name: Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+docs {
+  200 - {"status":"ok"}. The compose health check greps for that exact text, and the API only answers once the migrations and the seed have landed.
+  Anonymous: no cookie is needed, and no role is checked.
+  The route takes no input, so it has no bad-input example.
+}

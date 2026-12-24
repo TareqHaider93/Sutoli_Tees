@@ -1,0 +1,16 @@
+meta {
+  name: List leads with an unknown sort (422)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/leads?sort=owner
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: sort=owner is not one of the two allowed sorts.
+  422 - {"errors":[{"field":"sort","code":"out_of_range","message":"The sort must be deadline or quantity."}]}. A bad stage answers 422 naming stage; an id that is not a Guid answers 422 naming id.
+}

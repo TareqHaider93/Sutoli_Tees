@@ -35,7 +35,7 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 - BMad config and scripts: `_bmad/` — `core.output_folder` in `_bmad/config.toml` points at the output folder; BMad agent skills live under `C:\Users\BS777\.agents\skills\`, not in this repo.
 - AI-DLC rules, to be added from the trainer's starter: `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md`. Do not copy `FleetManagement`'s copy — it self-declares "Reconstructed, not the original".
 - Tests: `src/tests/SutoliTees.Tests` (unit), `src/tests/SutoliTees.Api.Tests` (API) and `e2e/` (browser) — each with its own config, fixtures and test data committed.
-- API docs: `docs/api/openapi.yaml`, at most four folders deep, matching every endpoint the code has. Postman collection and its local/staging/production environment files in `docs/api/postman/`.
+- API docs: `docs/api/openapi.yaml`, at most four folders deep, matching every endpoint the code has. Bruno collection and its local/staging/production environment files in `docs/api/bruno/`.
 - QA by hand: `aidlc-docs/construction/qa/` — `test-plan.md`, test cases, exploratory and role-based access testing, bug list, `qa-signoff.md`, and `uat.md`.
 - Deployment plan: `aidlc-docs/operations/deployment-plan.md`.
 - Slides: `presentation/` as a PDF.
@@ -76,7 +76,7 @@ HR and CRM module for Sutoli Tees, a T-shirt manufacturer: sales leads, employee
 ## Known pitfalls
 
 - Lead assignment happens inside a lock. Two leads arriving at the same moment must never both pick the fewest-open salesperson, and one open lead has one owner. The lock is a `SERIALIZABLE` transaction — see `docs/adr/0010`. **Its tests must run against SQL Server: SQLite serialises writes, so a concurrency test on SQLite passes even with no lock at all.**
-- **Sign-in is set up but not connected.** The Identity and JWT packages, `Auth/`, `JwtOptions` and the `.env.example` keys are committed; `UseAuthentication`, `UseAuthorization`, `[Authorize]` and the sign-in endpoint are not. **Every route is open and every endpoint answers without a token.** Do not build against a caller identity from a token claim — see `docs/adr/0011`. §Build item 7 is unsatisfied until the connecting commit lands.
+- **Sign-in is connected** (ADR 0014, ADR 0023, ADR 0026; 0011 is superseded). `Program.cs` calls `UseAuthentication` and `UseAuthorization`, every business route carries its ADR 0013 policy, and `POST /auth/login` sets the JWT in an HttpOnly, SameSite=Strict cookie that the bearer handler reads. `POST /auth/logout` clears that cookie and `GET /auth/me` answers who it names; a token lives 60 minutes. Do not add an `Authorization` header path — the API reads the cookie and never a header.
 - The roster refuses a person on approved leave, and refuses one person in two shifts at the same time. Both are rejections, not warnings.
 - When nobody eligible is checked in, the lead waits and the sales manager gets an in-app notice; it is given out at the next check-in. Do not assign it to a checked-out salesperson as a fallback.
 - The 2-hour deadline background job runs every minute. It must move the lead to the next eligible salesperson and notify the manager — the job, not a request handler, is what clears a stale lead.

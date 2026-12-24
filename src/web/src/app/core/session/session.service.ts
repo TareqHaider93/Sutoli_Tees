@@ -1,10 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 /**
- * What `POST /auth/login` answers on success: the signed-in employee's identifier, name and
- * role — no token (bolt 001's design, §"API: `POST /auth/login`"). This is an agent design
- * decision reviewed at a checkpoint, not a human ruling; the HttpOnly cookie stays unreadable
- * and no `/me` route is added (ADR 0023 GR-090; ADR 0021 GR-066).
+ * What `POST /auth/login` and `GET /auth/me` answer: the signed-in employee's identifier, name and
+ * role — no token (bolt 001's design, §"API: `POST /auth/login`"; ADR 0026). This is an agent
+ * design decision reviewed at a checkpoint, not a human ruling; the HttpOnly cookie stays
+ * unreadable and no token is ever held (ADR 0023 GR-090; ADR 0021 GR-066).
  */
 export interface SignedInEmployee {
   employeeId: string;
@@ -14,11 +14,12 @@ export interface SignedInEmployee {
 
 /**
  * The caller state the visibility guard reads. In memory only: nothing is written to
- * localStorage or sessionStorage, no cookie is read and no token is held (ADR 0023 GR-090).
- * A reload forgets the role; the server stays the authority on every call.
+ * localStorage or sessionStorage, no cookie is read and no token is held (ADR 0023 GR-090). A
+ * reload forgets the role, so the shell asks `GET /auth/me` who the cookie names (ADR 0026); the
+ * server stays the authority on every call.
  *
- * PENDING: signing out clears the cookie client-side by expiry and there is no
- * `POST /auth/logout` route (ADR 0023) — no screen offers sign-out yet (GR-070 wording).
+ * PENDING: the exact wording of the shell's identity line is GR-070 — the literals are the
+ * bootstrap English label set the UI tests assert on.
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {

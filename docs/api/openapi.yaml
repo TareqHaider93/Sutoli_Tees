@@ -91,6 +91,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Clears the sign-in cookie. Answers 204 whether or not anyone was signed in.
+      operationId: Logout
+      responses:
+        '204':
+          description: No Content
+  /auth/me:
+    get:
+      tags:
+        - Auth
+      summary: 'Who the cookie names: the signed-in employee''s identifier, name and role. No token.'
+      operationId: Me
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
   /health:
     get:
       tags:

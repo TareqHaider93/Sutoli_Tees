@@ -1,0 +1,17 @@
+meta {
+  name: Check out
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/attendance/check-out
+  body: none
+  auth: none
+}
+
+docs {
+  200 - the same record with checkedOutAt written and state out.
+  401 - no cookie.
+  404 - there is no open attendance record for the caller.
+}

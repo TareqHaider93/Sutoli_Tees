@@ -1,0 +1,23 @@
+meta {
+  name: Request leave with the end before the start (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/leave-requests
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "start": "2027-01-05",
+    "end": "2027-01-03"
+  }
+}
+
+docs {
+  The bad-input example for this route.
+  422 - {"errors":[{"field":"end","code":"out_of_range","message":"The end date cannot be earlier than the start date."}]}. A missing start answers 422 naming start with code required; a malformed one answers 422 with code out_of_range.
+}

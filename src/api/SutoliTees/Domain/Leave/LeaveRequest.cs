@@ -9,8 +9,8 @@ namespace SutoliTees.Domain.Leave;
 /// </summary>
 public sealed class LeaveRequest
 {
-    // The parameter names match the properties they set, because EF Core reads a row through this
-    // constructor and binds each parameter to a property by name.
+    // EF Core binds a constructor parameter to a mapped property by name, so the parameters are
+    // named after the properties: StartDate and EndDate, not start and end.
     private LeaveRequest(Guid employeeId, DateOnly startDate, DateOnly endDate, int workingDays)
     {
         EmployeeId = employeeId;

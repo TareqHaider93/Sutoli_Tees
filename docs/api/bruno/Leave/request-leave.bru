@@ -1,0 +1,24 @@
+meta {
+  name: Request leave
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/leave-requests
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "start": "2027-01-03",
+    "end": "2027-01-05"
+  }
+}
+
+docs {
+  201 - {"id":"...","employeeId":"...","start":"2027-01-03","end":"2027-01-05","status":"pending","workingDays":3}. Working days are Sunday to Thursday only, so Friday and Saturday never count.
+  401 - no cookie.
+  422 - start or end missing, not yyyy-MM-dd, or end earlier than start; the body names the field. The route also declares 404, but no branch in the handler raises one.
+}

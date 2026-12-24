@@ -159,18 +159,20 @@ Every "what hurts today" line below comes from those four facts.
 
 ## 9. Open questions on the personas
 
-No human has answered anything on this project, so the Answer column is blank. Do not fill a cell without a human decision.
+All eight rows below are answered from the human rulings of 2026-12-23, transcribed from `aidlc-docs/gap-register.md`;
+each cell names the date and the document that holds the ruling. `aidlc-docs/a2-answers.md` does not exist and is not
+created here.
 
 | ID | Question | Persona | Answer |
 |---|---|---|---|
-| OQ-45 | Names, email addresses, ages, photos, tenure, devices and locations: none are given for any role. The brief states headcount only — 5 sales staff (2 senior), 6 print operators — and no names at all. | all | |
-| OQ-46 | Which of the two shifts (10:00–16:00, 16:00–22:00) each of the 6 operators works, and on which days. The brief gives the shift times and the headcount, not the assignment. | operator | |
-| OQ-47 | Which 2 of the 5 salespeople are senior. The brief gives the count, not the people. | salesperson | |
-| OQ-48 | Each salesperson's monthly target figure. Requirement 12 says each salesperson has one on their employee record; the brief gives no amount at all. | salesperson | |
-| OQ-49 | How many owners and how many sales managers there are. The brief names the roles and gives counts only for sales staff and operators. | owner, sales manager | |
-| OQ-50 | Whether the login identifier is an email address, a username or something else. Requirement 5 says employees have a "login"; §Build item 7 requires sign-in for every role. | all | |
-| OQ-51 | Which language each persona works in. MR-4 requires Bangla and English to work from saving to printing; it does not say who uses which, or whether the interface itself is bilingual. | all | |
-| OQ-52 | Whether any persona works away from a desk. The brief does not say, and it names no mobile surface, so whether an operator or salesperson needs one is undecided. | salesperson, operator | |
+| OQ-45 | Names, email addresses, ages, photos, tenure, devices and locations: none are given for any role. The brief states headcount only — 5 sales staff (2 senior), 6 print operators — and no names at all. | all | **Answered 2026-12-23.** Fictional names and `example.com` addresses; no real personal data. `docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md` Closes GR-025. |
+| OQ-46 | Which of the two shifts (10:00–16:00, 16:00–22:00) each of the 6 operators works, and on which days. The brief gives the shift times and the headcount, not the assignment. | operator | **Answered 2026-12-23.** Six operators split three and three across the two shifts, rostered Sunday–Thursday. `docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md` Closes GR-026. |
+| OQ-47 | Which 2 of the 5 salespeople are senior. The brief gives the count, not the people. | salesperson | **Answered 2026-12-23.** The first two salespeople by name order. `docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md` Closes GR-024. |
+| OQ-48 | Each salesperson's monthly target figure. Requirement 12 says each salesperson has one on their employee record; the brief gives no amount at all. | salesperson | **Answered 2026-12-23.** Each seeded salesperson's monthly target is ৳5,00,000, marked in the seed file as seed data. Seed data, not a business rule. `docs/adr/0019-money-targets-and-reports.md` Closes GR-073. |
+| OQ-49 | How many owners and how many sales managers there are. The brief names the roles and gives counts only for sales staff and operators. | owner, sales manager | **Answered 2026-12-23.** Exactly one `owner` role holder and any number of `sales manager` role holders. "The sales manager" of requirements 10 and 11 means every holder of the role, and a manager notice is addressed to all of them. ADR 0012's nullable `manager` column already supports this. `docs/adr/0018-status-codes-leave-and-attendance.md` Closes GR-022. |
+| OQ-50 | Whether the login identifier is an email address, a username or something else. Requirement 5 says employees have a "login"; §Build item 7 requires sign-in for every role. | all | **Answered 2026-12-23.** The login identifier is the employee's email address, unique across employees. `docs/adr/0014-sign-in-connected.md` Closes GR-011. |
+| OQ-51 | Which language each persona works in. MR-4 requires Bangla and English to work from saving to printing; it does not say who uses which, or whether the interface itself is bilingual. | all | **Answered 2026-12-23.** Data in Bangla is supported; the interface is English only for now, bilingual deferred. `docs/adr/0021-the-api-surface-stage-transitions-and-language.md` Closes GR-069. |
+| OQ-52 | Whether any persona works away from a desk. The brief does not say, and it names no mobile surface, so whether an operator or salesperson needs one is undecided. | salesperson, operator | **Answered 2026-12-23.** No mobile surface. `docs/adr/0022-the-seed-the-deployment-and-the-test-tooling.md` Closes GR-005. |
 
 These are persona-local: they concern details the brief does not give about people. The shared open questions — access, assignment, calendars, notice delivery, stack — are numbered OQ-1 to OQ-44 in `aidlc-docs/brd.md` §7 and are not repeated here.
 

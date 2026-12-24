@@ -15,15 +15,20 @@ else is a source. Not FleetManagement, not CRM_Quotation_Tool, not any other rep
 
 ## 1. Where the project actually is
 
-**The API carries no business code.** `src/api` maps only `GET /health`, and
-`SutoliTeesDbContext` declares no `DbSet`, so no business table exists. `instructions.md` §Plan before code:
-"Code starts after the plan and design are approved." The front end and its browser tests are committed and
-carry no rule from the brief; any file that encodes a business rule may not be written.
+**This section was written on 2026-12-22 and is stale.** It said the API carried no business code, that 10 of the 90
+register rows were open and that every Answer cell was blank. None of that holds now. **Read
+`aidlc-docs/aidlc-state.md` instead** — it is the current state and is updated on every pass.
 
-**Rulings landed on 2026-12-22 and 2026-12-23.** `aidlc-docs/a2-answers.md` is still absent and no agent may create one —
-the rulings live in `docs/adr/0012`…`0022` (and, for the first seven, `docs/adr/0008`…`0011`, `aidlc-docs/srs.md` §11,
-`brd.md` §6 and `prd.md` §7). **10 of the 90 rows** in `aidlc-docs/gap-register.md` are still `open`. Every `Answer`
-cell in `brd.md` §7, `srs.md` §12 and `personas.md` §9 is still blank.
+What replaced the four claims above, in short:
+
+- **The API carries business code.** `SutoliTeesDbContext` declares nine `DbSet`s, `Data/Configurations` maps ten
+  tables, and thirteen migrations exist. `GET /health`, the ten brief endpoints and `POST /auth/login` are mapped.
+- **Rulings landed on 2026-12-22, 2026-12-23 and 2026-12-24** and live in `docs/adr/0008` … `docs/adr/0026`.
+  `aidlc-docs/a2-answers.md` is still absent and no agent may create one.
+- **87 of the 90 rows are answered**, 1 in part (GR-010) and 2 open (GR-080, GR-088). The Answer cells in `brd.md` §7,
+  `srs.md` §12 and `personas.md` §9 are filled; `brd.md` OQ-41 is blank because GR-080 is open.
+- **The handoff gate is closed.** A human approved the plan and design on 2026-12-24 — `aidlc-docs/audit.md`. The
+  approval covers the plan and the design; it lifts no `Blocked:` marker and does not certify the code.
 
 **The stack is chosen.** Human rulings on 2026-12-22 turned `docs/adr/0008-stack-and-database.md` and
 `docs/adr/0009-repo-layout.md` to `Decided`: **.NET 10 minimal API + EF Core + SQL Server 2022 in Docker**, an
@@ -31,19 +36,19 @@ cell in `brd.md` §7, `srs.md` §12 and `personas.md` §9 is still blank.
 `docs/adr/0010-serializable-assignment-lock.md` and `docs/adr/0011-auth-deferred.md` — settle the assignment lock and
 the deferred sign-in.
 
-**What is still not chosen is just as binding.** 10 of the 90 rows in `aidlc-docs/gap-register.md` are `open` and
-three are answered in part. Do not pick a value "temporarily" — a temporary pick becomes the answer the moment code exists.
+**What is still not chosen is just as binding.** GR-080 and GR-088 are open and GR-010 is answered in part. Do not pick
+a value "temporarily" — a temporary pick becomes the answer the moment code exists.
 
 | Act | Phase | Status |
 |---|---|---|
 | 1 — BMad | A1 Bootstrap | done — `_bmad/`, `AGENTS.md` |
 | 1 — BMad | A2 Analysis | done — brief and `instructions.md` ingested |
-| 1 — BMad | A3 Business documents | done in `.md` — BRD, personas, SRS, PRD, epics, 24 stories, QA-01…QA-141, 9 ADRs, 4 diagrams |
-| 1 — BMad | A4 Gap consolidation | done — `gap-register.md`, 90 rows; 77 answered, 3 in part, 10 `open` |
-| — | **Human ruling gate** | **partly passed** — seven rulings landed 2026-12-22; the E04 blockers are still open |
-| 2 — Build | Construction | not started |
-| 2 — Build | Test / QA / UAT | not started |
-| 2 — Build | Deploy / present / hand in | not started |
+| 1 — BMad | A3 Business documents | done in `.md` — BRD, personas, SRS, PRD, epics, 24 stories, QA-01…QA-141, 26 ADRs, 5 diagrams |
+| 1 — BMad | A4 Gap consolidation | done — `gap-register.md`, 90 rows; 87 answered, 1 in part, 2 `open` |
+| — | **Human ruling gate** | **passed** — approved 2026-12-24, `aidlc-docs/audit.md` |
+| 2 — Build | Construction | in progress — bolts 001 … 006 all `in-progress`, none `completed` |
+| 2 — Build | Test / QA / UAT | partly — `test-plan.md` and `test-cases.md` exist; `bugs.md`, `qa-signoff.md` and `uat.md` do not |
+| 2 — Build | Deploy / present / hand in | partly — `deployment-plan.md` and `presentation/` exist; `README.md` is untracked |
 
 ---
 
@@ -142,7 +147,7 @@ scaffold landed and is false now.
 | **`.xlsx` twins of every business document** | §Plan before code item 2 |
 | **`aidlc-docs/construction/qa/`** — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
 | **`aidlc-docs/operations/deployment-plan.md`** | §Deploy item 1 |
-| **`docs/api/openapi.yaml`** + Postman collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
+| **`docs/api/openapi.yaml`** + Bruno collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
 | **`README.md`** (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
 | **`presentation/` as a PDF** | §Present item 1 |
 
@@ -211,12 +216,13 @@ current from the first prompt.**
 
 The gate before any code:
 
-1. Every blocking question in `gap-register.md` §1 has a human answer in its `[Answer]:` line.
-2. ADR-0008 and ADR-0009 have moved from `Proposed` to `Decided`.
-3. The `You decide` item is answered, with its reason, in the SRS.
-4. The plan and design are approved by a human.
+1. Every blocking question in `gap-register.md` §1 has a human answer in its `[Answer]:` line. ✅ — 87 of 90 rows answered; GR-080 and GR-088 block no code
+2. ADR-0008 and ADR-0009 have moved from `Proposed` to `Decided`. ✅ — 2026-12-22
+3. The `You decide` item is answered, with its reason, in the SRS. ✅ — `aidlc-docs/srs.md` §11
+4. The plan and design are approved by a human. ✅ — **approved 2026-12-24**, recorded in `aidlc-docs/audit.md`
 
-Until all four hold, no file that encodes a business rule may be written.
+**All four held as of 2026-12-24, so the gate is closed.** The approval covers the plan and the design; it lifts no
+`Blocked:` marker and does not certify the code.
 
 ### 6.4 Build, test, install, commit — ask first, every time
 
@@ -248,8 +254,9 @@ rules about how a command reaches a container break confusingly if you fight the
 
 **One entry point starts and stops the stack.** `node scripts/stack.mjs start` and `node scripts/stack.mjs stop` wrap
 compose, so a machine without `make` runs the same thing; `make stack-start`, `make stack-stop`, `make stack-restart`,
-`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `stack-reset` deletes
-the database volume and asks first. The table is `docs/getting-started.md` §4.1.
+`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `start` rebuilds `api`
+and `web` from the current source on every run, so an edited file always reaches the container; `--no-build` skips
+that. `stack-reset` deletes the database volume and asks first. The table is `docs/getting-started.md` §4.1.
 
 **The full per-part getting-started is `docs/getting-started.md`.**
 

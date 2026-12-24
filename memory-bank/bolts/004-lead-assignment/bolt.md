@@ -91,7 +91,7 @@ that moves a stale lead to the next eligible salesperson and tells the manager.
 - [x] **2. design**: Complete (pass 1) → ddd-02-technical-design.md
 - [x] **3. adr**: Skipped (pass 1) - no ADR-worthy decision; the rulings are in ADRs 0010 and 0015–0022 → adr-{n}-{slug}.md — optional, zero or more
 - [x] **4. implement**: Complete (pass 1) → src/api/
-- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md
+- [x] **5. test**: Complete (pass 1) → ddd-03-test-report.md — **tests written, not run by the agent**; 42 of 48 criteria have a named test
 
 ## Dependencies
 
@@ -129,16 +129,21 @@ that moves a stale lead to the next eligible salesperson and tells the manager.
 - **One implementation of the fewest-open rule, not three.** `POST /leads`, the per-minute job and
   the check-in that releases a waiting lead all take the same path and the same lock. A second
   implementation drifts, and the drift is invisible until a lead goes to the wrong person.
-- **The per-minute job's trigger is PENDING.** It is intended as an in-process `BackgroundService` on
-  a `PeriodicTimer`, with one API instance in compose, but the scheduling mechanism is GR-009 and
-  whether the worker is its own container or a second process is GR-008.
-- **The 2-working-hour clock has no settled start point.** Whether it runs from lead creation or from
-  assignment is GR-036, and what "next eligible" means when the next person is also ineligible is
-  GR-037. The 21:30 Thursday → 11:30 Sunday worked example is the acceptance test of the reading.
-- **Most of the ranking's vocabulary is still open**: which stages count as open (GR-035), the
-  tie-break for someone who has never held a lead (GR-039), whether the 100-piece threshold reads
-  `quantity` as a whole or per size (GR-047), what makes a salesperson senior (GR-023), what
-  `POST /leads` answers when nobody is eligible (GR-049), and the notice mechanism (GR-053).
+- **The per-minute job's trigger is ruled** — a .NET `PeriodicTimer` with a one-minute period
+  (GR-009), running as an in-process `BackgroundService` and not a second container (GR-008), all
+  under one `docker compose up` — ADR 0022. `Jobs/LeadDeadlineJob.cs` holds the timer and
+  `Program.cs` registers it.
+- **The 2-working-hour clock starts at assignment** and restarts from zero on every reassignment; a
+  waiting lead consumes nobody's two hours (GR-036, ADR 0017). When nobody else is eligible the lead
+  waits with no owner and the manager is told (GR-037, ADR 0017). The 21:30 Thursday → 11:30 Sunday
+  worked example is the acceptance test of the reading.
+- **The ranking's vocabulary is ruled**: open means `new`, `contacted` or `quotation` (GR-035, ADR
+  0017); a salesperson who has never held a lead is treated as having waited longest (GR-039, ADR
+  0017); the 100-piece threshold reads `leads.quantity` as a whole (GR-047, ADR 0017); senior is a
+  boolean flag, `role = salesperson AND isSenior` (GR-023, ADR 0015); `POST /leads` answers **201
+  Created** with the lead stored and no owner when nobody is eligible (GR-049, ADR 0017); a notice is
+  one `notifications` row per recipient, pulled on load (GR-053, ADR 0020). Reassignment is
+  unlimited (GR-038, ADR 0017).
 - **The notice is written after the commit, never inside the transaction** — a failed notice must
   never roll back an assignment that already succeeded. A deadlock victim (error 1205) answers 409
   so the caller may retry, and nothing is written.

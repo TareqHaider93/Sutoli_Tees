@@ -1,6 +1,6 @@
 # ADR 0011 — Sign-in is set up but not connected
 
-**Status:** Decided
+**Status:** Superseded by [ADR 0014](0014-sign-in-connected.md)
 
 **Read when:** adding an endpoint, writing an API test, or wiring the sign-in flow.
 

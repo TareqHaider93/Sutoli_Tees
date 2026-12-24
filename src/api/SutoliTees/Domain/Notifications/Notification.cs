@@ -20,8 +20,8 @@ public static class NotificationKinds
 /// </summary>
 public sealed class Notification
 {
-    // The parameter names match the properties they set, because EF Core reads a row through this
-    // constructor and binds each parameter to a property by name.
+    // EF Core binds a constructor parameter to a mapped property by name, so the moment is
+    // createdAt: a parameter called `now` matches no property and the model fails to finalise.
     private Notification(Guid employeeId, Guid? leadId, string kind, string body, DateTimeOffset createdAt)
     {
         EmployeeId = employeeId;

@@ -1,0 +1,22 @@
+meta {
+  name: Sign in with an unknown email (401)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "nobody@example.com",
+    "password": "{{signInPassword}}"
+  }
+}
+
+docs {
+  401 - the same body a wrong password answers, so an unknown address cannot be told from a wrong password. Fill signInPassword first; an empty password answers 422 instead.
+}

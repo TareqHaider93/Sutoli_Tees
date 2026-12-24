@@ -1,0 +1,17 @@
+meta {
+  name: Check in outside a running shift (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/attendance/check-in
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: the same request with no roster entry for a running shift, or outside shift hours.
+  422 - {"errors":[{"field":"employeeId","code":"not_rostered_now","message":"You are not rostered for a shift that is running now."}]}.
+  409 - {"errors":[{"field":"employeeId","code":"conflict","message":"You are already checked in."}]} when an open record already exists.
+}

@@ -1,0 +1,18 @@
+meta {
+  name: Who am I
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+docs {
+  Who the cookie names (docs/adr/0026-sign-out-and-the-signed-in-identity.md). Run Sign in first: this request carries the cookie and no Authorization header.
+  200 - {"employeeId":"...","name":"...","role":"..."} — the same body Sign in answers, and no token, no email and no password.
+  401 - no cookie, an expired token and a forged cookie all answer the same body {"errors":[{"field":"authorization","code":"unauthenticated","message":"Sign in to continue."}]}.
+  Every role may read it: the route carries the all_roles policy.
+}

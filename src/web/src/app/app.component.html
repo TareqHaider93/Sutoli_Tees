@@ -19,8 +19,14 @@
         <a routerLink="/app/target" routerLinkActive="current" ariaCurrentWhenActive="page">My target</a>
       }
     </div>
+    <!-- PENDING: the exact wording of every label is GR-070 — the bootstrap English label set. -->
     <div role="group" aria-label="Account">
-      <a routerLink="/app/sign-in" routerLinkActive="current" ariaCurrentWhenActive="page">Sign in</a>
+      @if (session.signedIn()) {
+        <span class="who" data-testid="signed-in-as">{{ session.name() }}, {{ session.role() }}</span>
+        <button type="button" (click)="signOut()">Sign out</button>
+      } @else {
+        <a routerLink="/app/sign-in" routerLinkActive="current" ariaCurrentWhenActive="page">Sign in</a>
+      }
     </div>
   </nav>
 </header>

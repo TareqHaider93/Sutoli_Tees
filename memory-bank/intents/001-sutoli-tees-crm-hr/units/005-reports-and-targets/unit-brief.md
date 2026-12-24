@@ -2,9 +2,9 @@
 unit: 005-reports-and-targets
 intent: 001-sutoli-tees-crm-hr
 phase: inception
-status: stories-defined
+status: in-progress
 created: '2026-12-22T00:00:00Z'
-updated: '2026-12-22T00:00:00Z'
+updated: '2026-12-24T00:00:00Z'
 ---
 
 # Unit Brief: Reports and Targets

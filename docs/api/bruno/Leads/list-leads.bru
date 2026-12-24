@@ -1,0 +1,25 @@
+meta {
+  name: List leads
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/leads?page=1&size=20&sort=deadline
+  body: none
+  auth: none
+}
+
+docs {
+  Query parameters, all optional:
+  page - one-based page number. A value below 1 is corrected to 1, never refused.
+  size - rows per page. The default is 20 and the maximum is 100; a larger value is clamped.
+  sort - deadline (earliest first, the default) or quantity (largest first).
+  stage - optional filter: new, contacted, quotation, won or lost. Add it to the url, for example stage=quotation.
+  search - optional customer-name search; a part of the name matches, in English or Bangla. Add it to the url, for example search=Uttara.
+  id - optional lead id. A missing id and one outside the caller's scope both give an empty page, never 404. Add it to the url.
+  200 - a page: {"items":[...],"page":1,"size":20,"total":6,"totalPages":1}. Each item is the lead shape of Create a lead. The list is narrowed to the caller's scope: the owner sees every lead, a sales manager their team's, a salesperson their own.
+  401 - no cookie.
+  403 - an operator.
+  422 - stage is not one of the five, sort is not deadline or quantity, or id is not a Guid; the body names the field.
+}
