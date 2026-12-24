@@ -15,15 +15,10 @@ public sealed class LeaveRequestRepository(SutoliTeesDbContext db)
 
     public Task SaveAsync(CancellationToken cancellationToken = default) => db.SaveChangesAsync(cancellationToken);
 
-    /// <summary>Tracked, so the approval is written by <see cref="SaveAsync"/>.</summary>
-    public async Task<LeaveRequest> GetVisibleForUpdateAsync(Guid id, Caller caller, CancellationToken cancellationToken = default) =>
-        await VisibleTo(db.LeaveRequests, caller).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
-        ?? throw NoSuchRequest();
-
     /// <summary>
     /// The approval lookup. An approver is by definition not the requester (GR-017), so the
-    /// per-user scope of <see cref="GetVisibleForUpdateAsync"/> would hide every request an
-    /// approver may act on. The caller is checked for the role before this runs.
+    /// per-user scope of <see cref="VisibleTo"/> would hide every request an approver may act on.
+    /// The caller is checked for the role before this runs.
     /// </summary>
     public async Task<LeaveRequest> GetForApprovalAsync(Guid id, CancellationToken cancellationToken = default) =>
         await db.LeaveRequests.SingleOrDefaultAsync(r => r.Id == id, cancellationToken) ?? throw NoSuchRequest();

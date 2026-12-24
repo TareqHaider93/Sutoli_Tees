@@ -264,6 +264,61 @@ public sealed class TheRosterRefusesAnImpossibleEntryTests(SqliteApiFactory fact
         (await EntriesForAsync(person, weekendDay)).Should().BeEmpty();
     }
 
+    // §Build item 8 — every input is validated on the server and the answer names the bad field.
+    // Without the check the request reaches the database and the foreign key fails, which is a
+    // crash rather than a 422.
+    [Fact]
+    public async Task an_entry_without_an_employee_answers_422_naming_the_employee_field()
+    {
+        var (_, morning, _) = await SeedAsync();
+
+        var response = await _client.PostAsJsonAsync(
+            "/roster-entries",
+            new CreateRosterEntryRequest(Guid.Empty, morning.Id, Wednesday));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("employeeId");
+    }
+
+    [Fact]
+    public async Task an_entry_without_a_shift_answers_422_naming_the_shift_field()
+    {
+        var (person, _, _) = await SeedAsync();
+
+        var response = await _client.PostAsJsonAsync(
+            "/roster-entries",
+            new CreateRosterEntryRequest(person.Id, Guid.Empty, Wednesday));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("shiftId");
+    }
+
+    [Fact]
+    public async Task an_entry_for_a_shift_that_does_not_exist_answers_422_naming_the_shift_field()
+    {
+        var (person, _, _) = await SeedAsync();
+
+        var response = await _client.PostAsJsonAsync(
+            "/roster-entries",
+            new CreateRosterEntryRequest(person.Id, Guid.NewGuid(), Wednesday));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("shiftId");
+    }
+
+    [Fact]
+    public async Task an_entry_without_a_date_answers_422_naming_the_date_field()
+    {
+        var (person, morning, _) = await SeedAsync();
+
+        var response = await _client.PostAsJsonAsync(
+            "/roster-entries",
+            new CreateRosterEntryRequest(person.Id, morning.Id, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("date");
+    }
+
     private Task<HttpResponseMessage> AddEntryAsync(Employee person, Shift shift, DateOnly date) =>
         _client.PostAsJsonAsync("/roster-entries", new CreateRosterEntryRequest(person.Id, shift.Id, date));
 
