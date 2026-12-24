@@ -112,8 +112,15 @@ public sealed class CheckingInAndOutTests(SqliteApiFactory factory) : IClassFixt
     private async Task<Employee> SeedRosteredEmployeeAsync(Guid? shiftId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<Seeder>().SeedAsync();
         var db = scope.ServiceProvider.GetRequiredService<SutoliTeesDbContext>();
+
+        // The demo seed checks in every salesperson it finds, so it runs once, before this test's
+        // own employees exist. A later run would open an attendance record for an employee a test
+        // is about to check in, and the ruled 409 for a second check-in would answer first.
+        if (!await db.Employees.AnyAsync(e => e.Login == Seeder.OwnerEmail))
+        {
+            await scope.ServiceProvider.GetRequiredService<Seeder>().SeedAsync();
+        }
 
         var email = $"{Guid.NewGuid():N}@sutolitees.test";
         var employee = Employee.Create("Karim", Roles.Salesperson, isSenior: true, login: email);
