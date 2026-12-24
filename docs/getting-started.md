@@ -136,6 +136,34 @@ not a container of its own — GR-008 and GR-009 record that this shape is still
 `up -d --wait` treats an **exited** container as a failure, so a suite that ran and finished would break the one
 command §Build item 5 requires. That is why the profiles exist.
 
+### 4.1 Start and stop the stack — one command
+
+`scripts/stack.mjs` is a single entry point for the whole stack. It needs Node and Docker and nothing else, so it
+works on a machine without `make`:
+
+```bash
+node scripts/stack.mjs start      # build anything missing, start api, web and db, wait for the API, print the URLs
+node scripts/stack.mjs stop       # stop the containers, keeping the database volume
+```
+
+| Subcommand | What it runs |
+|---|---|
+| `start` | builds `api` and `web` **only when their image is missing**, then `docker compose up -d --wait`, then prints the three URLs and points at the seeded demo accounts |
+| `stop` | `docker compose down` with the `test` and `sonar` profiles named, so nothing those profiles started is left behind. The database volume is kept |
+| `restart` | `stop`, then `start` |
+| `status` | `docker compose ps`, then a probe of `http://localhost:8080/health` |
+| `logs [service]` | `docker compose logs --follow --tail 100`, for one service or all of them |
+| `reset` | `docker compose down -v` — **deletes the database volume**. Asks for confirmation unless `--yes` is passed |
+| `test` | the `test` profile, exactly as `make test` runs it |
+
+`--profile <name>` is added to every compose call, and `--help` lists every subcommand. The script exits non-zero
+when Docker is not running, when compose fails, or when the health probe does not answer `"status":"ok"` — a failure
+is never swallowed.
+
+Through `make` the same commands are `make stack` (an alias for `stack-start`), `make stack-start`, `make stack-stop`,
+`make stack-restart`, `make stack-status`, `make stack-logs SERVICE=api`, `make stack-reset` (`YES=1` skips the
+question) and `make stack-test`. **`make up`, `make down` and `make reset` are unchanged.**
+
 ---
 
 ## 5. Per part — how to run each one
@@ -384,6 +412,8 @@ node .specsmd/aidlc/scripts/status-integrity.cjs      # add --fix
 | `openapi` | Regenerate the committed OpenAPI document |
 | `hooks` | Point git at `.githooks` (per machine) |
 | `sonar-up` / `sonar` / `sonar-down` | Start, analyse, stop SonarQube |
+| `stack` / `stack-start` / `stack-stop` / `stack-restart` | The one entry point for the whole stack — §4.1 |
+| `stack-status` / `stack-logs` / `stack-reset` / `stack-test` | The rest of `scripts/stack.mjs` |
 | `clean` | Remove build output and containers |
 
 ---

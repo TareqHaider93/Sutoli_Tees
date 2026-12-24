@@ -246,6 +246,11 @@ rules about how a command reaches a container break confusingly if you fight the
 `test` adds `test`, `web-test`, `e2e`; `sonar` adds `sonarqube`. A 2 GB analysis server is not part of
 "one command starts the app".
 
+**One entry point starts and stops the stack.** `node scripts/stack.mjs start` and `node scripts/stack.mjs stop` wrap
+compose, so a machine without `make` runs the same thing; `make stack-start`, `make stack-stop`, `make stack-restart`,
+`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `stack-reset` deletes
+the database volume and asks first. The table is `docs/getting-started.md` §4.1.
+
 **The full per-part getting-started is `docs/getting-started.md`.**
 
 ### 6.5 Git
