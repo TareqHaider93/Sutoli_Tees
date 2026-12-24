@@ -3,7 +3,7 @@
 BMAD agent: PO
 
 **Project:** project-2, Sutoli Tees (HR and CRM module)
-**Document status:** draft for human review. No human decision record exists for this project (`aidlc-docs/a2-answers.md` is absent), so every value the brief and `instructions.md` do not state is left as a named open question and is not filled in here.
+**Document status:** draft for human review. Human rulings were given on 2026-12-22 and 2026-12-23 and are held in `docs/adr/0008` … `docs/adr/0025`; 87 of the 90 rows of `aidlc-docs/gap-register.md` are answered. `aidlc-docs/a2-answers.md` does not exist and is not created here. A `Blocked on` list below names a row that was open when this document was written; check the register before treating it as still blocking.
 **Written from:** `project-2-sutoli-tees.md`, `instructions.md`, `aidlc-docs/brd.md` (BR-1…BR-12, MR-1…MR-7), `aidlc-docs/srs.md` (SRS-001…SRS-109), `aidlc-docs/personas.md`, `aidlc-docs/prd.md` (CAP-1…CAP-19), `docs/adr/0001…0009`, `aidlc-docs/inception/application-design/`.
 
 ---
@@ -228,10 +228,10 @@ Every brief requirement is covered by at least one story. No story exists withou
 
 ## 8. What this document does not decide
 
-- **No status code, no stack, no library, no version, no port, no timezone beyond the two the sources state.** Every value the sources do not supply appears in the "Blocked on" line of its epic and is marked `Blocked: OQ-nn` in the story that needs it.
+- **No status code, no stack, no library, no version, no port, no timezone beyond the two the sources state.** Every value the sources do not supply appears in the "Blocked on" line of its epic and is marked `Blocked: OQ-nn` in the story that needs it. **Written 2026-12-22; the rulings of 2026-12-22 and 2026-12-23 have since answered those rows** — see `aidlc-docs/gap-register.md`. No agent lifts a marker.
 - **No stage beyond the brief's five.** new, contacted, quotation, won, lost.
-- **No OKR band.** Every target band is `[set at the A3 HITL — sponsor owns the band]`; see `aidlc-docs/prd.md` §8.
-- **No decision on the numeric type, the rounding rule or the sign form for money.** The brief's "You decide" item is answered — a human ruled on 2026-12-22 that the target counts **won leads**; `aidlc-docs/srs.md` §11 carries the choice and its reason, closing BRD OQ-36 and GR-072. `SRS OQ-24` and `BRD OQ-38` stay open.
+- **No OKR band.** Every target band is `[set at the A3 HITL — sponsor owns the band]`; see `aidlc-docs/prd.md` §8. Still open — GR-088.
+- **No decision on the numeric type, the rounding rule or the sign form for money.** The brief's "You decide" item is answered — a human ruled on 2026-12-22 that the target counts **won leads**; `aidlc-docs/srs.md` §11 carries the choice and its reason, closing BRD OQ-36 and GR-072. `SRS OQ-24` (GR-057) and `BRD OQ-38` (GR-058) were ruled on 2026-12-23 and are no longer open.
 - **No status field on any story.** Status lives only on the memory-bank story in Act 2.
 
 ## 9. Document conventions
