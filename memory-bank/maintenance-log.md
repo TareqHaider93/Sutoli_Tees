@@ -200,3 +200,80 @@ Recorded because each was found by reading the config, not by running it.
 | memory-bank\intents\001-sutoli-tees-crm-hr\units\002-leads-and-lifecycle\unit-brief.md | stories-defined | in-progress | Unit has 1 bolts (0/1 complete) |
 
 ---
+
+## 2026-12-24T00:00:00Z — The bookkeeping was brought into agreement with the tree
+
+**Triggered by**: a human instruction — *"update ai-dlc state files and bolts checks based on current
+project status"*.
+
+**Nothing was re-decided.** No gap row was opened, closed or reworded. No `Blocked:` marker was
+lifted. No ADR was written, amended or re-dated. No `aidlc-docs/a2-answers.md` was created. **No
+build, test, lint, install, migration, validator or commit was run.** Every change below transcribes
+something already on disk or in git.
+
+### Bolt stage checkboxes
+
+| Bolt | Was | Now |
+|---|---|---|
+| `002-leads-and-lifecycle/bolt.md` | all five `## Stages` lines read `[ ] Not started` while the frontmatter held 25 `stages_completed` entries | `[x]` lines naming passes 1–5 and their timestamps |
+| `001`, `003`, `004`, `005` | stage 5 read as if a pass were outstanding | stage 5 annotated **tests written, not run by the agent**, with the criteria-with-a-test count for 004 (42 of 48) and 005 (16 of 17) |
+| `006-web-and-e2e/bolt.md` | `current_stage: implement`; no `stages_completed` entry for implement | `current_stage: test`, and an implement entry dated `2026-12-24T04:16:03Z`, transcribed from commit `f0733df` because that commit touched zero `memory-bank/` files |
+
+**Status was not advanced past `in-progress` for any bolt, and no story's status or `implemented` was
+touched.** The reason is the framework's own script: `bolt-complete.cjs:346,356` sets `complete` and
+`implemented: true` on every story a bolt lists, and it is the last stage of a bolt. It was not run,
+because no bolt's suite has been run to a pass.
+
+### Stale notes corrected — each named a ruling that already existed
+
+| Artifact | Was | Now |
+|---|---|---|
+| Unit 001 `construction-log.md` | "Criteria still blocked" | SRS OQ-30 and BRD OQ-37 are answered; the markers stay; `customer_notes` is ruled and not built |
+| Unit 002 `construction-log.md` | five `Blocked:` questions open | answered by ADR 0013, 0015, 0020, 0021, 0025 |
+| Unit 003 `construction-log.md` | six BRD/SRS questions open | answered by ADR 0013, 0016, 0017, 0018 |
+| Unit 004 `construction-log.md` | GR-027, GR-036, GR-037, GR-038, GR-049, GR-053 open | answered by ADR 0016, 0017, 0020; GR-009 and GR-008 by ADR 0022 |
+| Unit 005 `construction-log.md` | GR-029, GR-030, GR-071, GR-056, GR-035, GR-014, GR-060 open | answered by ADR 0019, 0016, 0017, 0012 |
+| Bolts `001`, `003`, `004`, `005` `bolt.md` Notes | rows described as open | each cites the ADR that answered it |
+| `inception-log.md` | `status: in-progress`, which is not in the intent vocabulary | `construction`, matching `requirements.md` |
+| `inception-log.md` | `\| Bolts \| planned \|` | `in-progress` — all six |
+| `inception-log.md` | "seven of the 88 gap-register rows" | 90 rows; 7 closed on 2026-12-22, 80 more in full and 1 in part on 2026-12-23, 2 open |
+| `inception-log.md` | "85 answered … 3 in part"; "GR-010, GR-054 and GR-079 are answered in part" | 87 in full, 1 in part (GR-010), 2 open; GR-054 and GR-079 are answered in full |
+| `inception-log.md` | decision 3 "set up, not connected" | connected — ADR 0011 superseded by ADR 0014 |
+| `inception-log.md` | `make openapi` "which does not exist yet" | the file is tracked; 798 lines and 12 paths staged, 770 and 10 at `HEAD` |
+| `inception-log.md` | "Unit 004 … is blocked on six human rulings" | answered; a per-unit table of where each bolt stands |
+| `story-index.md` | "the API has no business code" | all 24 stay `draft` because **no bolt is `complete`**, and only `bolt-complete.cjs` may move a story |
+| `story-index.md` | "Unit 004 is also blocked on six human rulings" | answered, with the ADR for each row |
+| `units.md` | `status: construction` with `updated: 2026-12-22` | `updated: 2026-12-24` |
+
+### Bolt 006's documents described a tree that no longer exists
+
+Commit `f0733df` restructured the web app on the live API and replaced the browser specs, and it
+changed **zero** files under `memory-bank/`. Four documents still described the pre-implement tree.
+
+- `ddd-03-test-report.md` — rewritten. The old report claimed the bolt was `planned`, that no stage had
+  started, and that `crm.spec.ts` and `hr.spec.ts` stubbed the API through `e2e/tests/answer.ts`.
+  `f0733df` deleted all three files; no `page.route` remains in `e2e/` or `src/web`. The new report
+  states what is on disk and says **written, never run** throughout.
+- `ddd-02-technical-design.md` — the `page.route` paragraph corrected, and the spec table marked as
+  the design's proposal rather than the tree.
+- `bolt.md` and the unit's `construction-log.md` — the implement stage recorded from the commit.
+
+### One defect found while correcting
+
+**The whole `target` surface is untracked.** `.gitignore:48` ignores any directory named `target/`, a
+build-output rule that also matches `src/web/src/app/features/target/`. All five files in it are
+ignored — the component, its template, its stylesheet, its spec and `target-contracts.ts` — while
+`src/web/src/app/app.routes.ts:80` lazy-loads `./features/target/target.component`. **A clean checkout
+cannot build the front end, and bolt 006's four target-view Karma tests are in no commit.** It is
+recorded in `aidlc-docs/aidlc-state.md` §Drift, in `ddd-02` and in `ddd-03`. Fixing it means changing
+`.gitignore`, which is a human call and was not made here.
+
+### What this pass did not do
+
+- No gap row was opened, closed or reworded; GR-080 and GR-088 stay open and GR-010 stays in part.
+- No `Blocked:` marker was lifted.
+- No ADR was written, amended or re-dated.
+- No code was written. No command in the "needs authorisation" table was run.
+- Nothing was committed.
+
+---

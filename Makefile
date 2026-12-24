@@ -29,7 +29,7 @@ TEST := $(COMPOSE) --profile test
 DOTNET := $(TEST) run --rm --entrypoint dotnet test
 SONAR_SCANNER := sonarsource/sonar-scanner-cli
 
-.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web guard openapi hooks sonar sonar-up sonar-down clean stack stack-start stack-stop stack-restart stack-status stack-logs stack-reset stack-test
+.PHONY: help install build up down reset migrate seed test test-unit test-api test-web test-e2e coverage lint lint-api lint-web guard openapi hooks sonar sonar-up sonar-down clean stack stack-start stack-stop stack-restart stack-status stack-logs stack-reset stack-test stack-demo
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -81,6 +81,9 @@ stack-reset: ## Stop and DELETE the database volume (asks first; `YES=1` skips t
 
 stack-test: ## Run every suite through the `test` profile
 	node scripts/stack.mjs test
+
+stack-demo: ## Delete the volume, start the stack and record the walkthrough (asks first; `YES=1` skips the question)
+	node scripts/stack.mjs demo $(if $(YES),--yes,)
 
 migrate: ## Apply database migrations by hand (the app also applies them at start)
 	$(DOTNET) ef database update --project src/api/SutoliTees

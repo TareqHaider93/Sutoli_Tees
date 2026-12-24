@@ -468,6 +468,12 @@ visibility matrix and the guard, and each surface's four-state rendering. No web
 rule from units 001–005 — a test that would pass with the business rule deleted is deleted
 (`AGENTS.md` §Policy).
 
+**The target surface's spec is not in git.** `.gitignore:48` ignores any directory named `target/`,
+which matches `src/web/src/app/features/target/` — the surface itself and its spec, five files in
+all. `src/web/src/app/app.routes.ts:80` lazy-loads `./features/target/target.component`, so a clean
+checkout cannot build the front end. Recorded here on 2026-12-24; fixing it is a `.gitignore` change
+and that is a human call.
+
 ## Implementation Order (per the unit brief's Notes)
 
 The unit does not wait for all five bolts: the **roster view** (surface 4) needs only bolt 003's

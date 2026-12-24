@@ -146,10 +146,10 @@ The two API fixtures are `SqliteApiFactory` (the fast majority: CRUD, validation
 | QA-117 — the job runs every minute | The period is observed over time on a running stack |
 | QA-122 — the job takes the assignment lock | The same examination as QA-105, on the job's path |
 | QA-124 — the scheduling mechanism is the one the team chose | ADR 0022 GR-009 rules a `PeriodicTimer` with a one-minute period; a person confirms the mechanism |
-| The roster flow | No browser spec exists for it |
-| The check-in and check-out flow | No browser spec exists for it |
-| The monthly target flow | No browser spec exists for it |
-| The Bangla flow end to end | No browser spec exists for it |
+| The roster flow | Walked by `e2e/demo/walkthrough.spec.ts` under `E2E_DEMO=1`; no spec in `e2e/tests/` asserts it on its own |
+| The check-in and check-out flow | The same walkthrough covers the check-in, the check-out and the 422 for a person on the other shift; no spec in `e2e/tests/` |
+| The monthly target flow | The same walkthrough reads a salesperson's own target and won revenue; no spec in `e2e/tests/` |
+| The Bangla flow end to end | The same walkthrough creates a Bangla-named lead, moves it to won and finds it by part of its name; no spec in `e2e/tests/` |
 | The role-based access walk | Every cell of ADR 0013's matrix against every route, recorded by hand in `exploratory-and-role-based-access.md` |
 | The owner's acceptance scenarios | `instructions.md` §Test item 10; recorded in `uat.md` |
 

@@ -176,9 +176,8 @@ Each step states what the server should answer. A refusal is an error, not a war
 
 ### E. Roster (`/app/roster`)
 1. The Monday–Sunday week with both shifts as columns; **Previous week** / **Next week** move it.
-2. **Known defect:** typing a date into **Week containing** sends that exact date, and the server
-   requires a Monday → 422 `The week must name the Monday of the week.` Use the two buttons, or
-   type a Monday, until it is fixed.
+2. Typing any date into **Week containing** opens the Monday of that date's week:
+   `roster.component.ts:52-55` sends `mondayOf(picked)`, never the raw value.
 3. As owner or manager: **Add to the roster** (employee id, day, shift). Three refusals, each an
    error: a person on approved leave that day → 422 `on_approved_leave`; an identical entry
    already stored → 409 `conflict`; a second shift the same day → 422 `already_rostered_that_day`.
@@ -243,8 +242,34 @@ unless `E2E_SKIP_WEBSERVER=1`; inside the container it reaches `http://web` over
 network. Two projects run every spec: `chromium` and `phone`. Retries are 0 locally, 1 on CI.
 
 Specs that exist: `smoke`, `sign-in`, `lead-list`, `lead-detail`, `lead-editor`.
-Specs the design names and the tree does not have: **`roster`, `attendance`, `target`, `bangla`** —
-those four flows are manual until they are written.
+Those five check one rule at a time; none of them walks the roster, the check-in, the target or a
+Bangla name. Those four flows are walked by the demo below and are still manual as suites of
+their own.
+
+### The recorded walkthrough
+
+```bash
+node scripts/stack.mjs demo                       # or: make stack-demo   (YES=1 skips the question)
+```
+
+It deletes the database volume (it asks first), rebuilds `api`, `web` and `e2e`, starts the stack
+and runs `docker compose --profile test run --rm -e E2E_DEMO=1 e2e`. Under `E2E_DEMO=1` the
+config reads `./demo` instead of `./tests`, runs one worker so the steps follow one another, and
+records a video and a screenshot of every step at desktop size only — no phone project. The files
+land in `e2e/test-results` and `e2e/playwright-report`, which compose mounts back onto the host.
+The assertions are the suites' own, so a step that fails fails the command.
+
+`e2e/demo/walkthrough.spec.ts` walks, in order: the owner signing in and the shell naming them;
+the seeded roster week, an empty week and one added entry, with the approved-leave refusal; the
+lead list with the report of the month, then one open lead and one lost lead in full; a lead named
+in Bangla, created, moved forward to won and found again by part of its name; a salesperson's own
+target and won revenue; leave asked for and approved with no lead moved; an operator checking in
+and out on the running shift; the operator on the other shift refused a check-in and refused the
+lead list; and signing out, after which the next call answers 401.
+
+Two use cases have no surface to walk: editing an existing lead's details has no route, and the
+in-app notices have no screen. The check-in step skips itself when no shift is running, because
+the server refuses every check-in outside working time (§7).
 
 ---
 
@@ -258,8 +283,9 @@ those four flows are manual until they are written.
      run --project src/api/SutoliTees -- openapi
    ```
    (or `make openapi`.)
-2. **Roster week picker sends a non-Monday** → 422 (§6-E-2). `roster.component.ts:52` sends the
-   raw input value; `RosterWeek.ParseMonday` refuses anything but a Monday.
+2. **Roster week picker** — the screen normalises the picked date to its Monday
+   (`roster.component.ts:52-55`), so `week=` never carries a non-Monday. The 422
+   `The week must name the Monday of the week.` is reachable only by calling `GET /roster` directly.
 3. **Sign-out does not revoke the token** — `POST /auth/logout` clears the cookie (ADR 0026), and
    the stateless JWT itself stays valid until its 60 minutes run out.
 4. **No attendance read endpoint** — the screen cannot show the current state after a reload.

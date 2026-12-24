@@ -30,8 +30,8 @@ Read from the tree on 2026-12-24. Nothing below was executed.
 | Playwright spec files | 5 | `e2e/tests/` — `sign-in`, `lead-list`, `lead-editor`, `lead-detail`, `smoke` |
 | Playwright tests | 44 | 19 editor, 9 sign-in, 7 list, 6 detail, 3 smoke |
 | Playwright support files | 2 | `e2e/support/screen.ts`, `e2e/support/sign-in.ts` |
-| Karma spec files | 14 | `src/web/src/app/**/*.spec.ts` |
-| Karma tests | 65 `it()` blocks, 66 cases | the roster refusal block is generated over two statuses |
+| Karma spec files | 14 on disk, **13 tracked** | `src/web/src/app/**/*.spec.ts` — `features/target/target.component.spec.ts` is ignored by `.gitignore:48` and is in no commit |
+| Karma tests | 65 `it()` blocks, 66 cases — **61 blocks in git** | the roster refusal block is generated over two statuses; the four target-view tests are the untracked ones |
 | API stubs in the browser tests | 0 | sign-in is driven through a real `POST /auth/login` |
 | Browser specs for roster, attendance, target and Bangla | **0** | the design's `roster.spec.ts`, `attendance.spec.ts`, `target.spec.ts` and `bangla.spec.ts` were never written |
 
@@ -39,13 +39,13 @@ Read from the tree on 2026-12-24. Nothing below was executed.
 
 | Measure | Value |
 |---|---|
-| Surfaces implemented | 6 of 6 |
+| Surfaces implemented | 6 of 6 — but the target surface is ignored by `.gitignore:48` and is in no commit |
 | Surfaces stating all four states | 4 of 6 — see the table below |
 | Acceptance criteria met | — not measured |
 | Browser tests written | 44, in 5 spec files |
 | Browser tests passing | — not run |
 | Browser tests failing | — not run |
-| Karma tests written | 66 cases, in 14 spec files |
+| Karma tests written | 66 cases in 14 spec files on disk; **61 cases in 13 files in git** |
 | Karma tests passing | — not run |
 | `chromium` project run | — not run |
 | `phone` project run | — not run |
@@ -150,6 +150,12 @@ has been run.**
 - **The permission-denied rows are the ones worth the most.** A screen that renders a 404 as
   "you may not see this" has leaked the record, and a test that only checks the status code would
   still pass with that message on screen.
+- **The target surface and its spec are not in git.** `.gitignore:48` ignores any directory named
+  `target/` — a build-output rule that also matches `src/web/src/app/features/target/`. All five files
+  in it are ignored: `target.component.ts`, `.html`, `.css`, `.spec.ts` and `target-contracts.ts`.
+  `src/web/src/app/app.routes.ts:80` lazy-loads `./features/target/target.component`, so a clean
+  checkout cannot build the front end, and the four target-view Karma tests named in the table above
+  are in no commit. Correcting it is a `.gitignore` change, which is a human call.
 - **Some source comments still call answered rows open.** `shared/submission.ts` says "GR-052 leaves
   duplicates undecided", `shared/pipes/taka.pipe.ts` says "GR-058 leaves the sign form open", and
   `shared/state/state-error.component.ts`, `state-not-found.component.ts` and `shared/labels.ts`

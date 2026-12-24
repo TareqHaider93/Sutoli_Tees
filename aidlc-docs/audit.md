@@ -525,3 +525,47 @@ Each condition was verified by reading the files, not asserted.
 - **It does not approve the code as correct.** No build, test, lint or coverage run was made for this entry. Bolts 003 … 006 report tests written and not run.
 - **It does not close the QA deliverables.** `bugs.md`, `qa-signoff.md` and `uat.md` are still absent.
 - **It does not change any earlier entry of this log.** Construction began before this approval, under the user's authorisation of 2026-12-23 recorded in `docs/adr/0025`. That is stated where it happened and is not rewritten here.
+
+---
+
+## 2026-12-24 — The state files and the bolt checks were brought up to the tree
+
+**A bookkeeping pass on the human's instruction — *"update ai-dlc state files and bolts checks based on current project status"*. Nothing was decided. No gap row moved. No `Blocked:` marker was lifted. No ADR was written, amended or re-dated. `aidlc-docs/a2-answers.md` was not created. No build, test, lint, install, migration, validator or commit was run.**
+
+### The question asked mid-pass, and its answer
+
+The human asked whether, because the feature is developed, the construction logs should read finished. **No, and they do not.** Three reasons, each from the framework's own scripts:
+
+- **Nothing has been run.** Bolts 003, 004, 005 and 006 report tests written and never executed. Bolts 001 and 002 report runs with failures in them.
+- **A bolt's terminal status is set by `bolt-complete.cjs`, not by hand.** It is the last stage of a bolt, and `bolt-complete.cjs:346,356` writes `status: complete` and `implemented: true` on every story the bolt lists. Running it with no passing suite behind it would mark stories complete on no evidence.
+- **The cascade depends on it.** `status-integrity.cjs:228-253` expects a unit to be `complete` only when all its bolts are, and `:305-316` expects the intent to be `construction` while any unit is `in-progress`.
+
+So every bolt stays `in-progress`, every unit stays `in-progress`, all 24 stories stay `draft`, and the intent stays `construction`. **What the logs now record is that the implement stage landed** — with the commit, the file counts and the timestamp — and that the tests are written and not run.
+
+### What was corrected
+
+| Artifact | The stale claim | What the tree says |
+|---|---|---|
+| `002-leads-and-lifecycle/bolt.md` | all five `## Stages` lines read `[ ] Not started` | the frontmatter already held 25 `stages_completed` entries; the body now names passes 1–5 with timestamps |
+| `006-web-and-e2e/bolt.md` | `current_stage: implement`, no implement entry | `current_stage: test`; the implement entry is transcribed from commit `f0733df`, which touched zero `memory-bank/` files |
+| `006-web-and-e2e/ddd-03-test-report.md` | the bolt was `planned`, no stage had started, `crm.spec.ts` and `hr.spec.ts` stubbed the API through `e2e/tests/answer.ts` | `f0733df` deleted all three files; the report is rewritten from the tree and says **written, never run** |
+| `006-web-and-e2e/ddd-02-technical-design.md` | the same `page.route` paragraph; a spec table read as the tree | corrected, and the table marked as the design's proposal — four of its specs were never written |
+| Six `construction-log.md` and five `bolt.md` | Notes naming gap rows as open | each cites the ADR that answered the row; **no marker was lifted** |
+| `inception-log.md` | `status: in-progress`, outside the intent vocabulary; `\| Bolts \| planned \|`; "seven of the 88 gap-register rows"; "85 answered … 3 in part"; "GR-010, GR-054 and GR-079 are answered in part"; `make openapi` "does not exist yet"; "Unit 004 … blocked on six human rulings" | `construction`; `in-progress`; 90 rows with 87 answered in full, 1 in part and 2 open; GR-054 and GR-079 answered in full; the file is tracked; unit 004's six rulings are answered |
+| `story-index.md` | "the API has no business code" | all 24 stay `draft` because no bolt is `complete`; the six rulings are answered |
+| `aidlc-docs/aidlc-state.md` | written against an earlier tree | recounts added, the uncommitted set rewritten, and the staging drift below recorded |
+
+### The drift this pass found
+
+- **The whole `target` surface is untracked.** `.gitignore:48` ignores any directory named `target/`, a build-output rule that also matches `src/web/src/app/features/target/`. All five files in it are ignored — the component, template, stylesheet, spec and `target-contracts.ts` — while `src/web/src/app/app.routes.ts:80` lazy-loads `./features/target/target.component`. **A clean checkout of this repository cannot build the front end, and bolt 006's four target-view Karma tests are in no commit.** Correcting it is a `.gitignore` change, which is a human call and was not made here.
+- **The OpenAPI document and the Bruno collection moved while this pass ran.** `docs/api/openapi.yaml` reads 798 lines and 12 paths in the working tree and in the index, carrying both ADR 0026 routes; the committed version at `HEAD` is 770 lines and 10 paths and carries neither. The Bruno collection is 41 files with 31 requests, not 39 with 29. Five files that were untracked when this pass began — `README.md`, `docs/adr/0026`, `Auth/sign-out.bru`, `Auth/who-am-i.bru` and `SigningOutAndReadingTheCallerTests.cs` — are now staged, and 54 entries are staged with none unstaged.
+- **Guard rule 10 does not compare paths.** `scripts/guard-scope.mjs:444-454` prints a note reminding that the document should be regenerated; it does not diff the committed paths against the routes, so the drift above is not machine-caught.
+
+### What this pass did not do
+
+- No gap row was opened, closed or reworded. GR-080 and GR-088 stay open; GR-010 stays answered in part.
+- No `Blocked:` marker was lifted. 203 remain across the PRD, the epics, the stories and the checkpoints.
+- No status was advanced on any bolt, unit, story or the intent.
+- No code was written and no file outside `aidlc-docs/` and `memory-bank/` was touched.
+- **No command was run** — no build, test, lint, typecheck, install, migration, validator, `bolt-complete.cjs`, `status-integrity.cjs` or commit. The figures quoted are read from the files and from `git`, not from a run.
+- Nothing was committed.
