@@ -497,3 +497,31 @@ handoff gate was unchecked, and that a long list of artifacts was missing. Every
 - No code, no test and no build was run. The bolt test-report figures are quoted, not verified.
 - `aidlc-docs/construction/qa/bugs.md`, `qa-signoff.md` and `uat.md` remain absent; `test-plan.md` and `test-cases.md`
   both name `bugs.md`.
+
+---
+
+## 2026-12-24 — The human approves the plan and design
+
+**Recorded by the agent on the human's instruction. The decision is the human's; this entry is its record.**
+
+The human approved the plan and design on 2026-12-24. This closes the handoff gate: item 4 of the checklist at
+`docs/developer-guide.md` §6.3 and row 0.9 of `docs/work-distribution.md` §3, the last of the four conditions.
+
+### What was checked before it was recorded
+
+Each condition was verified by reading the files, not asserted.
+
+| Condition | Evidence |
+|---|---|
+| The story files and the QA checkpoints exist | `aidlc-docs/stories/001` … `024` — 24 files, each with acceptance criteria; `aidlc-docs/qa-checkpoints.md` carries QA-01 … QA-141 |
+| Every business document names its BMad agent | 6 of 6 documents, 24 of 24 stories, 5 of 5 design diagrams |
+| No `<...>` template line survives | none in `aidlc-docs/` or `README.md`. The three matches in this file are literals inside prose — a compose `<service>` and `<args>` at `audit.md:225`, and a date format at `audit.md:457` — not unfilled placeholders |
+| The blocking questions have a human answer | 87 of 90 register rows answered; GR-080 and GR-088 are open and block no code; GR-010 is answered in part |
+
+### What this approval does not do
+
+- **It does not close GR-080 or GR-088**, and does not close the remainder of GR-010.
+- **It lifts no `Blocked:` marker.** 203 remain across the PRD, the epics, the stories and the checkpoints; lifting one is a separate human act.
+- **It does not approve the code as correct.** No build, test, lint or coverage run was made for this entry. Bolts 003 … 006 report tests written and not run.
+- **It does not close the QA deliverables.** `bugs.md`, `qa-signoff.md` and `uat.md` are still absent.
+- **It does not change any earlier entry of this log.** Construction began before this approval, under the user's authorisation of 2026-12-23 recorded in `docs/adr/0025`. That is stated where it happened and is not rewritten here.

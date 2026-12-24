@@ -208,7 +208,7 @@ None of this is optional, and none of it is a developer's call.
 | 0.6 | Add `.gitattributes` with `*.md text eol=lf` | anyone | Four Mermaid documents exist and there is no line-ending rule. CRLF breaks Mermaid silently. |
 | 0.7 | Draw the missing **request-flow `sequenceDiagram`** for the key rule | Tareq | §Plan before code item 5 requires it: browser → API → service → database → notification. `uml.md` has four state diagrams and one `flowchart TD`; **no sequence diagram exists anywhere.** |
 | 0.8 | Write the `.xlsx` twins | whoever wrote each `.md` | §Plan before code item 2 requires both `.md` and Excel. |
-| 0.9 | **Human approves the plan and design** | Human | "Code starts after the plan and design are approved." |
+| 0.9 | **Human approves the plan and design** — ✅ approved 2026-12-24, recorded in `aidlc-docs/audit.md` | Human | "Code starts after the plan and design are approved." |
 
 ### Done — 2026-12-22
 
@@ -223,12 +223,19 @@ None of this is optional, and none of it is a developer's call.
 | — | The specsmd memory bank, derived from `aidlc-docs/` — 6 units, 24 stories, 6 bolts, the story index with an `Owner` column | `memory-bank/` |
 | 0.10 | **Both lock files exist and are committed** — `src/web/package-lock.json` and `e2e/package-lock.json` | `src/web/`, `e2e/` |
 
-### Still open — 0.3, 0.4 (the rest), 0.8, 0.9
+### Still open — none of this list
 
-**GR-049, GR-037, GR-036 and GR-053 still block E04**, and GR-027 blocks every timestamp. **The
-plan and design still need the human's approval** — "Code starts after the plan and design are
-approved." The front end and its browser tests are committed; the API has no business code, and no
-build, test suite, lint or coverage run has been performed.
+**Written 2026-12-22, when 0.3, 0.4 (the rest), 0.8 and 0.9 were open. All four have since closed:**
+
+| Task | Closed by |
+|---|---|
+| 0.3 — GR-027, storage and display zones | ADR 0016, 2026-12-23 |
+| 0.4 (the rest) — GR-049, GR-037, GR-036, GR-053 | ADR 0017, ADR 0020, 2026-12-23 |
+| 0.8 — the `.xlsx` twins | GR-084 ruled them not required, ADR 0024, 2026-12-23 |
+| 0.9 — **human approves the plan and design** | **approved 2026-12-24**; recorded in `aidlc-docs/audit.md` |
+
+The paragraph this section replaced — "the API has no business code, and no build, test suite, lint or coverage run has
+been performed" — was true on 2026-12-22 and is not true now. See `aidlc-docs/aidlc-state.md` for the current state.
 
 ### One thing blocks `make test` before any business rule does
 

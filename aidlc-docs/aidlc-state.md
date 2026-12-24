@@ -3,7 +3,7 @@
 Last updated: 2026-12-24
 
 **Human rulings were given on 2026-12-22 and 2026-12-23** and are recorded in the documents that own them:
-`docs/adr/0008` … `docs/adr/0025`, `aidlc-docs/srs.md` §11 and §12, `aidlc-docs/brd.md` §6 and §7,
+`docs/adr/0008` … `docs/adr/0026`, `aidlc-docs/srs.md` §11 and §12, `aidlc-docs/brd.md` §6 and §7,
 `aidlc-docs/personas.md` §9 and `aidlc-docs/gap-register.md`. **87 of the 90 rows of the gap register are answered,
 1 is answered in part (GR-010) and 2 are open (GR-080, GR-088).**
 `aidlc-docs/a2-answers.md` is still absent and no agent may create it.
@@ -16,9 +16,9 @@ Last updated: 2026-12-24
 |---|---|---|
 | 1 — BMad | A1 Bootstrap | ✅ done — `_bmad/` installed, `AGENTS.md` written, `core.output_folder` points at `aidlc-docs/` |
 | 1 — BMad | A2 Analysis | ✅ done — the brief and `instructions.md` ingested into `aidlc-docs/notes/` |
-| 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 25 ADRs and 5 design diagrams. No `.xlsx` twins: GR-084 ruled them not required. |
+| 1 — BMad | A3 Business documents | ✅ written — BRD, personas, SRS, PRD, epics, 24 stories, QA-01 … QA-141, 26 ADRs and 5 design diagrams. No `.xlsx` twins: GR-084 ruled them not required. |
 | 1 — BMad | A4 Gap consolidation | ✅ done — `aidlc-docs/gap-register.md`, 90 questions, 87 answered, 1 in part, 2 open |
-| — | Handoff gate | ⬜ **no record of a human approval exists.** `aidlc-docs/audit.md` still lists "Check the handoff gate" as an open human action, and `docs/work-distribution.md` row 0.9 is not marked done. Construction nevertheless proceeded — see "The gate and the code" below. |
+| — | Handoff gate | ✅ **approved by a human on 2026-12-24** — the last of the four conditions. Recorded in `aidlc-docs/audit.md`; row 0.9 of `docs/work-distribution.md` is closed. Construction had already begun under the 2026-12-23 authorisation — see "The gate and the code" below. |
 | 2 — Construction | B1 Inception | ✅ scaffold written 2026-12-22; design documents written since |
 | 2 — Construction | B2 Construction | 🔶 in progress — all six bolts are `status: in-progress`; code exists in `src/api`, `src/web`, `src/tests` and `e2e`. No bolt is `completed`. |
 | 2 — Construction | B3 Operations | 🔶 started — `aidlc-docs/operations/deployment-plan.md` exists; nothing else |
@@ -27,17 +27,22 @@ Last updated: 2026-12-24
 
 ### The gate and the code
 
-**The handoff gate has no recorded human approval, and business code exists.** This document does not resolve that; it
-records it. What is on record:
+**The human approved the plan and design on 2026-12-24.** The gate is closed; the record is the 2026-12-24 entry in
+`aidlc-docs/audit.md`, which lists the evidence checked and what the approval does not cover.
+
+**The order of events is not rewritten.** Construction began before that approval, and the log says so where it
+happened:
 
 - `aidlc-docs/audit.md:371` — "Check the handoff gate. Act 2 may not start until the plan and design are approved",
   followed by "Until step 4 passes, no code may be written."
 - `aidlc-docs/audit.md:436` — "Construction may start; the sign-in connecting commit is unblocked", written after the
   2026-12-23 rulings closed the rows that blocked it.
 - `docs/adr/0025-demo-happy-path-and-web-aligned-shapes.md` — decided **by the agent under the user's authorisation of
-  2026-12-23** (urgent demo), which is the only authorisation on record for writing code past the gate.
+  2026-12-23** (urgent demo), which was the only authorisation on record for writing code past the gate until the
+  approval of 2026-12-24.
 
-A human should read those three lines and either record the approval or record the exception. No agent may do either.
+The approval covers the plan and the design. It does not close GR-080 or GR-088, lifts no `Blocked:` marker, and does
+not certify the code — no build, test or lint run was made for it.
 
 ---
 
@@ -81,12 +86,13 @@ story.
 
 ### Decision records
 
-`docs/adr/0001` … `docs/adr/0025`, plus `docs/adr/README.md`.
+`docs/adr/0001` … `docs/adr/0026`, plus `docs/adr/README.md`.
 
 - ADR-0001 … 0007 transcribe rules the brief and `instructions.md` already state; each closes with a "Left open" section.
 - ADR-0008 … 0011 record human rulings of 2026-12-22: the stack and database, the repo layout, the `SERIALIZABLE` assignment lock, sign-in deferred.
 - ADR-0012 … 0024 record human rulings of 2026-12-23: identity and scope, the role-to-action matrix, sign-in connected, keys and `customer_notes`, the calendar, the assignment engine, status codes, money and reports, notices and history, the API surface and stage transitions, the seed and deployment and test tooling, the sign-in route and cookie, deliverable paths.
 - ADR-0025 records decisions **made by the agent under the user's authorisation of 2026-12-23**: the lead's two moment columns, the web-aligned response shapes, the `notifications` and `targets` column design, and the seed's values.
+- ADR-0026 records a decision **made by the agent under the same authorisation, on 2026-12-24**, at the user's request for a sign-out control and a signed-in identity: `POST /auth/logout` clears the cookie and `GET /auth/me` answers who it names. It amends ADR-0023's note that sign-out was not added.
 
 ### Design diagrams
 
@@ -98,11 +104,11 @@ story.
 - `memory-bank/story-index.md` — all 24 stories are `draft`; none is `complete`.
 - `src/api/SutoliTees/` — 117 tracked files. `Program.cs`, `Common/`, `Contracts/`, `Data/` (13 migrations and the model snapshot), `Domain/`, `Endpoints/`, `Jobs/`, `Auth/`, `OpenApiWriter.cs`.
 - `src/web/` — 76 tracked files. The Angular app: sign-in, lead list, lead editor, lead detail, roster, attendance and target surfaces, and `core/api/api-client.service.ts`, which calls the live API with `withCredentials`.
-- `src/tests/` — 51 tracked files: `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (32 `.cs`).
+- `src/tests/` — `SutoliTees.Tests` (17 `.cs`) and `SutoliTees.Api.Tests` (33 `.cs`).
 - `e2e/` — 11 tracked files; five specs: `sign-in`, `lead-list`, `lead-editor`, `lead-detail`, `smoke`.
 - `docs/api/openapi.yaml` — 770 lines, tracked.
-- `docs/api/bruno/` — a Bruno collection, 38 `.bru` requests, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`).
-- `aidlc-docs/construction/qa/test-plan.md` and `test-cases.md`.
+- `docs/api/bruno/` — a Bruno collection: 28 requests across eight folders, `bruno.json`, `collection.bru` and three environments (`local`, `staging`, `production`).
+- `aidlc-docs/construction/qa/test-plan.md` and `test-cases.md` — the other four QA documents named by the plan are absent.
 - `aidlc-docs/operations/deployment-plan.md`.
 - Root tooling — `Makefile`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.gitattributes`, `.githooks/pre-commit`, `.github/workflows/ci.yml`, `sonar-project.properties`, `coverlet.runsettings`, `SutoliTees.slnx`, `.config/dotnet-tools.json`, `package-lock.json`.
 - `SUBMISSION.md` — tracked, filled from GR-081's values.
@@ -124,8 +130,8 @@ Read from the source, 2026-12-24. This section states what exists; it does not j
 
 - **Tables.** `SutoliTeesDbContext.cs:45-61` declares nine `DbSet`s — `Customers`, `Employees`, `Leads`, `Shifts`, `RosterEntries`, `LeaveRequests`, `Attendance`, `Notifications`, `Targets`. `Data/Configurations/` maps ten tables: `attendance`, `customers`, `employees`, `leads`, `leave_requests`, `notifications`, `lead_owner_history`, `roster_entries`, `shifts`, `targets`. ASP.NET Identity's own tables come from the framework.
 - **`customer_notes` is not in the schema.** ADR 0015 ruled it an eleventh table and named its columns; `scripts/guard-scope.mjs` admits it at its source. No entity, no configuration and no migration exists for it. The ruling is recorded; the table is not built.
-- **Routes.** `GET /health`; `POST /auth/login` (anonymous); `POST /leads`, `GET /leads`, `PATCH /leads/{id:guid}/stage`; `POST /attendance/check-in`, `POST /attendance/check-out`; `POST /leave-requests`, `POST /leave-requests/{id:guid}/approve`; `GET /reports/leads`; `GET /roster`, `POST /roster-entries`; `GET /targets/me`. Every business route carries `.RequireAuthorization(...)`.
-- **Sign-in is connected.** `Program.cs:74` `AddIdentity`, `:103` `AddJwtBearer`, `:221-222` `UseAuthentication` / `UseAuthorization`. ADR 0011's deferral is ended by ADR 0014.
+- **Routes.** `GET /health`; `POST /auth/login` and `POST /auth/logout` (anonymous, ADR 0026); `GET /auth/me` (ADR 0026); `POST /leads`, `GET /leads`, `PATCH /leads/{id:guid}/stage`; `POST /attendance/check-in`, `POST /attendance/check-out`; `POST /leave-requests`, `POST /leave-requests/{id:guid}/approve`; `GET /reports/leads`; `GET /roster`, `POST /roster-entries`; `GET /targets/me`. Every business route carries `.RequireAuthorization(...)`.
+- **Sign-in is connected.** `Program.cs:74` `AddIdentity`, `:103` `AddJwtBearer`, `:221-222` `UseAuthentication` / `UseAuthorization`. ADR 0011's deferral is ended by ADR 0014. ADR 0026 adds the sign-out route that clears the cookie and the identity route the shell reads after a reload.
 - **The per-minute job exists.** `Jobs/LeadDeadlineJob.cs:21` — `PeriodicTimer(TimeSpan.FromMinutes(1))`, registered at `Program.cs:194`.
 - **The notification read path has no route.** GR-066 closed the route list at the brief's ten endpoints plus `/health`, so the `notifications` table is written and no endpoint reads it. ADR 0025 records this as a waiting item.
 
@@ -228,7 +234,7 @@ Transcribed from `instructions.md` and `AGENTS.md`. Not negotiable by any agent.
 
 ### Code
 
-- **No code before the plan and design are approved.** The order is requirements → BRD → PRD → SRS → personas → epics → user stories with acceptance criteria → QA checkpoints. **See "The gate and the code" above: no approval is on record.**
+- **No code before the plan and design are approved.** The order is requirements → BRD → PRD → SRS → personas → epics → user stories with acceptance criteria → QA checkpoints. **The human approved the plan and design on 2026-12-24** — see "The gate and the code" above.
 - **Keep the code plain**: short functions, one shared piece instead of copies, no dead code or debug lines, comments only for why.
 - **Store times in UTC, show them in the company's time zone**, and judge dates and deadlines in Dhaka time (UTC+6).
 - **Never a crash or a stack trace** — answer 422 naming the bad fields, or 401, 403, 404 or 409.
