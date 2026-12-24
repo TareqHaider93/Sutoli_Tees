@@ -1,0 +1,771 @@
+# The committed OpenAPI document.
+#
+# It is generated from the running application by
+#   dotnet run --project src/api/SutoliTees -- openapi
+# Do not edit it by hand: a contract test fails the build when the generated document
+# and this file differ.
+#
+openapi: 3.0.1
+info:
+  title: Sutoli Tees API
+  description: 'The HR and CRM system for Sutoli Tees: customers, leads, employees, shifts, roster, leave, attendance, reports and targets.'
+  version: v1
+paths:
+  /attendance/check-in:
+    post:
+      tags:
+        - Attendance
+      summary: Checks the caller in. Requires a roster entry for a running shift.
+      operationId: CheckIn
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /attendance/check-out:
+    post:
+      tags:
+        - Attendance
+      summary: 'Checks the caller out, writing the check-out moment and state `out` on the same record.'
+      operationId: CheckOut
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: 'Signs in with email address and password; the JWT is set in an HttpOnly cookie, never in the body.'
+      operationId: Login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Whether the service is up. No token is needed.
+      operationId: Health
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /leads:
+    post:
+      tags:
+        - Leads
+      summary: Stores a lead and assigns it to the best eligible salesperson; 201 whether assigned or waiting.
+      operationId: CreateLead
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeadRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    get:
+      tags:
+        - Leads
+      summary: 'The caller''s visible leads, paged: optional stage, customer-name search, sort (deadline or quantity) and id filters.'
+      operationId: ListLeads
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: size
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: stage
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadResponsePageResult'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  '/leads/{id}/stage':
+    patch:
+      tags:
+        - Leads
+      summary: 'Moves one of the caller''s leads forward to the next stage, or to lost with a reason. A closed lead never moves again.'
+      operationId: MoveLeadStage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveStageRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /leave-requests:
+    post:
+      tags:
+        - Leave
+      summary: Requests leave for the caller. Counted in working days; created pending.
+      operationId: CreateLeaveRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeaveRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  '/leave-requests/{id}/approve':
+    post:
+      tags:
+        - Leave
+      summary: Approves a pending leave request within the caller's scope. Moves no lead.
+      operationId: ApproveLeaveRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /reports/leads:
+    get:
+      tags:
+        - Reports
+      summary: 'Lead counts per salesperson for a Dhaka month, and the month''s first-contact speeds.'
+      operationId: GetLeadReport
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadReportResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /roster:
+    get:
+      tags:
+        - Roster
+      summary: 'The roster for one ISO week (Monday–Sunday, Dhaka): the shifts and every day''s entries, narrowed to the caller''s scope.'
+      operationId: GetRosterWeek
+      parameters:
+        - name: week
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterWeekResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /roster-entries:
+    post:
+      tags:
+        - Roster
+      summary: 'Adds a roster entry, refusing approved leave and a second shift on the same day.'
+      operationId: AddRosterEntry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRosterEntry'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterEntryResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /targets/me:
+    get:
+      tags:
+        - Targets
+      summary: The caller's own target for the current Dhaka month (null when none) and their won revenue.
+      operationId: GetMyTarget
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyTargetResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+components:
+  schemas:
+    ApiErrorField:
+      type: object
+      properties:
+        field:
+          type: string
+          nullable: true
+        code:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+      additionalProperties: false
+    ApiErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiErrorField'
+          nullable: true
+      additionalProperties: false
+    AttendanceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        checkedInAt:
+          type: string
+          format: date-time
+        checkedOutAt:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+          nullable: true
+      additionalProperties: false
+    CreateLeadRequest:
+      type: object
+      properties:
+        customerName:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        sizes:
+          type: string
+          nullable: true
+        colours:
+          type: string
+          nullable: true
+        deadline:
+          type: string
+          nullable: true
+      additionalProperties: false
+    CreateLeaveRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          nullable: true
+        end:
+          type: string
+          nullable: true
+      additionalProperties: false
+    CreateRosterEntry:
+      type: object
+      properties:
+        employeeId:
+          type: string
+          nullable: true
+        date:
+          type: string
+          nullable: true
+        shiftId:
+          type: string
+          nullable: true
+      additionalProperties: false
+    FirstContactRow:
+      type: object
+      properties:
+        leadId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+          nullable: true
+        speed:
+          type: string
+          nullable: true
+      additionalProperties: false
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          nullable: true
+      additionalProperties: false
+    LeadReportResponse:
+      type: object
+      properties:
+        month:
+          type: string
+          nullable: true
+        salespeople:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalespersonReportRow'
+          nullable: true
+        firstContacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/FirstContactRow'
+          nullable: true
+      additionalProperties: false
+    LeadResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+        sizes:
+          type: string
+          nullable: true
+        colours:
+          type: string
+          nullable: true
+        deadline:
+          type: string
+          format: date
+        stage:
+          type: string
+          nullable: true
+        lostReason:
+          type: string
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        nextFollowUp:
+          type: string
+          format: date
+          nullable: true
+        owners:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnerChangeResponse'
+          nullable: true
+        firstContactedAt:
+          type: string
+          format: date-time
+          nullable: true
+        amount:
+          type: number
+          format: double
+          nullable: true
+      additionalProperties: false
+    LeadResponsePageResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeadResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+          readOnly: true
+      additionalProperties: false
+    LeaveRequestResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        status:
+          type: string
+          nullable: true
+        workingDays:
+          type: integer
+          format: int32
+      additionalProperties: false
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          nullable: true
+        password:
+          type: string
+          nullable: true
+      additionalProperties: false
+    LoginResponse:
+      type: object
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          nullable: true
+      additionalProperties: false
+    MonthlyTargetResponse:
+      type: object
+      properties:
+        month:
+          type: string
+          nullable: true
+        target:
+          type: string
+          nullable: true
+        wonRevenue:
+          type: string
+          nullable: true
+      additionalProperties: false
+    MoveStageRequest:
+      type: object
+      properties:
+        stage:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          format: double
+          nullable: true
+      additionalProperties: false
+    OwnerChangeResponse:
+      type: object
+      properties:
+        ownerName:
+          type: string
+          nullable: true
+        changedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    RosterDayResponse:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterEntryResponse'
+          nullable: true
+      additionalProperties: false
+    RosterEntryResponse:
+      type: object
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        employeeName:
+          type: string
+          nullable: true
+        shiftId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    RosterWeekResponse:
+      type: object
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftResponse'
+          nullable: true
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterDayResponse'
+          nullable: true
+      additionalProperties: false
+    SalespersonReportRow:
+      type: object
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        won:
+          type: integer
+          format: int32
+        open:
+          type: integer
+          format: int32
+        lost:
+          type: integer
+          format: int32
+      additionalProperties: false
+    ShiftResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          nullable: true
+        endsAt:
+          type: string
+          nullable: true
+      additionalProperties: false
+  securitySchemes:
+    bearer:
+      type: http
+      description: The JWT rides in the HttpOnly cookie set by POST /auth/login (ADR 0023); this header is not read.
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearer: [ ]

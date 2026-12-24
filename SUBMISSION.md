@@ -45,5 +45,5 @@ Back-end stacks must commit an OpenAPI document, for example docs/api/openapi.ya
 - [ ] _bmad/ is committed and every business document names its BMAD agent.
 - [ ] No <...> template line is left in aidlc-docs/ or README.md.
 - [ ] README.md explains setup, usage and tests, and works as written.
-- [ ] The Postman collection, its environment files, the QA files, the deployment plan and the slides are committed.
+- [ ] The Bruno collection, its environment files, the QA files, the deployment plan and the slides are committed.
 - [ ] Tests pass locally; no .env or secret is committed.

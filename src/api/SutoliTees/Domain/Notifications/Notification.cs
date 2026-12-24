@@ -20,13 +20,15 @@ public static class NotificationKinds
 /// </summary>
 public sealed class Notification
 {
-    private Notification(Guid employeeId, Guid? leadId, string kind, string body, DateTimeOffset now)
+    // EF Core binds a constructor parameter to a mapped property by name, so the moment is
+    // createdAt: a parameter called `now` matches no property and the model fails to finalise.
+    private Notification(Guid employeeId, Guid? leadId, string kind, string body, DateTimeOffset createdAt)
     {
         EmployeeId = employeeId;
         LeadId = leadId;
         Kind = kind;
         Body = body;
-        CreatedAt = now.ToUniversalTime();
+        CreatedAt = createdAt.ToUniversalTime();
     }
 
     public Guid Id { get; private set; }

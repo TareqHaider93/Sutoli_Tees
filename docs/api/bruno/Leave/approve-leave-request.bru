@@ -1,0 +1,19 @@
+meta {
+  name: Approve a leave request
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/leave-requests/{{leaveRequestId}}/approve
+  body: none
+  auth: none
+}
+
+docs {
+  Set leaveRequestId first: copy the id from Request leave. No body.
+  200 - the request with status approved. Approving moves no lead.
+  401 - no cookie.
+  403 - a salesperson or an operator.
+  404 - no such request, or one outside the caller's scope; a sales manager cannot approve their own, which answers 404 too.
+}

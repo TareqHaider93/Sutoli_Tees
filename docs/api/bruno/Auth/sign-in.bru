@@ -1,0 +1,26 @@
+meta {
+  name: Sign in
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{signInEmail}}",
+    "password": "{{signInPassword}}"
+  }
+}
+
+docs {
+  Run this first: every later request needs the cookie this sets.
+  200 - {"employeeId":"...","name":"...","role":"..."} and no token. The JWT is set in the HttpOnly, SameSite=Strict cookie sutoli_tees_auth and Bruno's cookie jar sends it from then on. This request and every other request in the collection sends no Authorization header, because the API reads the cookie and never a header (docs/adr/0023-sign-in-route-and-cookie.md).
+  401 - an unknown email, a wrong password and a locked account answer the same body {"errors":[{"field":"authorization","code":"unauthenticated","message":"Sign in to continue."}]}, so the route never reveals which addresses exist.
+  422 - the email or the password is missing, and the body names each missing field.
+  signInPassword is empty in every environment file: set it locally in Bruno before running this request, and never commit the value.
+}

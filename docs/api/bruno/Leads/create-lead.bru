@@ -1,0 +1,29 @@
+meta {
+  name: Create a lead
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/leads
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerName": "Uttara Apparels",
+    "quantity": 120,
+    "sizes": "S, M, L",
+    "colours": "white, navy",
+    "deadline": "2027-01-14"
+  }
+}
+
+docs {
+  201 - the stored lead: id, customerId, customerName, quantity, sizes, colours, deadline, stage, lostReason, ownerName, nextFollowUp, owners, firstContactedAt, amount. ownerName is null while the lead waits for an eligible salesperson, and that is still 201.
+  401 - no cookie; sign in first.
+  403 - the caller's role is not allowed (an operator).
+  409 - the assignment transaction lost a deadlock and wrote nothing; try again.
+  422 - the input is invalid and the body names every bad field: customerName, quantity, sizes, colours, deadline.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Check in
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/attendance/check-in
+  body: none
+  auth: none
+}
+
+docs {
+  Needs a roster entry for the caller on today's Dhaka date, for a shift running now (10:00 to 16:00 or 16:00 to 22:00 Dhaka).
+  201 - {"id":"...","employeeId":"...","checkedInAt":"...","checkedOutAt":null,"state":"..."}. Every waiting lead is retried on the same transaction, longest waiting first.
+  401 - no cookie.
+  409 - already checked in; no second record is written.
+  422 - not rostered for a running shift. The route also declares 404, but no branch in the handler raises one.
+}

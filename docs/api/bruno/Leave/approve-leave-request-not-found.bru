@@ -1,0 +1,16 @@
+meta {
+  name: Approve a leave request that is not there (404)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/leave-requests/00000000-0000-0000-0000-000000000001/approve
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: an id no request carries.
+  404 - {"errors":[{"field":"id","code":"not_found","message":"No such leave request."}]}. A request belonging to someone outside the caller's scope answers the same body, so the two cannot be told apart.
+}

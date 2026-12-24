@@ -1,0 +1,29 @@
+meta {
+  name: Add a roster entry
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/roster-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "employeeId": "{{employeeId}}",
+    "date": "2027-01-05",
+    "shiftId": "{{firstShiftId}}"
+  }
+}
+
+docs {
+  Set employeeId and firstShiftId first: copy an employeeId from Read the roster week (days[].entries[].employeeId) and a shift id from its shifts[].id. There is no employee-list route.
+  201 - {"employeeId":"...","employeeName":"...","shiftId":"..."}.
+  401 - no cookie.
+  403 - a salesperson or an operator.
+  404 - no such employee.
+  409 - an identical entry is already stored.
+  422 - employeeId, date or shiftId missing or malformed; shiftId not one of the two stored shifts; the person is on approved leave that day; the person is already rostered that day.
+}

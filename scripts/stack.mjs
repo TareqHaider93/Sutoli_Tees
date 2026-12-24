@@ -2,9 +2,10 @@
 //
 // One command for the whole stack.
 //
-//   node scripts/stack.mjs start      build anything missing, start api, web and db, wait for health
+//   node scripts/stack.mjs start      build api and web, start them with db, wait for health
 //   node scripts/stack.mjs stop       stop the containers, keeping the database volume
 //   node scripts/stack.mjs restart    stop, then start
+//   node scripts/stack.mjs start --no-build   start from the images as they are, building nothing
 //   node scripts/stack.mjs status     show the containers and probe the API's health endpoint
 //   node scripts/stack.mjs logs       follow the logs, optionally of one service
 //   node scripts/stack.mjs reset      stop and DELETE the database volume (asks first)
@@ -28,12 +29,13 @@ process.chdir(root);
 // (Makefile:55, Makefile:58).
 const ALL_PROFILES = ['test', 'sonar'];
 
-const HELP = `Usage: node scripts/stack.mjs <command> [--profile <name>] [--yes]
+const HELP = `Usage: node scripts/stack.mjs <command> [--profile <name>] [--yes] [--no-build]
 
 One command for the whole stack. Every command runs docker compose from the repository root.
 
 Commands:
-  start             Build any missing image, start api, web and db, and wait until the API answers
+  start             Build api and web from the current source, start them with db, and wait
+                    until the API answers
   stop              Stop the containers, keeping the database volume
   restart           stop, then start
   status            Show the containers and probe the API's health endpoint
@@ -44,6 +46,7 @@ Commands:
 Options:
   --profile <name>  Add a compose profile to every command (test, sonar)
   --yes             Answer yes to the reset confirmation
+  --no-build        Let 'start' use the images as they are instead of building
   --help            Show this help
 
 Exits non-zero when Docker is not running, when compose fails, or when the API does not answer
@@ -65,6 +68,7 @@ if (argv.includes('--help') || argv.includes('-h')) {
 const profiles = [];
 const positional = [];
 let assumeYes = false;
+let noBuild = false;
 
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
@@ -77,6 +81,8 @@ for (let i = 0; i < argv.length; i += 1) {
     profiles.push(arg.slice('--profile='.length));
   } else if (arg === '--yes' || arg === '-y') {
     assumeYes = true;
+  } else if (arg === '--no-build') {
+    noBuild = true;
   } else {
     positional.push(arg);
   }
@@ -125,33 +131,6 @@ function compose(args, { extra = [] } = {}) {
   }
 }
 
-// Which of `services` has no image yet, read from compose rather than assumed: a built service's
-// image is named `<project>-<service>`, and both parts come from `docker compose config`. When
-// the answer cannot be read, nothing is reported missing — `up` builds what it needs anyway.
-function missingImages(services) {
-  const named = spawnSync('docker', ['compose', 'config', '--images'], { encoding: 'utf8' });
-  const config = spawnSync('docker', ['compose', 'config', '--format', 'json'], { encoding: 'utf8' });
-  if (named.status !== 0 || config.status !== 0) return [];
-
-  let project;
-  try {
-    project = JSON.parse(config.stdout).name;
-  } catch {
-    return [];
-  }
-  if (!project) return [];
-
-  const images = (named.stdout ?? '').split('\n').map((line) => line.trim());
-  return services.filter((service) => {
-    const image = images.find((line) => line.split('/').pop() === `${project}-${service}`);
-    if (!image) return false; // the service is not built from a Dockerfile
-    const inspect = spawnSync('docker', ['image', 'inspect', image, '--format', '{{.Id}}'], {
-      encoding: 'utf8',
-    });
-    return inspect.status !== 0;
-  });
-}
-
 async function confirm(question) {
   if (!stdin.isTTY) {
     die('reset deletes the database volume. Re-run with --yes to confirm without a prompt.');
@@ -165,11 +144,13 @@ async function confirm(question) {
 // ---- Commands ----------------------------------------------------------------
 
 function start() {
-  // `up` builds a missing image anyway; building first only makes the long step visible.
-  const missing = missingImages(['api', 'web']);
-  if (missing.length > 0) {
-    console.log(`Building the missing image(s): ${missing.join(', ')}...`);
-    compose(['build', ...missing]);
+  // The images are built from the current source on every start. A stale image is the one
+  // failure this script must never produce: an edited file that never reaches the container
+  // looks exactly like a fix that did not work, and the container keeps the old code while
+  // `up` reports a clean start. Building is cheap when nothing changed — Docker reuses the
+  // restored-package layers and re-runs only the publish step.
+  if (!noBuild) {
+    compose(['build', 'api', 'web']);
   }
   compose(['up', '-d', '--wait']);
   console.log(`Web       http://localhost:${webPort}`);

@@ -1,0 +1,16 @@
+meta {
+  name: Check out with no open record (404)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/attendance/check-out
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: run it before checking in, or twice.
+  404 - {"errors":[{"field":"attendance","code":"not_found","message":"No open attendance record."}]}.
+}

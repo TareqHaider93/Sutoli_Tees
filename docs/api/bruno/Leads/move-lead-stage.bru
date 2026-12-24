@@ -1,0 +1,26 @@
+meta {
+  name: Move a lead to the next stage
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/leads/{{leadId}}/stage
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "stage": "contacted"
+  }
+}
+
+docs {
+  Set leadId first: copy an id from List leads. A lead moves forward only - new to contacted, contacted to quotation, quotation to won - and any open stage to lost.
+  200 - the updated lead, with stage, lostReason, amount and owners.
+  401 - no cookie.
+  403 - an operator.
+  404 - no such lead, or one outside the caller's scope; the two answers are identical.
+  422 - stage missing, not one of the five, or not allowed from the current stage; reason missing on a move to lost; amount missing on a move to won.
+}

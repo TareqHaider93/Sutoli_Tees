@@ -1,0 +1,21 @@
+meta {
+  name: Sutoli Tees API
+  type: collection
+  version: 1.0.0
+}
+
+docs {
+  Every route the API maps and nothing else: POST /auth/login, GET /health, POST /leads, GET /leads, PATCH /leads/{id}/stage, POST /leave-requests, POST /leave-requests/{id}/approve, POST /attendance/check-in, POST /attendance/check-out, GET /roster, POST /roster-entries, GET /targets/me, GET /reports/leads.
+
+  Sign in first. POST /auth/login sets the JWT in the HttpOnly cookie sutoli_tees_auth and returns no token in the body (docs/adr/0023-sign-in-route-and-cookie.md). Bruno's cookie jar keeps that cookie and sends it on every later request. No request in this collection sends an Authorization header: the authToken variable exists only so the token is a variable, and it is sent nowhere.
+
+  Every request carries auth: none, because the credential is the cookie and not a header.
+
+  Every failure answers the one shape {"errors":[{"field":"...","code":"...","message":"..."}]} with 401, 403, 404, 409 or 422 (src/api/SutoliTees/Common/ApiError.cs).
+
+  Roles come from src/api/SutoliTees/Endpoints/RoutePolicies.cs: owner, sales manager, salesperson, operator.
+
+  No secret is stored in this collection or in the environment files: signInPassword and authToken are empty, are set locally and are never committed.
+
+  environments/local.bru is filled for the local stack. environments/staging.bru and environments/production.bru leave baseUrl and signInEmail empty on purpose, because no staging or production host is ruled anywhere in this repository; set them locally when the host exists.
+}
