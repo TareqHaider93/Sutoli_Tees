@@ -9,11 +9,13 @@ namespace SutoliTees.Domain.Leave;
 /// </summary>
 public sealed class LeaveRequest
 {
-    private LeaveRequest(Guid employeeId, DateOnly start, DateOnly end, int workingDays)
+    // EF Core binds a constructor parameter to a mapped property by name, so the parameters are
+    // named after the properties: StartDate and EndDate, not start and end.
+    private LeaveRequest(Guid employeeId, DateOnly startDate, DateOnly endDate, int workingDays)
     {
         EmployeeId = employeeId;
-        StartDate = start;
-        EndDate = end;
+        StartDate = startDate;
+        EndDate = endDate;
         Status = LeaveStatus.Pending;
         WorkingDays = workingDays;
     }

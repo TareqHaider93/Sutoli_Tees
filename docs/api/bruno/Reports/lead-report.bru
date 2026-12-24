@@ -1,0 +1,20 @@
+meta {
+  name: Lead report
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reports/leads?month={{reportMonth}}
+  body: none
+  auth: none
+}
+
+docs {
+  Query parameter:
+  month - the Dhaka month as yyyy-MM. Empty means the current Dhaka month.
+  200 - {"month":"2026-12","salespeople":[{"employeeId":"...","name":"...","won":1,"open":2,"lost":1}],"firstContacts":[{"leadId":"...","customerName":"...","speed":"..."}]}. Never paged, zero rows kept. speed is null when the lead was never contacted.
+  401 - no cookie.
+  403 - a salesperson or an operator.
+  422 - month is not yyyy-MM.
+}

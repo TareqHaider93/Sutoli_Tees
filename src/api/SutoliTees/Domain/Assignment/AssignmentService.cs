@@ -3,7 +3,6 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SutoliTees.Common;
 using SutoliTees.Data;
-using SutoliTees.Domain.Attendance;
 using SutoliTees.Domain.Customers;
 using SutoliTees.Domain.Leads;
 
@@ -67,11 +66,13 @@ public sealed class AssignmentService(
         return await db.Leads.AsNoTracking().SingleAsync(l => l.Id == waitingFor.Value, cancellationToken);
     }
 
-    public async Task<Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    // The attendance type is spelled out: inside this namespace the simple name `Attendance`
+    // binds to the namespace SutoliTees.Domain.Attendance before any using directive (CS0118).
+    public async Task<SutoliTees.Domain.Attendance.Attendance> CheckInAndReleaseAsync(Guid employeeId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         var released = new List<(Guid LeadId, Guid OwnerId)>();
 
-        var record = Attendance.CheckIn(employeeId, now);
+        var record = SutoliTees.Domain.Attendance.Attendance.CheckIn(employeeId, now);
         await InSerializableTransactionAsync(async () =>
         {
             db.Attendance.Add(record);

@@ -519,7 +519,7 @@ container as a failure, so the one-shot suites must stay out of the one command;
 | `db` | `mcr.microsoft.com/mssql/server:2022-latest` | `1433:1433` | `db-data:/var/opt/mssql` |
 | `test` (profile `test`) | target `test` (SDK image, `dotnet test` entrypoint) | none | `./coverage:/src/coverage`, `./docs:/src/docs` |
 | `web-test` (profile `test`) | target `web-test` (node + Chromium) | none | `./coverage/web:/web/coverage` |
-| `e2e` (profile `test`) | target `e2e` (`mcr.microsoft.com/playwright:v1.49.0-noble`) | none | `./e2e/test-results`, `./e2e/playwright-report` |
+| `e2e` (profile `test`) | target `e2e` (`mcr.microsoft.com/playwright:v1.66.1-noble`) | none | `./e2e/test-results`, `./e2e/playwright-report` |
 | `sonarqube` (profile `sonar`) | `sonarqube:community` | `9000:9000` | `sonar-data`, `sonar-extensions`, `sonar-logs` |
 
 The API's health check opens a socket with bash's `/dev/tcp` and greps for `"status":"ok"`, so

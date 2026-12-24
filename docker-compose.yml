@@ -32,8 +32,9 @@ services:
       # The password is never stored here. Set Sutoli_Db_Container_Secret in .env — see
       # .env.example. Compose stops with an error if it is unset.
       ConnectionStrings__Sutoli: "Server=db,1433;Database=SutoliTees;User Id=sa;Password=${Sutoli_Db_Container_Secret:?required};TrustServerCertificate=True;Encrypt=False"
-      # Sign-in is set up but not connected — see docs/adr/0011. The key is read by
-      # JwtOptions and is not used by any route until the connecting commit lands.
+      # Sign-in is connected (docs/adr/0014, docs/adr/0023): POST /auth/login issues a token
+      # signed with this key. The development default is regenerated per clone and is never a
+      # deployed value — set Jwt__Key in .env for anything shared.
       Jwt__Key: "${Jwt__Key:-dev-only-signing-key-change-me-32ch+}"
       Jwt__AccessTokenMinutes: "${Jwt__AccessTokenMinutes:-60}"
       # Fixed by instructions.md §Every HR and CRM project item 2 — do not change.

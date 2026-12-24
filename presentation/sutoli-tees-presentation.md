@@ -51,10 +51,10 @@ Presenter names are taken from `docs/work-distribution.md` and `memory-bank/proj
 
 ### Hand-in — not written yet
 
-- [ ] `README.md` with Setup, Usage and Test headings, seeded users per role, and the API-doc and Postman paths.
+- [ ] `README.md` with Setup, Usage and Test headings, seeded users per role, and the API-doc and Bruno paths.
 - [ ] `docs/api/openapi.yaml` — `make openapi`, then commit. `OpenApiDocumentTests` cannot pass without it.
-- [ ] `docs/api/postman/collection.json` plus local, staging and production environment files.
-- [ ] `aidlc-docs/operations/deployment-plan.md`.
+- [x] `docs/api/bruno/` — the Bruno collection plus local, staging and production environment files.
+- [x] `aidlc-docs/operations/deployment-plan.md` — ten sections; the unruled choices are marked `PENDING`.
 - [ ] `aidlc-docs/construction/qa/` — test plan, test cases, exploratory and role-based access, bug list,
       `qa-signoff.md`, `uat.md`.
 - [ ] `presentation/` — this deck as a PDF.
@@ -758,9 +758,11 @@ quantity and deadline checks removed, two failed. Then the files were restored a
 
 **Missing deliverables** — all on the hand-in list, none blocked by a rule:
 
-`README.md` · `docs/api/openapi.yaml` · the Postman collection and its three environments ·
-`aidlc-docs/operations/deployment-plan.md` · the six manual QA files under `aidlc-docs/construction/qa/` · this deck as
+`README.md` · `docs/api/openapi.yaml` · the six manual QA files under `aidlc-docs/construction/qa/` · this deck as
 a PDF · the `SUBMISSION.md` checklist ticks.
+
+**Written since this deck was last edited:** `aidlc-docs/operations/deployment-plan.md` and the Bruno collection in
+`docs/api/bruno/` (26 requests, three environments). Neither has been run against a live API yet.
 
 **One deliverable the paper asks for and a ruling waived.** `instructions.md` §Plan before code item 2 asks for `.xlsx`
 twins of the business documents. ADR 0024 (GR-084) ruled them not mandatory and none is produced — a deliberate ruling,
@@ -778,8 +780,9 @@ not an omission. `aidlc-docs/requirements.md` is also absent; the brief is inges
 
 1. **Ten tables in code, eleven in the ruling.** ADR 0015 and guard rule 1 name `customer_notes`; no entity, `DbSet`,
    configuration or migration creates it.
-2. **The Dockerfile's `e2e` stage pins the Playwright image `v1.49.0-noble`** while `e2e/package.json` pins
-   `@playwright/test` 1.66.1.
+2. **The e2e stage pinned the wrong Playwright image** — `v1.49.0-noble` against `e2e/package.json`'s
+   `@playwright/test` 1.66.1. The tag is now `v1.66.1-noble`; the `e2e` image has not been built since the change,
+   so the fix is unverified.
 
 **Stale documents:** `AGENTS.md` §Known pitfalls and the compose `api` comment still say sign-in is not connected;
 `aidlc-docs/aidlc-state.md` was last updated 2026-12-22.

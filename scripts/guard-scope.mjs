@@ -31,7 +31,7 @@ function fail(rule, file, line, text, why) {
 
 function isSource(f) {
   return /\.(cs|csproj|slnx|ts|html|scss|json|ya?ml|props|runsettings|md)$/.test(f)
-    && !f.startsWith('docs/api/postman/')
+    && !f.startsWith('docs/api/bruno/')
     && !f.startsWith('coverage')
     && !f.includes('package-lock.json')
     && !f.startsWith('.specsmd/')

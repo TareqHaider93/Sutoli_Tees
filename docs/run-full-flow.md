@@ -85,6 +85,9 @@ route guard stops hiding anything; the server still refuses each call it must. T
 
 ## 4. Seeded data
 
+The full listing, with row counts and the rules the seed obeys, is in
+[seed-data.md](seed-data.md). The short form:
+
 ### Shifts (fixed ids, `Data/Seed/SeedRoster.cs`)
 
 | Shift | Id | Dhaka | UTC |

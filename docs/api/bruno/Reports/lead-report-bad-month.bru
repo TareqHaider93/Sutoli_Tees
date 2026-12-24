@@ -1,0 +1,16 @@
+meta {
+  name: Lead report for a month that does not exist (422)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/reports/leads?month=2026-13
+  body: none
+  auth: none
+}
+
+docs {
+  The bad-input example for this route: month=2026-13 is seven characters and a dash, but no such month.
+  422 - {"errors":[{"field":"month","code":"out_of_range","message":"The month must be yyyy-MM."}]}.
+}

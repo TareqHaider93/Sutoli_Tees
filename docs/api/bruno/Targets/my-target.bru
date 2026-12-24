@@ -1,0 +1,17 @@
+meta {
+  name: My target
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/targets/me
+  body: none
+  auth: none
+}
+
+docs {
+  200 - {"month":"2026-12","target":"500000.00","wonRevenue":"120000.00"}. Amounts are plain decimal text with an invariant dot and two decimals, no sign and no grouping. target is null when no row exists for the month. The route reads the current Dhaka month only and takes no month parameter.
+  401 - no cookie.
+  403 - an owner or an operator.
+}

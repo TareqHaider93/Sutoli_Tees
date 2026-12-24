@@ -113,7 +113,7 @@ Checked on disk 2026-12-22. None of these exists in any form.
 | `aidlc-docs/construction/qa/uat.md` | §Test item 10 |
 | `aidlc-docs/operations/deployment-plan.md` | §Deploy item 1 |
 | `docs/api/openapi.yaml` | §Build item 1 — **not generated yet.** The path is fixed at `docs/api/openapi.yaml` and `make openapi` writes it from the running application. The compose `test` service bind-mounts `./docs` so the drift test can read it and `make openapi` can write it back from a `--rm` container. |
-| `docs/api/postman/collection.json` and its three environment files | §Build item 2 |
+| `docs/api/bruno/` — the Bruno collection and its three environment files | §Build item 2 — a Bruno collection, not a Postman one: the user ruled on 2026-12-24 to use Bruno instead |
 | `README.md` | §Hand in item 1 |
 | `SUBMISSION.md` | §Hand in item 2 — the `parts` block is now writable: `src/api` (dotnet), `src/web` (angular), `e2e` (playwright) |
 | `presentation/` (PDF) | §Present item 1 |

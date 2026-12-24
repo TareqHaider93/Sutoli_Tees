@@ -1,0 +1,22 @@
+meta {
+  name: Move a lead to lost with no reason (422)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/leads/{{leadId}}/stage
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "stage": "lost"
+  }
+}
+
+docs {
+  The bad-input example for this route. Use an open lead.
+  422 - {"errors":[{"field":"reason","code":"required","message":"A lost lead needs a reason."}]}. A move to won with no amount answers 422 naming amount; a stage that is not allowed from the current one answers 422 naming stage with code not_allowed.
+}

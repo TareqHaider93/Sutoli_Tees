@@ -142,7 +142,7 @@ scaffold landed and is false now.
 | **`.xlsx` twins of every business document** | §Plan before code item 2 |
 | **`aidlc-docs/construction/qa/`** — test plan, test cases, exploratory, role-based access, bug list, `qa-signoff.md`, `uat.md` | §Test items 9, 10 |
 | **`aidlc-docs/operations/deployment-plan.md`** | §Deploy item 1 |
-| **`docs/api/openapi.yaml`** + Postman collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
+| **`docs/api/openapi.yaml`** + Bruno collection and 3 environments | §Build items 1, 2. **The file is generated, not written** — run `make openapi` once. Until it exists, `make test-api` fails on `the_committed_document_matches_the_generated_one`, which throws `FileNotFoundException` |
 | **`README.md`** (150+ words, Setup / Usage / Test), `SUBMISSION.md` | §Hand in items 1, 2 |
 | **`presentation/` as a PDF** | §Present item 1 |
 
@@ -248,8 +248,9 @@ rules about how a command reaches a container break confusingly if you fight the
 
 **One entry point starts and stops the stack.** `node scripts/stack.mjs start` and `node scripts/stack.mjs stop` wrap
 compose, so a machine without `make` runs the same thing; `make stack-start`, `make stack-stop`, `make stack-restart`,
-`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `stack-reset` deletes
-the database volume and asks first. The table is `docs/getting-started.md` §4.1.
+`make stack-status`, `make stack-logs`, `make stack-reset` and `make stack-test` forward to it. `start` rebuilds `api`
+and `web` from the current source on every run, so an edited file always reaches the container; `--no-build` skips
+that. `stack-reset` deletes the database volume and asks first. The table is `docs/getting-started.md` §4.1.
 
 **The full per-part getting-started is `docs/getting-started.md`.**
 

@@ -6,16 +6,18 @@ public sealed class Lead
 {
     private readonly List<OwnershipChange> _history = [];
 
-    private Lead(Guid customerId, string customerName, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset now)
+    // EF Core binds a constructor parameter to a mapped property by name, so every parameter
+    // here names one. The customer name has no column (it belongs to the customers table), so it
+    // is not a parameter: it is assigned after construction and left empty by the materialiser.
+    private Lead(Guid customerId, int quantity, string sizes, string colours, DateOnly deadline, DateTimeOffset createdAt)
     {
         CustomerId = customerId;
-        CustomerName = customerName;
         Quantity = quantity;
         Sizes = sizes;
         Colours = colours;
         Deadline = deadline;
         Stage = Stages.New;
-        CreatedAt = now.ToUniversalTime();
+        CreatedAt = createdAt.ToUniversalTime();
         StageChangedAt = CreatedAt;
     }
 
@@ -31,8 +33,9 @@ public sealed class Lead
 
     // The customer's name as the caller gave it, trimmed (ADR 0025). Kept transiently so a lead
     // that is only constructed (never stored, as in tests) still answers with its customer name;
-    // a stored lead's response resolves the name from the customers table.
-    public string CustomerName { get; private set; }
+    // a stored lead's response resolves the name from the customers table. It is not a column, so
+    // it is not a constructor parameter and the materialiser leaves it empty.
+    public string CustomerName { get; private set; } = string.Empty;
 
     // The employee the lead belongs to, not the owner role. Null for a waiting lead nobody eligible
     // could take (GR-049, ADR 0017).
@@ -114,7 +117,10 @@ public sealed class Lead
             throw new ApiException(StatusCodes.Status422UnprocessableEntity, missing);
         }
 
-        var lead = new Lead(customerId, (customerName ?? string.Empty).Trim(), quantity!.Value, sizes!, colours!, deadline!.Value, now);
+        var lead = new Lead(customerId, quantity!.Value, sizes!, colours!, deadline!.Value, now)
+        {
+            CustomerName = (customerName ?? string.Empty).Trim(),
+        };
 
         // A waiting lead nobody eligible can take has no owner and no history row until assigned.
         if (ownerEmployeeId is { } owner)

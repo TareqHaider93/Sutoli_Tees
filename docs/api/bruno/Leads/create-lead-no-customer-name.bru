@@ -1,0 +1,26 @@
+meta {
+  name: Create a lead with no customer name (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/leads
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "quantity": 120,
+    "sizes": "S, M, L",
+    "colours": "white, navy",
+    "deadline": "2027-01-14"
+  }
+}
+
+docs {
+  The bad-input example for this route.
+  422 - {"errors":[{"field":"customerName","code":"required","message":"A customer name is required."}]}. Nothing is written, not even a customer row.
+  The same 422 names quantity, sizes, colours or deadline when one of those is missing, and deadline when it is not yyyy-MM-dd.
+}

@@ -337,13 +337,13 @@ Source: `instructions.md` §Build item 1. Verification: static.
 **SRS-073** The API docs are served from the running app.
 Source: `instructions.md` §Build item 2. Verification: manual.
 
-**SRS-074** A Postman collection is committed.
+**SRS-074** An API-client collection is committed. It is a Bruno collection at `docs/api/bruno/`, not a Postman one: the trainer's ruleset names Postman, and the user ruled on 2026-12-24 to use Bruno instead. The 26 requests and three environment files carry the same content the Postman collection would.
 Source: `instructions.md` §Build item 2. Verification: static.
 
 **SRS-075** One environment file is committed each for local, staging and production.
 Source: `instructions.md` §Build item 2. Verification: static.
 
-**SRS-076** The Postman files use variables for the base URL and the tokens, and hold no real secret.
+**SRS-076** The Bruno files use variables for the base URL and the tokens, and hold no real secret.
 Source: `instructions.md` §Build item 2. Verification: static.
 
 **SRS-077** The README explains all of them.
@@ -472,7 +472,7 @@ Source: `instructions.md` §Code and Git item 4. Verification: static.
 Source: `instructions.md` §Code and Git item 7. Verification: static.
 
 **SRS-108** The README has at least 150 words and three headings — Setup, Usage (or Run) and Test — each with its exact
-commands, and names the seeded users per role and where the API docs and the Postman files are.
+commands, and names the seeded users per role and where the API docs and the Bruno files are.
 Source: `instructions.md` §Hand in item 1. Verification: static.
 
 **SRS-109** There are at least 8 user stories, each with a Given / When / Then criterion.

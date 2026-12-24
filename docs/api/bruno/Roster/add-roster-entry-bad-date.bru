@@ -1,0 +1,24 @@
+meta {
+  name: Add a roster entry with a bad date (422)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/roster-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "employeeId": "{{employeeId}}",
+    "date": "05-01-2027",
+    "shiftId": "{{firstShiftId}}"
+  }
+}
+
+docs {
+  The bad-input example for this route.
+  422 - {"errors":[{"field":"date","code":"out_of_range","message":"The date must be yyyy-MM-dd."}]}. Set employeeId first, or the 422 names employeeId instead, because the ids are read before the date.
+}

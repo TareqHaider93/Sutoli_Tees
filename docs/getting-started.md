@@ -142,13 +142,16 @@ command §Build item 5 requires. That is why the profiles exist.
 works on a machine without `make`:
 
 ```bash
-node scripts/stack.mjs start      # build anything missing, start api, web and db, wait for the API, print the URLs
+node scripts/stack.mjs start      # build api and web from the current source, start them with db, wait for the API, print the URLs
 node scripts/stack.mjs stop       # stop the containers, keeping the database volume
 ```
 
+`start` rebuilds `api` and `web` every time, so an edited file always reaches the container. Add `--no-build` to start
+from the images as they are.
+
 | Subcommand | What it runs |
 |---|---|
-| `start` | builds `api` and `web` **only when their image is missing**, then `docker compose up -d --wait`, then prints the three URLs and points at the seeded demo accounts |
+| `start` | builds `api` and `web` **from the current source on every run**, then `docker compose up -d --wait`, then prints the three URLs and points at the seeded demo accounts. `--no-build` skips the build |
 | `stop` | `docker compose down` with the `test` and `sonar` profiles named, so nothing those profiles started is left behind. The database volume is kept |
 | `restart` | `stop`, then `start` |
 | `status` | `docker compose ps`, then a probe of `http://localhost:8080/health` |
@@ -203,10 +206,10 @@ choosing a column type, and no source states one. Each table is added by the dev
 open questions answered first. **There is deliberately no global query filter** — scope here is per-user and
 per-manager-team, and GR-013 / GR-014 leave open what defines a team, so scope is applied per query.
 
-**Sign-in is set up but not connected.** `Program.cs:173` — `UseAuthentication` and `UseAuthorization` are
-deliberately not called, and there is no `[Authorize]` and no sign-in endpoint. **Every route answers without a
-token**, and no code may read a caller identity from a token claim. `docs/adr/0011-auth-deferred.md` names the one
-commit that connects it.
+**Sign-in is connected.** `Program.cs` calls `UseAuthentication` and `UseAuthorization`, every business route carries
+its `docs/adr/0013` policy, and `POST /auth/login` sets the JWT in an HttpOnly cookie. Only `/health` and
+`/auth/login` are anonymous. There is no logout route, so a demo session ends when the 60-minute token expires or
+the cookie is cleared.
 
 ### 5.2 The tests
 

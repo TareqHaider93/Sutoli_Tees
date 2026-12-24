@@ -116,8 +116,9 @@ ENTRYPOINT ["npm", "run", "test:coverage"]
 # app they test. The Playwright image carries the browsers, so nothing is downloaded at test
 # time; the version is pinned to the @playwright/test version in e2e/package.json — a
 # mismatched image fails with "browser executable does not exist", which looks like a broken
-# test and is not one.
-FROM mcr.microsoft.com/playwright:v1.49.0-noble AS e2e
+# test and is not one. The tag must match e2e/package.json's "@playwright/test": 1.66.1
+# (ADR 0022), so this is v1.66.1-noble, not v1.49.0-noble.
+FROM mcr.microsoft.com/playwright:v1.66.1-noble AS e2e
 WORKDIR /e2e
 
 COPY e2e/package.json e2e/package-lock.json ./

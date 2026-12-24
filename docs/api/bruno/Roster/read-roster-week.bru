@@ -1,0 +1,19 @@
+meta {
+  name: Read the roster week
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/roster?week={{week}}
+  body: none
+  auth: none
+}
+
+docs {
+  Query parameter:
+  week - the Monday of the week as yyyy-MM-dd. Empty means the current Dhaka week.
+  200 - {"shifts":[{"id":"...","startsAt":"10:00","endsAt":"16:00"}],"days":[{"date":"...","entries":[{"employeeId":"...","employeeName":"...","shiftId":"..."}]}]}. Every day Monday to Sunday is present in order, empty days kept, and the week is not paged. Entries are narrowed to the caller's scope.
+  401 - no cookie.
+  422 - week is not yyyy-MM-dd, or is not a Monday.
+}
