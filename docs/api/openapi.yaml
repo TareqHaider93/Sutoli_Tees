@@ -1,0 +1,523 @@
+# The committed OpenAPI document.
+#
+# It is generated from the running application by
+#   dotnet run --project src/api/SutoliTees -- openapi
+# Do not edit it by hand: a contract test fails the build when the generated document
+# and this file differ.
+#
+openapi: 3.0.1
+info:
+  title: Sutoli Tees API
+  description: 'The HR and CRM system for Sutoli Tees: customers, leads, employees, shifts, roster, leave, attendance, reports and targets.'
+  version: v1
+paths:
+  /attendance/check-in:
+    post:
+      tags:
+        - Attendance
+      summary: Records the caller's check-in. A second check-in while already checked in is refused.
+      operationId: CheckIn
+      parameters:
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /attendance/check-out:
+    post:
+      tags:
+        - Attendance
+      summary: Records the caller's check-out on the open attendance record.
+      operationId: CheckOut
+      parameters:
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Whether the service is up. No token is needed.
+      operationId: Health
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  '/leads/{id}/stage':
+    patch:
+      tags:
+        - Leads
+      summary: Moves one of the caller's leads to one of the five stages. A lost lead needs a reason.
+      operationId: MoveLeadStage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveStageRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /leave-requests:
+    post:
+      tags:
+        - Leave requests
+      summary: 'Requests leave for the caller, in the pending state.'
+      operationId: CreateLeaveRequest
+      parameters:
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeaveRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+    get:
+      tags:
+        - Leave requests
+      summary: 'Lists the caller''s own leave requests, paged.'
+      operationId: ListLeaveRequests
+      parameters:
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: size
+          in: query
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponsePageResult'
+  '/leave-requests/{id}/approve':
+    post:
+      tags:
+        - Leave requests
+      summary: Approves a leave request. The owner or a sales manager may approve; never the requester.
+      operationId: ApproveLeaveRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Employee-Id
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /roster:
+    get:
+      tags:
+        - Roster
+      summary: 'Reads who works which day and which shift for one Sunday–Thursday week, one page of entries.'
+      operationId: ReadRosterWeek
+      parameters:
+        - name: week
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: size
+          in: query
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterWeekResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+  /roster-entries:
+    post:
+      tags:
+        - Roster
+      summary: 'Adds a roster entry, refusing a person on approved leave and a person already in a shift that day.'
+      operationId: AddRosterEntry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRosterEntryRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterEntryResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+components:
+  schemas:
+    ApiErrorField:
+      type: object
+      properties:
+        field:
+          type: string
+          nullable: true
+        code:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+      additionalProperties: false
+    ApiErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiErrorField'
+          nullable: true
+      additionalProperties: false
+    AttendanceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        checkedInAt:
+          type: string
+          format: date-time
+        checkedOutAt:
+          type: string
+          format: date-time
+          nullable: true
+      additionalProperties: false
+    CreateLeaveRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+          nullable: true
+        end:
+          type: string
+          format: date
+          nullable: true
+      additionalProperties: false
+    CreateRosterEntryRequest:
+      type: object
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          nullable: true
+      additionalProperties: false
+    DayOfWeek:
+      enum:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+      type: integer
+      format: int32
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          nullable: true
+      additionalProperties: false
+    LeadResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+        sizes:
+          type: string
+          nullable: true
+        colours:
+          type: string
+          nullable: true
+        deadline:
+          type: string
+          format: date
+        stage:
+          type: string
+          nullable: true
+        lostReason:
+          type: string
+          nullable: true
+        firstContactedAt:
+          type: string
+          format: date-time
+          nullable: true
+      additionalProperties: false
+    LeaveRequestResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        workingDays:
+          type: integer
+          format: int32
+        status:
+          type: string
+          nullable: true
+      additionalProperties: false
+    LeaveRequestResponsePageResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaveRequestResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+          readOnly: true
+      additionalProperties: false
+    MoveStageRequest:
+      type: object
+      properties:
+        stage:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+      additionalProperties: false
+    RosterEntryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        weekday:
+          $ref: '#/components/schemas/DayOfWeek'
+        weekStart:
+          type: string
+          format: date
+        date:
+          type: string
+          format: date
+      additionalProperties: false
+    RosterEntryResponsePageResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterEntryResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+          readOnly: true
+      additionalProperties: false
+    RosterWeekResponse:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftResponse'
+          nullable: true
+        entries:
+          $ref: '#/components/schemas/RosterEntryResponsePageResult'
+      additionalProperties: false
+    ShiftResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          format: time
+        endTime:
+          type: string
+          format: time
+      additionalProperties: false
+  securitySchemes:
+    bearer:
+      type: http
+      description: Sign-in is not connected yet — see docs/adr/0011-auth-deferred.md. Every route answers without a token.
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearer: [ ]
