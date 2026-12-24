@@ -53,7 +53,13 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
+          # A CI-only literal, repeated verbatim in the Test step's connection string, because
+          # a service container cannot read the job's `env`. It protects a throwaway database
+          # on an ephemeral runner that no one outside the job can reach, so it is not a secret
+          # — the same shape as the Jwt__Key below. It must satisfy SQL Server's own policy
+          # (upper, lower, digit and symbol, 8 or more characters) or the container will not
+          # start, and a login failure is what a policy violation looks like from the tests.
+          MSSQL_SA_PASSWORD: "Ci-Only-Database-Password-Not-A-Secret-32ch"
           MSSQL_PID: "Developer"
         ports:
           - 1433:1433
@@ -87,7 +93,11 @@ jobs:
       - name: Test
         env:
           ASPNETCORE_ENVIRONMENT: Testing
-          ConnectionStrings__Sutoli: "Server=localhost,1433;Database=SutoliTees;User Id=sa;Password=${{ secrets.CI_DB_PASSWORD }};TrustServerCertificate=True;Encrypt=False"
+          # The same literal the db service above is given. A GitHub secret resolves to an
+          # empty string when it is not configured in the repository settings, and an empty
+          # password is exactly the "Login failed for user 'sa'" the tests report — so the
+          # value is written out here rather than read from a secret that may be absent.
+          ConnectionStrings__Sutoli: "Server=localhost,1433;Database=SutoliTees;User Id=sa;Password=Ci-Only-Database-Password-Not-A-Secret-32ch;TrustServerCertificate=True;Encrypt=False"
           Jwt__Key: "ci-only-signing-key-not-a-secret-32ch+"
         run: dotnet test SutoliTees.slnx --collect:"XPlat Code Coverage" --settings:coverlet.runsettings --results-directory:coverage
 
