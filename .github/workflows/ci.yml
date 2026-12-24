@@ -52,14 +52,10 @@ jobs:
       db:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
-          ACCEPT_EULA: "Y"
-          # A CI-only literal, repeated verbatim in the Test step's connection string, because
-          # a service container cannot read the job's `env`. It protects a throwaway database
-          # on an ephemeral runner that no one outside the job can reach, so it is not a secret
-          # — the same shape as the Jwt__Key below. It must satisfy SQL Server's own policy
-          # (upper, lower, digit and symbol, 8 or more characters) or the container will not
-          # start, and a login failure is what a policy violation looks like from the tests.
-          MSSQL_SA_PASSWORD: "Ci-Only-Database-Password-Not-A-Secret-32ch"
+          # A service container cannot read the job's `env`, so the secret is read here and again
+          # in the Test step's connection string. It must satisfy SQL Server's own policy (upper,
+          # lower, digit and symbol, 8 or more characters) or the container will not start.
+          MSSQL_SA_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
           MSSQL_PID: "Developer"
         ports:
           - 1433:1433
@@ -77,6 +73,18 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # An unset secret resolves to an empty string, SQL Server then fails to start, and the
+      # tests report "Login failed for user 'sa'" — which names the wrong cause. Failing here
+      # names the real one.
+      - name: Require the database password secret
+        env:
+          CI_DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
+        run: |
+          if [ -z "$CI_DB_PASSWORD" ]; then
+            echo "::error::secrets.CI_DB_PASSWORD is not set. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
       - name: Restore
         run: dotnet restore SutoliTees.slnx
 
@@ -93,11 +101,8 @@ jobs:
       - name: Test
         env:
           ASPNETCORE_ENVIRONMENT: Testing
-          # The same literal the db service above is given. A GitHub secret resolves to an
-          # empty string when it is not configured in the repository settings, and an empty
-          # password is exactly the "Login failed for user 'sa'" the tests report — so the
-          # value is written out here rather than read from a secret that may be absent.
-          ConnectionStrings__Sutoli: "Server=localhost,1433;Database=SutoliTees;User Id=sa;Password=Ci-Only-Database-Password-Not-A-Secret-32ch;TrustServerCertificate=True;Encrypt=False"
+          # The same secret the db service above is given.
+          ConnectionStrings__Sutoli: "Server=localhost,1433;Database=SutoliTees;User Id=sa;Password=${{ secrets.CI_DB_PASSWORD }};TrustServerCertificate=True;Encrypt=False"
           Jwt__Key: "ci-only-signing-key-not-a-secret-32ch+"
         run: dotnet test SutoliTees.slnx --collect:"XPlat Code Coverage" --settings:coverlet.runsettings --results-directory:coverage
 
@@ -148,14 +153,22 @@ jobs:
     needs: [api, web]
 
     # Compose refuses to render without this variable and there is no default, so `docker
-    # compose up` and `down` both fail before any container starts. It is a throwaway database
-    # that lives only for this job, so the value is a CI-only literal rather than a secret —
-    # the same shape as the Jwt__Key the api job already sets.
+    # compose up` and `down` both fail before any container starts.
     env:
-      Sutoli_Db_Container_Secret: "ci-only-database-password-not-a-secret-32ch+"
-
+      Sutoli_Db_Container_Secret: ${{ secrets.CI_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+
+      # Same reason as the api job: an unset secret would otherwise surface as a compose
+      # interpolation error that names the variable rather than the missing setting.
+      - name: Require the database password secret
+        env:
+          CI_DB_PASSWORD: ${{ secrets.CI_DB_PASSWORD }}
+        run: |
+          if [ -z "$CI_DB_PASSWORD" ]; then
+            echo "::error::secrets.CI_DB_PASSWORD is not set. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
