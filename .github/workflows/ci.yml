@@ -52,6 +52,9 @@ jobs:
       db:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
+          # The image exits immediately without this, and the job then fails at the health check
+          # with a message about the container rather than about the missing acceptance.
+          ACCEPT_EULA: "Y"
           # A service container cannot read the job's `env`, so the secret is read here and again
           # in the Test step's connection string. It must satisfy SQL Server's own policy (upper,
           # lower, digit and symbol, 8 or more characters) or the container will not start.
