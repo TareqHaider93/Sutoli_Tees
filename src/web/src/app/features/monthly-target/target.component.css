@@ -1,0 +1,17 @@
+section {
+  max-width: 40rem;
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.note {
+  display: block;
+}
+
+progress {
+  width: 100%;
+  height: 1rem;
+  accent-color: var(--colour-accent);
+}
