@@ -36,7 +36,9 @@ fields still read `planned`. The work below is what exists; the status fields do
 | Date | Stage | What happened |
 |---|---|---|
 | 2026-12-24 | model | `ddd-01-domain-model.md` written from the ERD and the rulings of 2026-12-22 and 2026-12-23. It states the four value objects, the two repository interfaces and the invariants, and names the three things it cannot state rather than answering one |
-| 2026-12-24 | checkpoint | **Stopped at the stage gate.** Stage 2 (`design`) has not started and must not start until a human accepts this one |
+| 2026-12-24 | checkpoint | The model stage was accepted by Rakibul, developer, on 2026-12-24, with the instruction to start the bolt |
+| 2026-12-24 | design | `ddd-02-technical-design.md` written: the two routes, the `targets` table against GR-054's eight conventions, the two joins the silent failures depend on, the error contract, and the five requests on other owners. It names what the reads cannot compute today rather than choosing a substitute |
+| 2026-12-24 | checkpoint | **Stopped at the stage gate.** Stage 3 (`adr`) is optional and none is proposed; stage 4 (`implement`) must not start until a human accepts this stage and answers §"Open Questions Blocking the Implement Stage" |
 
 Bolt 005 started before bolts 002 and 004 were `complete`, by the ruling of 2026-12-24 recorded in
 `ddd-01-domain-model.md` §"Why this stage may run", which supersedes
@@ -56,5 +58,11 @@ Bolt 005 started before bolts 002 and 004 were `complete`, by the ruling of 2026
   creation and GR-029 counts a lead in the month it was won, and the `leads` table holds neither
   instant. Both are asks on Kashfia's `Domain/Leads/Lead.cs` and
   `Data/Configurations/LeadConfiguration.cs`, the same two files GR-056's `leads.value` column needs.
+- **The design stage confirms the ask and adds a third.** `ddd-02-technical-design.md` shows that
+  without those two instants the report has no month filter and no speed figure, so the implement
+  stage cannot write the report the brief asks for. It also found that `Data/Seed/Seeder.cs` is
+  `public sealed class` and not `partial`, so the per-unit seed files `docs/work-distribution.md:153`
+  asks for cannot compile against it, and that a freshly migrated database holds no shift rows for
+  the working-hours arithmetic to read.
 - **The monthly target counts won leads** — the money amount of leads in the `won` stage, in taka.
   Ruled by a human on 2026-12-22, reason in `aidlc-docs/srs.md` §11. There is no orders table.
