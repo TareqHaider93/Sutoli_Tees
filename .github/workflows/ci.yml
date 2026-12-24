@@ -137,6 +137,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: [api, web]
 
+    # Compose refuses to render without this variable and there is no default, so `docker
+    # compose up` and `down` both fail before any container starts. It is a throwaway database
+    # that lives only for this job, so the value is a CI-only literal rather than a secret —
+    # the same shape as the Jwt__Key the api job already sets.
+    env:
+      Sutoli_Db_Container_Secret: "ci-only-database-password-not-a-secret-32ch+"
+
     steps:
       - uses: actions/checkout@v4
 
